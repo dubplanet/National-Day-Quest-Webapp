@@ -1,0 +1,150 @@
+import { doc, updateDoc, increment, getDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { UserProfile } from '../types';
+import { isToday, parseISO } from 'date-fns';
+
+export const XP_REWARDS = {
+  ALLIANCE: 50,
+  SHARE: 25,
+  CONSISTENCY: 10,
+  PREPAREDNESS: 20,
+  SYNC: 25,
+};
+
+export function calculateLevel(xp: number): number {
+  return Math.max(1, Math.floor(xp / 1000) + 1);
+}
+
+export function getXPForLevel(level: number): number {
+  return (level - 1) * 1000;
+}
+
+export function getProfileTitle(level: number): string {
+  if (level >= 50) return 'MASTER';
+  if (level >= 25) return 'ELITE';
+  if (level >= 10) return 'VETERAN';
+  if (level >= 5) return 'SCOUT';
+  return 'ROOKIE';
+}
+
+export async function addXP(userId: string, amount: number, statToIncrement?: keyof NonNullable<UserProfile['stats']>) {
+  const userRef = doc(db, 'users', userId);
+  const userSnap = await getDoc(userRef);
+  
+  if (userSnap.exists()) {
+    const data = userSnap.data();
+    const currentXP = data.xp || 0;
+    const newXP = currentXP + amount;
+    const newLevel = calculateLevel(newXP);
+    
+    const updatePayload: any = {
+      xp: increment(amount),
+      level: newLevel,
+      updatedAt: serverTimestamp()
+    };
+
+    if (statToIncrement) {
+      updatePayload[`stats.${String(statToIncrement)}`] = increment(1);
+    }
+    
+    await updateDoc(userRef, updatePayload);
+    
+    return { xp: newXP, level: newLevel };
+  }
+}
+
+export async function claimHolidayReward(
+  userId: string, 
+  holidayId: string, 
+  holidayDate: string,
+  actionType: 'alliance' | 'share_x' | 'share_facebook'
+) {
+  // Temporal Lock Check
+  const date = parseISO(holidayDate);
+  if (!isToday(date)) {
+    return { alreadyClaimed: false, status: 'NOT_ACTIVE' };
+  }
+
+  const amount = actionType === 'alliance' ? XP_REWARDS.ALLIANCE : XP_REWARDS.SHARE;
+  const logId = `${userId}_${holidayId}_${actionType}`;
+  const logRef = doc(db, 'activity_log', logId);
+  const userRef = doc(db, 'users', userId);
+
+  try {
+    return await runTransaction(db, async (transaction) => {
+      const logSnap = await transaction.get(logRef);
+      if (logSnap.exists()) {
+        return { alreadyClaimed: true };
+      }
+
+      const userSnap = await transaction.get(userRef);
+      if (!userSnap.exists()) throw new Error("User not found");
+
+      const currentXP = (userSnap.data().xp || 0) + amount;
+      const newLevel = calculateLevel(currentXP);
+      
+      const updatePayload: any = {
+        xp: increment(amount),
+        level: newLevel,
+        updatedAt: serverTimestamp()
+      };
+
+      if (actionType === 'alliance') {
+        updatePayload['stats.alliances'] = increment(1);
+      } else if (actionType.startsWith('share')) {
+        updatePayload['stats.shares'] = increment(1);
+      }
+
+      transaction.set(logRef, {
+        userId,
+        holidayId,
+        actionType,
+        xpAwarded: amount,
+        createdAt: serverTimestamp()
+      });
+
+      transaction.update(userRef, updatePayload);
+
+      return { xp: currentXP, level: newLevel, alreadyClaimed: false };
+    });
+  } catch (error) {
+    console.error("Reward transaction failed:", error);
+    throw error;
+  }
+}
+
+export async function checkRewardStatus(userId: string, holidayId: string) {
+  const allianceId = `${userId}_${holidayId}_alliance`;
+  const shareXId = `${userId}_${holidayId}_share_x`;
+  const shareFbId = `${userId}_${holidayId}_share_facebook`;
+  
+  const results = {
+    allianceClaimed: false,
+    shareXClaimed: false,
+    shareFbClaimed: false
+  };
+
+  try {
+    const allianceSnap = await getDoc(doc(db, 'activity_log', allianceId)).catch(e => {
+       console.warn("Alliance check failed:", e);
+       return null;
+    });
+    const shareXSnap = await getDoc(doc(db, 'activity_log', shareXId)).catch(e => {
+       console.warn("Share X check failed:", e);
+       return null;
+    });
+    const shareFbSnap = await getDoc(doc(db, 'activity_log', shareFbId)).catch(e => {
+       console.warn("Share FB check failed:", e);
+       return null;
+    });
+
+    if (allianceSnap?.exists()) results.allianceClaimed = true;
+    if (shareXSnap?.exists()) results.shareXClaimed = true;
+    if (shareFbSnap?.exists()) results.shareFbClaimed = true;
+
+    return results;
+  } catch (error) {
+    console.error("Critical checkRewardStatus error:", error);
+    return results;
+  }
+}

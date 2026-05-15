@@ -1,0 +1,1225 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { doc, updateDoc, collection, query, where, getDocs, orderBy, arrayUnion, arrayRemove, increment, serverTimestamp } from 'firebase/firestore';
+import { Post, PersonalEvent } from '../types';
+import { motion, AnimatePresence } from 'motion/react';
+import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Sparkles, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, CreditCard, Wand2 } from 'lucide-react';
+import { CelebrationCardGenerator } from './CelebrationCardGenerator';
+import { CelebrationItinerary } from './CelebrationItinerary';
+import { Toast } from './Toast';
+import { ReminderModal } from './ReminderModal';
+import { getUserReminders, deleteReminder, Reminder, subscribeToUserReminders } from '../services/reminderService';
+import { addXP, XP_REWARDS, getXPForLevel, getProfileTitle } from '../services/xpService';
+import { AchievementGallery } from './AchievementGallery';
+import { formatToMMDDYYYY, triggerConfetti } from '../lib/utils';
+import { MiniCalendar } from './MiniCalendar';
+import { format } from 'date-fns';
+import { AdminSection } from './AdminSection';
+
+export const ProfileDashboard: React.FC = () => {
+  const { user, profile } = useAuth();
+  const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [hobbies, setHobbies] = useState<string[]>([]);
+  const [newHobby, setNewHobby] = useState('');
+  const [city, setCity] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [birthday, setBirthday] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showTrophyModal, setShowTrophyModal] = useState(false);
+  const [showCardGenerator, setShowCardGenerator] = useState(false);
+  const [showBirthdayModal, setShowBirthdayModal] = useState(false);
+  const [showLevelUpCelebration, setShowLevelUpCelebration] = useState(false);
+
+  // Personal Events state
+  const [showEventModal, setShowEventModal] = useState(false);
+  const [newEvent, setNewEvent] = useState({ name: '', type: 'birthday' as any, date: '', isRecurring: true });
+  const [editingEvent, setEditingEvent] = useState<PersonalEvent | null>(null);
+  const [selectedEventForReminder, setSelectedEventForReminder] = useState<PersonalEvent | null>(null);
+
+  useEffect(() => {
+    if (!profile) return;
+    setHobbies(profile.hobbies || []);
+    setCity(profile.originCity || profile.location?.city || '');
+    setDisplayName(profile.displayName || '');
+    setBirthday(profile.birthday || '');
+    
+    // Fetch user posts
+    const fetchPosts = async () => {
+      const q = query(
+        collection(db, 'posts'),
+        where('userId', '==', profile.uid),
+        orderBy('createdAt', 'desc')
+      );
+      const snap = await getDocs(q);
+      setUserPosts(snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post)));
+    };
+    fetchPosts();
+
+    // Subscribe to reminders
+    const unsubscribeReminders = subscribeToUserReminders((data) => {
+      setReminders(data);
+    });
+
+    return () => {
+      unsubscribeReminders();
+    };
+  }, [profile]);
+
+  // Birthday Modal Trigger
+  useEffect(() => {
+    if (profile && !profile.birthday && !profile.birthdayBonusClaimed) {
+      const timer = setTimeout(() => {
+        setShowBirthdayModal(true);
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [profile]);
+
+  // Level up celebration logic
+  useEffect(() => {
+    if (!profile || !user) return;
+    
+    const currentLevel = profile.level || 1;
+    const lastCelebrated = profile.lastCelebratedLevel || 0;
+
+    if (currentLevel > lastCelebrated && currentLevel > 1) {
+      const celebrate = async () => {
+        // Trigger confetti
+        triggerConfetti();
+        setShowLevelUpCelebration(true);
+        
+        // Update last celebrated level in Firestore
+        try {
+          await updateDoc(doc(db, 'users', user.uid), {
+            lastCelebratedLevel: currentLevel
+          });
+        } catch (err) {
+          console.error("Failed to update celebration state:", err);
+        }
+
+        // Hide celebration overlay after 5 seconds
+        setTimeout(() => setShowLevelUpCelebration(false), 5000);
+      };
+      
+      celebrate();
+    }
+  }, [profile?.level, profile?.lastCelebratedLevel, user?.uid]);
+
+  const handleSaveBirthday = async () => {
+    if (!user || !birthday) return;
+    setIsSaving(true);
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        birthday,
+        birthdayBonusClaimed: true,
+        xp: increment(100), // Birthday Quest Bonus
+        updatedAt: serverTimestamp()
+      });
+      triggerConfetti();
+      setToast({ message: 'Birthday Quest Complete! +100 XP gained.', type: 'success' });
+      setShowBirthdayModal(false);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  const handleSaveProfile = async () => {
+    if (!user) return;
+    setIsSaving(true);
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        displayName,
+        hobbies,
+        originCity: city,
+        birthday,
+        updatedAt: new Date().toISOString(),
+      });
+      setToast({ message: 'Profile updated successfully!', type: 'success' });
+      setShowSettingsModal(false);
+    } catch (err) {
+      setToast({ message: 'Failed to update preferences.', type: 'error' });
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const addHobby = () => {
+    if (newHobby && !hobbies.includes(newHobby)) {
+      setHobbies([...hobbies, newHobby]);
+      setNewHobby('');
+    }
+  };
+
+  const removeHobby = (h: string) => {
+    setHobbies(hobbies.filter(hobby => hobby !== h));
+  };
+
+  const handleAddEvent = async () => {
+    if (!user || !newEvent.name || !newEvent.date) return;
+    setIsSaving(true);
+    try {
+      const eventsToAdd: PersonalEvent[] = [];
+      const baseDate = new Date(newEvent.date + 'T00:00:00');
+      const startYear = baseDate.getFullYear();
+
+      if (newEvent.isRecurring) {
+        // Add for each year up to 2030
+        for (let year = startYear; year <= 2030; year++) {
+          const dateForYear = new Date(baseDate);
+          dateForYear.setFullYear(year);
+          eventsToAdd.push({
+            id: `event-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            name: newEvent.name,
+            type: newEvent.type,
+            date: format(dateForYear, 'yyyy-MM-dd'),
+            isRecurring: true
+          });
+        }
+      } else {
+        eventsToAdd.push({
+          id: `event-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          name: newEvent.name,
+          type: newEvent.type,
+          date: newEvent.date,
+          isRecurring: false
+        });
+      }
+
+      await updateDoc(doc(db, 'users', user.uid), {
+        personalEvents: arrayUnion(...eventsToAdd)
+      });
+      setShowEventModal(false);
+      setNewEvent({ name: '', type: 'birthday', date: '', isRecurring: false });
+      setToast({ message: 'Celebration added to your calendar!', type: 'success' });
+    } catch (err) {
+      setToast({ message: 'Failed to add event.', type: 'error' });
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteEvent = async (event: PersonalEvent) => {
+    if (!user) return;
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        personalEvents: arrayRemove(event)
+      });
+      setToast({ message: 'Event removed.', type: 'success' });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    }
+  };
+
+  const handleUpdateEvent = async () => {
+    if (!user || !editingEvent || !editingEvent.name || !editingEvent.date) return;
+    setIsSaving(true);
+    try {
+      const oldEvent = profile?.personalEvents?.find(e => e.id === editingEvent.id);
+      if (oldEvent) {
+        await updateDoc(doc(db, 'users', user.uid), {
+          personalEvents: arrayRemove(oldEvent)
+        });
+        await updateDoc(doc(db, 'users', user.uid), {
+          personalEvents: arrayUnion(editingEvent)
+        });
+        setEditingEvent(null);
+        setToast({ message: 'Event updated successfully!', type: 'success' });
+      }
+    } catch (err) {
+      setToast({ message: 'Failed to update event.', type: 'error' });
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteReminder = async (id: string) => {
+    try {
+      await deleteReminder(id);
+      setToast({ message: 'Reminder removed.', type: 'success' });
+    } catch (err) {
+      setToast({ message: 'Failed to remove reminder.', type: 'error' });
+    }
+  };
+
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<Date | null>(null);
+
+  const handleDayClick = (date: Date) => {
+    setSelectedCalendarDate(date);
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const hasPersonalEvent = profile?.personalEvents?.some(e => e.date === dateStr);
+    if (hasPersonalEvent) {
+      triggerConfetti();
+    }
+  };
+
+  const selectedDateEvents = profile?.personalEvents?.filter(e => e.date === (selectedCalendarDate ? format(selectedCalendarDate, 'yyyy-MM-dd') : '')) || [];
+
+  const handleShare = async (platform: string) => {
+    const text = `I'm on a mission with National Day Quest! Join me and track every celebration.`;
+    const url = window.location.origin;
+    
+    let shareUrl = '';
+    switch (platform) {
+      case 'twitter':
+        shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+        break;
+      case 'facebook':
+        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+        break;
+      case 'whatsapp':
+        shareUrl = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
+        break;
+      case 'copy':
+        navigator.clipboard.writeText(url);
+        setToast({ message: 'Quest link copied!', type: 'success' });
+        if (user) {
+          await addXP(user.uid, XP_REWARDS.SHARE, 'shares');
+        }
+        setTimeout(() => setShowShareModal(false), 500);
+        return;
+    }
+    
+    if (shareUrl) {
+      window.open(shareUrl, '_blank');
+      if (user) {
+        await addXP(user.uid, XP_REWARDS.SHARE, 'shares');
+      }
+    }
+  };
+
+  if (!user) return <div className="text-center py-20">Please sign in to view your dashboard.</div>;
+
+  const currentXPInLevel = profile ? profile.xp % 1000 : 0;
+  const xpProgress = (currentXPInLevel / 1000) * 100;
+  const xpToNextLevel = 1000 - currentXPInLevel;
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <AnimatePresence>
+        {toast && (
+          <Toast 
+            message={toast.message} 
+            type={toast.type} 
+            onClose={() => setToast(null)} 
+            />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showLevelUpCelebration && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[200] flex items-center justify-center pointer-events-none"
+          >
+            <motion.div
+              initial={{ scale: 0, rotate: -20 }}
+              animate={{ scale: 1, rotate: 0 }}
+              exit={{ scale: 0, rotate: 20 }}
+              className="bg-gradient-to-br from-yellow-400 to-orange-600 p-12 rounded-[4rem] shadow-[0_0_100px_rgba(255,184,0,0.5)] border-8 border-white text-white text-center"
+            >
+              <div className="flex justify-center mb-6">
+                <Sparkles className="w-20 h-20 animate-pulse" />
+              </div>
+              <h2 className="text-6xl font-black uppercase tracking-tighter mb-2">Level Up!</h2>
+              <div className="text-2xl font-bold uppercase tracking-[0.3em] opacity-80 mb-6">You reached Level {profile?.level}</div>
+              <div className="flex justify-center gap-4">
+                 <PartyPopper className="w-8 h-8" />
+                 <PartyPopper className="w-8 h-8 flip-x" />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Compact Top Profile Section */}
+      <div className="overflow-hidden bg-[#0A192F] rounded-[2rem] shadow-[0_10px_30px_rgba(10,25,47,0.3)] border border-white/5 mb-4">
+        <div className="p-4 md:p-8">
+          <div className="flex items-center gap-4 md:gap-8">
+            {/* Avatar Section */}
+            <div className="relative flex-shrink-0 group">
+              <img 
+                src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'C')}&background=FFB800&color=fff&size=150`} 
+                className="w-14 h-14 md:w-20 md:h-20 rounded-2xl border-2 border-[#FFB800] object-cover bg-slate-800 shadow-[0_0_20px_rgba(255,184,0,0.25)] transition-transform group-hover:scale-105" 
+                alt="Profile"
+              />
+              <div className="absolute -bottom-1.5 -right-1.5 bg-[#FFB800] text-[#0A192F] w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs border-2 border-[#0A192F] overflow-hidden shadow-lg">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={profile?.level || 1}
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -20, opacity: 0 }}
+                    transition={{ duration: 0.5, ease: "backOut" }}
+                    className="absolute"
+                  >
+                    {profile?.level || 1}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            </div>
+            
+            {/* XP & Status Section */}
+            <div className="flex-grow min-w-0">
+              <div className="flex items-center gap-3 mb-2">
+                <span className="text-[#FFB800] font-black text-sm md:text-base uppercase tracking-[0.2em] whitespace-nowrap">
+                  {getProfileTitle(profile?.level || 1)}
+                </span>
+                <div className="h-1 w-1 rounded-full bg-white/20" />
+                <div className="text-white/40 font-black text-[10px] md:text-xs uppercase tracking-widest flex items-center overflow-hidden h-5">
+                  LVL&nbsp;
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={profile?.level || 1}
+                      initial={{ y: 15, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: -15, opacity: 0 }}
+                      className="inline-block"
+                    >
+                      {profile?.level || 1}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+              </div>
+              
+              {/* Progress Bar Container */}
+              <div className="w-full">
+                <div className="relative w-full h-2 bg-white/5 rounded-full overflow-hidden mb-2">
+                  <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${xpProgress}%` }}
+                    transition={{ duration: 1.5, ease: "circOut" }}
+                    className="absolute inset-y-0 left-0 bg-[#FFB800] shadow-[0_0_12px_#FFB800]"
+                  >
+                    <div className="absolute inset-0 bg-[linear-gradient(45deg,rgba(255,255,255,0.2)_25%,transparent_25%,transparent_50%,rgba(255,255,255,0.2)_50%,rgba(255,255,255,0.2)_75%,transparent_75%,transparent)] bg-[length:15px_15px] animate-[progress-shine_2s_linear_infinite]" />
+                  </motion.div>
+                </div>
+                <div className="flex justify-between items-center px-0.5 font-mono">
+                  <span className="text-[10px] md:text-xs font-bold text-white/40 uppercase tracking-widest">{currentXPInLevel} / 1000 XP</span>
+                  <span className="text-[10px] md:text-xs font-bold text-[#FFB800] uppercase tracking-widest">NEXT: {xpToNextLevel} XP</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Stats Row - Enhanced Legibility */}
+          <div className="mt-6 pt-5 border-t border-white/5 flex items-center justify-between px-1 md:px-2 gap-2 md:gap-4">
+            {[
+              { icon: '🔥', val: profile?.stats?.streak || 0, label: 'STREAK' },
+              { icon: '🤝', val: profile?.stats?.alliances || 0, label: 'ALLIES' },
+              { icon: '📢', val: profile?.stats?.shares || 0, label: 'SHARES' },
+              { icon: '🔔', val: reminders.length, label: 'REMINDERS' }
+            ].map((stat, i) => (
+              <div key={`stat-${i}`} className="flex items-center gap-1.5 md:gap-3">
+                <span className="text-sm md:text-lg">{stat.icon}</span>
+                <div className="leading-tight">
+                  <div className="text-white font-black text-xs md:text-base tabular-nums">{stat.val}</div>
+                  <div className="text-[7px] md:text-[9px] font-black text-white/20 uppercase tracking-widest">{stat.label}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-center mb-8">
+        <button 
+          onClick={() => setShowSettingsModal(true)}
+          className="w-full max-w-md h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group"
+        >
+          <User className="w-5 h-5 text-indigo-500 group-hover:scale-110 transition-transform" />
+          Edit Profile
+        </button>
+      </div>
+
+      <AdminSection />
+
+      <div className="space-y-12 mt-12">
+        {/* 2. Add Event Container - Directly below with shared rounded corners approach if possible or just flush */}
+        <div className="bento-card p-8 bg-white border-2 border-slate-900/5 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden group rounded-t-none">
+           <div className="absolute top-0 right-0 w-32 h-32 bg-red-400/5 blur-3xl rounded-full translate-x-16 -translate-y-16" />
+           <div className="flex items-center gap-5 relative z-10">
+             <div className="w-16 h-16 bg-red-500 rounded-3xl flex items-center justify-center text-white shadow-lg shadow-red-500/20">
+               <Calendar className="w-8 h-8" />
+             </div>
+             <div>
+               <h3 className="text-2xl font-black text-slate-900 leading-tight uppercase tracking-tight font-sans">Add a Celebration</h3>
+               <p className="text-sm text-slate-500 font-bold uppercase tracking-wide">Birthdays, anniversaries, or unique quests.</p>
+             </div>
+           </div>
+           <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto relative z-10">
+              <button 
+                onClick={() => setShowEventModal(true)}
+                className="h-[56px] px-10 bg-red-500 text-white rounded-full font-black text-xs uppercase tracking-widest shadow-lg shadow-red-500/20 hover:-translate-y-1 hover:brightness-110 transition-all flex items-center justify-center gap-3 active:scale-95"
+              >
+                <Plus className="w-5 h-5" />
+                <span>Add Event</span>
+              </button>
+           </div>
+        </div>
+
+        {/* 3. Personal Calendar */}
+        <div className="space-y-8 mt-16">
+          <div className="text-center space-y-2 mb-12">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-light text-[#001f3f] tracking-tight">
+              My Personal Quest Calendar
+            </h2>
+            <p className="text-xs font-black text-rose-400 uppercase tracking-[0.3em] opacity-60">
+              Your Exclusive Celebration Timeline
+            </p>
+          </div>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Calendar Column (Left - 4/12) */}
+            <div className="lg:col-span-4 space-y-6">
+              <MiniCalendar 
+                personalEvents={profile?.personalEvents || []} 
+                onDayClick={handleDayClick} 
+                selectedDate={selectedCalendarDate}
+              />
+              
+              {/* Event Quick Stats Card */}
+              <div className="rounded-[2.5rem] p-6 bg-slate-900 border-2 border-slate-800 shadow-xl">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] font-black uppercase text-rose-400 tracking-[0.2em] mb-1">Total Scheduled</p>
+                    <p className="text-3xl font-black text-white">{profile?.personalEvents?.length || 0}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-rose-500/10 rounded-2xl flex items-center justify-center">
+                    <Calendar className="w-6 h-6 text-rose-500" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            {/* List Column (Right - 8/12) */}
+            <div className="lg:col-span-8 space-y-8">
+              <div className="space-y-2 border-l-4 border-rose-500 pl-6">
+                <h3 className="text-4xl md:text-5xl font-black text-[#001f3f] tracking-tighter">
+                  {selectedCalendarDate ? format(selectedCalendarDate, 'MM/dd/yyyy') : format(new Date(), 'MM/dd/yyyy')}
+                </h3>
+                <p className="text-xs font-black text-rose-400 uppercase tracking-[0.3em] opacity-60">
+                  Daily Personal Quest
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <AnimatePresence mode="wait">
+                  {selectedDateEvents.length > 0 ? (
+                    selectedDateEvents.map((event) => (
+                      <motion.div
+                        key={event.id}
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -20 }}
+                        className="p-6 rounded-[32px] bg-white border-2 border-slate-100 hover:border-rose-500 transition-all group flex items-center gap-6 shadow-sm"
+                      >
+                        <div className="p-4 bg-rose-50 rounded-2xl group-hover:bg-rose-100 transition-colors shrink-0">
+                          {event.type === 'birthday' ? <Cake className="w-6 h-6 text-rose-500" /> : <Gift className="w-6 h-6 text-rose-500" />}
+                        </div>
+
+                        <div className="flex-grow flex items-center justify-between gap-4">
+                          <div>
+                            <h4 className="text-sm font-black text-slate-900 group-hover:text-rose-500 transition-colors uppercase tracking-tight leading-tight">{event.name}</h4>
+                            <p className="text-rose-500 font-bold text-[10px] uppercase tracking-wider mt-1 flex items-center gap-2">
+                               Personal Celebration • {event.type}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            <button 
+                              onClick={() => setSelectedEventForReminder(event)}
+                              className="px-5 py-2.5 bg-rose-500 text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-all shrink-0 shadow-lg shadow-rose-500/20 hover:brightness-110 active:scale-95"
+                            >
+                              Set Reminder
+                            </button>
+                            <button 
+                              onClick={() => setEditingEvent(event)}
+                              className="p-2 text-slate-300 hover:text-slate-900 transition-colors"
+                            >
+                              <Share2 className="w-5 h-5 rotate-90" />
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))
+                  ) : (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="py-20 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200"
+                    >
+                      <Gift className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                      <h3 className="text-xl font-black text-slate-900">
+                        {selectedCalendarDate ? "No personal quests today" : "Select a date"}
+                      </h3>
+                      <p className="text-slate-500 font-bold text-sm max-w-xs mx-auto mt-2">
+                        {selectedCalendarDate ? "Click 'Add Event' above to schedule a new celebration!" : "Explore your history and future quests."}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Separated Containers: Celebrations & Reminders */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Celebrations Container */}
+          <div className="space-y-6">
+            <div className="flex items-center justify-between px-2">
+              <h2 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 uppercase">
+                <PartyPopper className="w-5 h-5 text-rose-500" />
+                Celebrations
+              </h2>
+            </div>
+            
+            <div className="bento-card pt-4 px-4 pb-2 md:pt-6 md:px-6 md:pb-3 bg-white border-2 border-slate-900/5 min-h-[300px]">
+              <div className="space-y-2">
+                {(() => {
+                  const currentYear = new Date().getFullYear().toString();
+                  const todayStr = format(new Date(), 'yyyy-MM-dd');
+                  
+                  const celebrations = (profile?.personalEvents || [])
+                    .filter(e => e.date.startsWith(currentYear) && e.date >= todayStr)
+                    .sort((a, b) => a.date.localeCompare(b.date));
+
+                  if (celebrations.length === 0) {
+                    return (
+                      <div className="py-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200">
+                        <Gift className="w-8 h-8 text-slate-200 mx-auto mb-3" />
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-4">No upcoming personal celebrations scheduled.</p>
+                      </div>
+                    );
+                  }
+
+                  return celebrations.map((item) => (
+                    <div 
+                      key={item.id} 
+                      className="flex items-center justify-between p-3 rounded-2xl transition-all border border-transparent hover:bg-slate-50 hover:border-slate-100 group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm bg-rose-50 text-rose-600">
+                          {item.type === 'birthday' ? <Cake className="w-5 h-5" /> : <Gift className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <h4 className="font-black text-slate-900 text-[11px] leading-tight uppercase tracking-tight truncate max-w-[120px] md:max-w-xs">
+                            {item.name}
+                          </h4>
+                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                            {formatToMMDDYYYY(item.date)} • Celebration
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-1">
+                        <button 
+                          onClick={() => setEditingEvent(item)} 
+                          className="p-2 text-slate-300 hover:text-slate-900 transition-colors"
+                        >
+                          <Share2 className="w-4 h-4 rotate-90" />
+                        </button>
+                        <button 
+                          onClick={() => handleDeleteEvent(item)} 
+                          className="p-2 text-slate-300 hover:text-rose-500 transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ));
+                })()}
+              </div>
+            </div>
+          </div>
+
+          {/* Reminders Container */}
+          <div className="space-y-6">
+            <div className="flex items-center justify-between px-2">
+              <h2 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2 uppercase">
+                <BellRing className="w-5 h-5 text-yellow-500" />
+                Active Reminders
+              </h2>
+            </div>
+            
+            <div className="bento-card p-4 md:p-6 bg-white border-2 border-slate-900/5 min-h-[300px]">
+              <div className="space-y-2">
+                {(() => {
+                  const currentYear = new Date().getFullYear().toString();
+                  const sortedReminders = [...reminders]
+                    .filter(r => r.date.startsWith(currentYear))
+                    .sort((a, b) => a.date.localeCompare(b.date));
+
+                  if (sortedReminders.length === 0) {
+                    return (
+                      <div className="py-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200">
+                        <Bell className="w-8 h-8 text-slate-200 mx-auto mb-3" />
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-4">You haven't set any holiday reminders yet.</p>
+                      </div>
+                    );
+                  }
+
+                  return sortedReminders.map((item) => (
+                    <div 
+                      key={item.id} 
+                      className="flex items-center justify-between p-3 rounded-2xl transition-all border border-transparent hover:bg-slate-50 hover:border-slate-100 group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm bg-yellow-50 text-yellow-600">
+                          {item.type === 'email' ? <Mail className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <h4 className="font-black text-slate-900 text-[11px] leading-tight uppercase tracking-tight truncate max-w-[120px] md:max-w-xs">
+                            {item.holidayName}
+                          </h4>
+                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                            {formatToMMDDYYYY(item.date)} • Reminder
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <button 
+                          onClick={() => handleDeleteReminder(item.id)}
+                          className="p-2 text-slate-300 hover:text-rose-500 transition-colors"
+                          title="Delete Reminder"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ));
+                })()}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 5. Quest Roadmap (Moved to bottom) */}
+
+        <div className="bento-card p-10 bg-white border-2 border-slate-900/5 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--primary-theme)]/5 blur-[120px] rounded-full -translate-y-1/2 translate-x-1/2" />
+          
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-12 relative z-10">
+            <div>
+              <h2 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3 uppercase">
+                <Sparkles className="w-8 h-8 text-[var(--primary-theme)]" />
+                Quest Roadmap
+              </h2>
+              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1">From Rookie to Master status</p>
+            </div>
+            <div className="flex flex-col md:flex-row items-center gap-4">
+              <button 
+                onClick={() => setShowTrophyModal(true)}
+                className="bg-yellow-400 text-white px-6 py-3 rounded-[1.5rem] flex items-center gap-3 shadow-xl shadow-yellow-400/20 hover:brightness-110 active:scale-95 transition-all font-black text-[10px] uppercase tracking-widest"
+              >
+                <Trophy className="w-4 h-4" />
+                Hall of Trophies
+              </button>
+            </div>
+          </div>
+
+          {/* Roadmap Timeline */}
+          <div className="relative mb-16 px-4">
+            <div className="absolute top-1/2 left-0 w-full h-1 bg-slate-100 -translate-y-1/2" />
+            <div 
+              className="absolute top-1/2 left-0 h-1 bg-[var(--primary-theme)] -translate-y-1/2 transition-all duration-1000 shadow-[0_0_15px_rgba(255,184,0,0.5)]" 
+              style={{ width: `${Math.min(100, ((profile?.level || 1) / 50) * 100)}%` }} 
+            />
+
+            <div className="flex justify-between items-center relative z-10">
+              {[
+                { lvl: 1, label: 'ROOKIE', icon: '🔥' },
+                { lvl: 5, label: 'SCOUT', icon: '📍' },
+                { lvl: 10, label: 'VETERAN', icon: '🎖️' },
+                { lvl: 25, label: 'ELITE', icon: '⚡' },
+                { lvl: 50, label: 'MASTER', icon: '👑' }
+              ].map((milestone) => (
+                <div key={milestone.lvl} className="flex flex-col items-center">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-lg transition-all duration-500 ${
+                    (profile?.level || 1) >= milestone.lvl 
+                      ? 'bg-[var(--primary-theme)] text-white scale-110' 
+                      : 'bg-white border-2 border-slate-100 text-slate-300'
+                  }`}>
+                    {milestone.icon}
+                  </div>
+                  <div className="mt-4 text-center">
+                    <p className={`font-mono text-[10px] font-black tracking-widest ${(profile?.level || 1) >= milestone.lvl ? 'text-slate-900' : 'text-slate-300'}`}>
+                      LVL {milestone.lvl}
+                    </p>
+                    <p className={`text-[8px] font-black uppercase tracking-tighter mt-0.5 ${(profile?.level || 1) >= milestone.lvl ? 'text-[var(--primary-theme)]' : 'text-slate-300'}`}>
+                      {milestone.label}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Magical Diorama Studio Section */}
+        <div className="mt-12">
+          <div className="flex items-center justify-between mb-6 px-2">
+            <div>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3 uppercase">
+                <Wand2 className="w-6 h-6 text-indigo-600" />
+                Magical Studio
+              </h2>
+              <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mt-1">Generate custom 3D celebration artwork</p>
+            </div>
+            <div className="bg-amber-50 px-4 py-2 rounded-2xl border border-amber-100 flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-amber-600" />
+              <span className="text-xs font-black text-amber-600 uppercase tracking-tighter">{profile?.credits || 0} Credits</span>
+            </div>
+          </div>
+
+          <div className="bento-card p-8 bg-slate-900 text-white relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-tr from-indigo-900/20 to-transparent pointer-events-none" />
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="space-y-4 text-center md:text-left">
+                <h3 className="text-3xl font-black uppercase tracking-tight leading-tight">Create your own <br /><span className="text-indigo-400">Diorama Masterpiece</span></h3>
+                <p className="text-slate-400 text-sm font-medium max-w-md">Transform any special occasion into a stunning, high-detail 3D render using your quest credits.</p>
+              </div>
+              <button 
+                onClick={() => setShowCardGenerator(true)}
+                className="px-10 h-16 bg-white text-slate-900 rounded-[2rem] font-black uppercase tracking-widest shadow-xl shadow-white/5 hover:-translate-y-1 transition-all active:scale-95 flex items-center gap-3"
+              >
+                <Sparkles className="w-5 h-5 text-indigo-600" />
+                Enter Studio
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Hall of Trophies Modal */}
+      <AnimatePresence>
+        {showTrophyModal && (
+          <div className="fixed inset-0 z-[160] flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-xl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 40 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 40 }}
+              className="bg-white rounded-[4rem] shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col relative"
+            >
+              <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-yellow-400 via-orange-500 to-yellow-600" />
+              <button 
+                onClick={() => setShowTrophyModal(false)}
+                className="absolute top-8 right-8 z-50 p-3 bg-white/80 backdrop-blur shadow-sm hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+                title="Close Gallery"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              <div className="p-8 md:p-12 overflow-y-auto custom-scrollbar">
+                <AchievementGallery stats={profile?.stats || { streak: 0, alliances: 0, shares: 0, reminders: 0 }} />
+              </div>
+
+              <div className="p-8 bg-slate-50 border-t border-slate-100 flex justify-center">
+                <button 
+                  onClick={() => setShowTrophyModal(false)}
+                  className="px-12 py-5 bg-slate-900 text-white rounded-[2rem] font-black text-xs uppercase tracking-widest hover:brightness-110 active:scale-95 transition-all shadow-xl"
+                >
+                  Return to Quest
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Share Modal Integration */}
+      <AnimatePresence>
+        {showShareModal && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white p-10 lg:p-12 rounded-[3.5rem] shadow-2xl w-full max-w-sm relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 w-full h-2 bg-[var(--primary-theme)]" />
+              <button 
+                onClick={() => setShowShareModal(false)}
+                className="absolute top-8 right-8 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+              
+              <div className="text-center mb-8">
+                <div className="w-16 h-16 bg-yellow-400/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Share2 className="w-8 h-8 text-yellow-500" />
+                </div>
+                <h3 className="text-2xl font-black text-slate-900 uppercase">Spread the Joy</h3>
+                <p className="text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">Gain +25 XP per share</p>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <button 
+                  onClick={() => handleShare('twitter')}
+                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-slate-900 transition-all group"
+                >
+                  <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white font-black text-lg group-hover:scale-110 transition-transform">X</div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Twitter</span>
+                </button>
+                <button 
+                  onClick={() => handleShare('facebook')}
+                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-[#1877F2] transition-all group"
+                >
+                  <div className="w-10 h-10 bg-[#1877F2] rounded-xl flex items-center justify-center text-white font-black text-lg group-hover:scale-110 transition-transform">f</div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Facebook</span>
+                </button>
+                <button 
+                  onClick={() => handleShare('whatsapp')}
+                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-[#25D366] transition-all group"
+                >
+                  <div className="w-10 h-10 bg-[#25D366] rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                    <MessageCircle className="w-7 h-7 fill-current" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">WhatsApp</span>
+                </button>
+                <button 
+                  onClick={() => handleShare('copy')}
+                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-indigo-500 transition-all group"
+                >
+                  <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                    <LinkIcon className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Copy Link</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <div className="grid grid-cols-1 gap-8 mt-12 pb-12">
+      </div>
+
+      {/* User Settings Modal */}
+      <AnimatePresence>
+        {showSettingsModal && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="bg-white p-8 md:p-12 rounded-[3.5rem] shadow-2xl w-full max-w-2xl relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 w-full h-2 bg-indigo-600" />
+              <button 
+                onClick={() => setShowSettingsModal(false)}
+                className="absolute top-8 right-8 p-3 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+              
+              <div className="mb-10">
+                <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-3">
+                  <User className="w-8 h-8 text-indigo-600" />
+                  User Profile
+                </h3>
+                <p className="text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">Personalize your quest identity</p>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="space-y-6">
+                  <div>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Display Name</label>
+                    <input 
+                      value={displayName}
+                      onChange={e => setDisplayName(e.target.value)}
+                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                      placeholder="Quest Name"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">City / Origin</label>
+                    <input 
+                      value={city}
+                      onChange={e => setCity(e.target.value)}
+                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                      placeholder="Your City"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Birthday</label>
+                    <input 
+                      type="date"
+                      value={birthday}
+                      onChange={e => setBirthday(e.target.value)}
+                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <div>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Traits & Hobbies</label>
+                    <div className="flex flex-wrap gap-2 mb-4 min-h-[80px] p-4 bg-slate-50 rounded-2xl border-2 border-slate-100">
+                      {hobbies.length > 0 ? hobbies.map((h, i) => (
+                        <span key={`hobby-${h}-${i}`} className="bg-white text-slate-900 px-3 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-2 shadow-sm border border-slate-100">
+                          {h}
+                          <button onClick={() => removeHobby(h)} className="text-slate-300 hover:text-rose-500 transtion-colors">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )) : (
+                        <span className="text-[10px] font-bold text-slate-300 italic">No traits added yet...</span>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <input 
+                        value={newHobby}
+                        onChange={e => setNewHobby(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && addHobby()}
+                        className="flex-grow bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                        placeholder="Add trait..."
+                      />
+                      <button 
+                        onClick={addHobby}
+                        className="bg-indigo-600 text-white p-4 rounded-2xl hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-600/20"
+                      >
+                        <Plus className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-12 flex gap-4">
+                <button 
+                  onClick={() => setShowSettingsModal(false)}
+                  className="flex-1 py-5 bg-slate-100 text-slate-500 rounded-3xl font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 transition-all active:scale-95"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={handleSaveProfile}
+                  disabled={isSaving}
+                  className="flex-[2] py-5 bg-indigo-600 text-white rounded-3xl font-black text-[11px] uppercase tracking-widest shadow-xl shadow-indigo-600/20 hover:brightness-110 transition-all active:scale-95 disabled:opacity-50"
+                >
+                  {isSaving ? 'Synchronizing...' : 'Save Profile Changes'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal for adding event */}
+      <AnimatePresence>
+        {showBirthdayModal && (
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 40 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 40 }}
+              className="bg-white p-10 md:p-14 rounded-[4rem] shadow-2xl w-full max-w-xl relative overflow-hidden text-center"
+            >
+              <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-rose-400 via-fuchsia-500 to-indigo-600" />
+              <button 
+                onClick={() => setShowBirthdayModal(false)}
+                className="absolute top-8 right-8 p-3 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              <div className="mb-10">
+                <div className="w-24 h-24 bg-rose-50 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 animate-bounce">
+                  <Cake className="w-12 h-12 text-rose-500" />
+                </div>
+                <h3 className="text-4xl font-black text-slate-900 uppercase tracking-tight mb-4">
+                  Birthday Quest!
+                </h3>
+                <p className="text-slate-500 font-bold uppercase tracking-widest text-[11px] max-w-sm mx-auto leading-relaxed">
+                  Tell us your birthday to unlock special quests and receive a <span className="text-rose-500">+100 XP</span> instant bonus!
+                </p>
+              </div>
+
+              <div className="space-y-8">
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 block">Select your date of birth</label>
+                  <input 
+                    type="date"
+                    value={birthday}
+                    onChange={e => setBirthday(e.target.value)}
+                    className="w-full px-8 py-6 bg-slate-50 rounded-3xl border-none ring-4 ring-slate-100 focus:ring-rose-500 transition-all font-black text-xl text-center outline-none"
+                  />
+                </div>
+
+                <div className="flex gap-4">
+                  <button 
+                    onClick={() => setShowBirthdayModal(false)}
+                    className="flex-1 py-6 bg-slate-100 text-slate-400 rounded-[2rem] font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+                  >
+                    Maybe Later
+                  </button>
+                  <button 
+                    onClick={handleSaveBirthday}
+                    disabled={isSaving || !birthday}
+                    className="flex-[2] py-6 bg-rose-500 text-white rounded-[2rem] font-black text-xs uppercase tracking-widest shadow-xl shadow-rose-500/20 hover:brightness-110 active:scale-95 transition-all disabled:opacity-50"
+                  >
+                    {isSaving ? 'Synchronizing...' : 'Claim Bonus XP'}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showEventModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white p-10 rounded-[3rem] shadow-2xl w-full max-w-md relative"
+            >
+              <button onClick={() => setShowEventModal(false)} className="absolute top-8 right-8 text-slate-400 hover:text-slate-900"><X /></button>
+              <h3 className="text-2xl font-black text-slate-900 mb-8">Add Celebration</h3>
+              
+              <div className="space-y-6">
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Event Name</label>
+                  <input 
+                    value={newEvent.name}
+                    onChange={e => setNewEvent({...newEvent, name: e.target.value})}
+                    placeholder="E.g. Mom's 60th Birthday"
+                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Date</label>
+                  <input 
+                    type="date"
+                    value={newEvent.date}
+                    onChange={e => setNewEvent({...newEvent, date: e.target.value})}
+                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
+                  />
+                </div>
+
+                <div className="flex items-center gap-3 bg-slate-50 p-4 rounded-2xl">
+                  <input 
+                    type="checkbox"
+                    id="isRecurring"
+                    checked={newEvent.isRecurring}
+                    onChange={e => setNewEvent({...newEvent, isRecurring: e.target.checked})}
+                    className="w-5 h-5 rounded border-slate-300 text-rose-500 focus:ring-rose-500"
+                  />
+                  <label htmlFor="isRecurring" className="text-xs font-black text-slate-700 uppercase tracking-wider cursor-pointer">
+                    Yearly Event (Add up to 2030)
+                  </label>
+                </div>
+
+                <button 
+                  onClick={handleAddEvent}
+                  disabled={isSaving}
+                  className="w-full py-5 bg-rose-500 text-white rounded-2xl font-black shadow-xl shadow-rose-500/20 hover:-translate-y-1 transition-all disabled:opacity-50"
+                >
+                  {isSaving ? 'Creating...' : 'Create Celebration'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Reminder Modal for Personal Events */}
+      <AnimatePresence>
+        {selectedEventForReminder && (
+          <ReminderModal 
+            holiday={{
+              id: selectedEventForReminder.id,
+              name: selectedEventForReminder.name,
+              date: selectedEventForReminder.date,
+              description: `Your personal ${selectedEventForReminder.type} celebration!`,
+              categories: [selectedEventForReminder.type],
+              isPersonal: true
+            }}
+            onClose={() => setSelectedEventForReminder(null)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Edit Event Modal */}
+      <AnimatePresence>
+        {editingEvent && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white p-10 rounded-[3rem] shadow-2xl w-full max-w-md relative"
+            >
+              <button onClick={() => setEditingEvent(null)} className="absolute top-8 right-8 text-slate-400 hover:text-slate-900"><X /></button>
+              <h3 className="text-2xl font-black text-slate-900 mb-8">Edit Celebration</h3>
+              
+              <div className="space-y-6">
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Event Name</label>
+                  <input 
+                    value={editingEvent.name}
+                    onChange={e => setEditingEvent({...editingEvent, name: e.target.value})}
+                    placeholder="E.g. Mom's 60th Birthday"
+                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Date</label>
+                  <input 
+                    type="date"
+                    value={editingEvent.date}
+                    onChange={e => setEditingEvent({...editingEvent, date: e.target.value})}
+                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
+                  />
+                </div>
+
+                <button 
+                  onClick={handleUpdateEvent}
+                  disabled={isSaving}
+                  className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black shadow-xl shadow-indigo-600/20 hover:-translate-y-1 transition-all disabled:opacity-50"
+                >
+                  {isSaving ? 'Updating...' : 'Save Changes'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Celebration Card Generator Modal */}
+      <AnimatePresence>
+        {showCardGenerator && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="w-full max-w-2xl my-8"
+            >
+              <CelebrationCardGenerator onClose={() => setShowCardGenerator(false)} />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

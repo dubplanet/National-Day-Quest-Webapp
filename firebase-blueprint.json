@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "user": {
+      "title": "User Profile",
+      "description": "Extended user information including hobbies and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "hobbies": { "type": "array", "items": { "type": "string" } },
+        "originCity": { "type": "string" },
+        "xp": { "type": "number", "default": 0 },
+        "level": { "type": "number", "default": 1 },
+        "bonusPoints": { "type": "number", "default": 0 },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "streak": { "type": "number", "default": 0 },
+            "alliances": { "type": "number", "default": 0 },
+            "shares": { "type": "number", "default": 0 },
+            "reminders": { "type": "number", "default": 0 }
+          }
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "city": { "type": "string" },
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "personalEvents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "type": { "type": "string", "enum": ["birthday", "anniversary", "mothers-day", "custom"] },
+              "date": { "type": "string", "format": "date" },
+              "isRecurring": { "type": "boolean" }
+            }
+          }
+        }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "holiday": {
+      "title": "National Holiday",
+      "description": "Information about a specific national day",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Usually date-slug format" },
+        "name": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "description": { "type": "string" },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "isFoodDeal": { "type": "boolean" },
+        "isRetailDeal": { "type": "boolean" }
+      },
+      "required": ["name", "date"]
+    },
+    "post": {
+      "title": "Community Post",
+      "description": "User shared experience or photo for a holiday",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "holidayId": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "caption": { "type": "string" },
+        "likes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["published", "flagged"] }
+      },
+      "required": ["userId", "holidayId", "imageUrl", "createdAt", "status"]
+    },
+    "reminder": {
+      "title": "Celebration Reminder",
+      "description": "User notification preference for a specific day",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "holidayId": { "type": "string" },
+        "holidayName": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "remindDaysBefore": { "type": "number" },
+        "type": { "type": "string", "enum": ["email", "in-app"] },
+        "status": { "type": "string", "enum": ["active", "sent"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "holidayId", "date", "remindDaysBefore", "status"]
+    },
+    "activity_log": {
+      "title": "User Activity Log",
+      "description": "Record of user actions and rewards to prevent exploits",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "holidayId": { "type": "string" },
+        "actionType": { "type": "string", "enum": ["alliance", "share_x", "share_facebook"] },
+        "xpAwarded": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "holidayId", "actionType", "xpAwarded", "createdAt"]
+    },
+    "holiday_content": {
+      "title": "Cached Holiday Content",
+      "description": "AI-generated facts or deals cached to reduce API usage",
+      "type": "object",
+      "properties": {
+        "holiday": { "type": "string" },
+        "text": { "type": "string", "description": "Used for facts" },
+        "deals": { "type": "array", "description": "Used for deals" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "Public user profiles"
+    },
+    "/users/{userId}/private/info": {
+      "schema": "object",
+      "description": "Private sensitive data (e.g. email)"
+    },
+    "/activity_log/{logId}": {
+      "schema": "activity_log",
+      "description": "Immutable log of reward-granting activities"
+    },
+    "/holidays/{holidayId}": {
+      "schema": "holiday",
+      "description": "Collection of holidays cached for the current year"
+    },
+    "/posts/{postId}": {
+      "schema": "post",
+      "description": "Community photo feed"
+    },
+    "/reminders/{reminderId}": {
+      "schema": "reminder",
+      "description": "User celebration alerts"
+    },
+    "/holiday_facts/{factId}": {
+      "schema": "holiday_content",
+      "description": "Shared cache for AI-generated holiday facts"
+    },
+    "/holiday_deals/{dealId}": {
+      "schema": "holiday_content",
+      "description": "Shared cache for AI-generated real-time deals"
+    },
+    "/holiday_itineraries/{itineraryId}": {
+      "schema": "holiday_content",
+      "description": "Shared cache for AI-generated holiday itineraries"
+    },
+    "/holiday_calendars/{calendarId}": {
+      "schema": "holiday_content",
+      "description": "Shared cache for AI-generated monthly holiday lists"
+    },
+    "/holiday_history/{historyId}": {
+      "schema": "holiday_content",
+      "description": "Shared cache for AI-generated holiday history"
+    },
+    "/ads/{adId}": {
+      "schema": "object",
+      "description": "App banner advertisements Managed by admin"
+    }
+  }
+}

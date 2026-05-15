@@ -1,0 +1,82 @@
+export interface UserProfile {
+  uid: string;
+  displayName: string;
+  email: string;
+  photoURL: string;
+  role: 'user' | 'admin';
+  hobbies?: string[];
+  originCity?: string;
+  birthday?: string; // YYYY-MM-DD
+  xp: number;
+  level: number;
+  lastCelebratedLevel?: number;
+  bonusPoints?: number;
+  birthdayBonusClaimed?: boolean;
+  stats?: {
+    streak: number;
+    alliances: number;
+    shares: number;
+    reminders: number;
+  };
+  location?: {
+    city: string;
+    lat: number;
+    lng: number;
+  };
+  lastLoginDate?: string;
+  badges: string[];
+  credits: number;
+  personalEvents?: PersonalEvent[];
+  createdAt: any;
+  updatedAt: any;
+}
+
+export interface PersonalEvent {
+  id: string;
+  name: string;
+  type: 'birthday' | 'anniversary' | 'mothers-day' | 'custom';
+  date: string; // YYYY-MM-DD
+  isRecurring: boolean;
+}
+
+export interface Holiday {
+  id: string; // e.g. "2026-05-04-star-wars-day"
+  name: string;
+  date: string; // YYYY-MM-DD
+  description: string;
+  category?: string;
+  categories: string[];
+  isFoodDeal?: boolean;
+  isRetailDeal?: boolean;
+  isFreeEvent?: boolean;
+  isKidFriendly?: boolean;
+  isPersonal?: boolean;
+  type?: string;
+  deals?: {
+    store: string;
+    offer: string;
+    code?: string;
+    type: 'online' | 'in-store' | 'app-only';
+  }[];
+}
+
+export interface Post {
+  id: string;
+  userId: string;
+  userDisplayName?: string;
+  userPhotoURL?: string;
+  holidayId: string;
+  holidayName?: string;
+  imageUrl: string;
+  caption: string;
+  likes: number;
+  createdAt: any;
+  status: 'published' | 'flagged';
+}
+
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: number;
+}

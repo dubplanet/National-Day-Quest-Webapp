@@ -1,0 +1,661 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Sparkles, Share2, X, Gift, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake } from 'lucide-react';
+import { isToday, parseISO, differenceInHours, startOfDay } from 'date-fns';
+import { Holiday } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { getHolidayFacts, fetchRealTimeDeals, getHolidayHistory } from '../services/geminiService';
+import { CelebrationItinerary } from './CelebrationItinerary';
+import { ReminderModal } from './ReminderModal';
+import { Toast } from './Toast';
+import { formatToMMDDYYYY, getTimeRemaining } from '../lib/utils';
+import { getUserReminders } from '../services/reminderService';
+import { addXP, XP_REWARDS, claimHolidayReward, checkRewardStatus } from '../services/xpService';
+import Markdown from 'react-markdown';
+
+interface HolidayDetailProps {
+  holiday: Holiday;
+  onClose: () => void;
+}
+
+export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }) => {
+  const { profile } = useAuth();
+  const [holidayFacts, setHolidayFacts] = useState<string>('');
+  const [holidayHistory, setHolidayHistory] = useState<string>('');
+  const [loadingAi, setLoadingAi] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [realTimeDeals, setRealTimeDeals] = useState<any[]>([]);
+  const [fetchingDeals, setFetchingDeals] = useState(false);
+  const [dealsFetched, setDealsFetched] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showItinerary, setShowItinerary] = useState(false);
+  const [showReminder, setShowReminder] = useState(false);
+  const [hasReminder, setHasReminder] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(getTimeRemaining(holiday.date));
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [allianceClaimed, setAllianceClaimed] = useState(false);
+  const [shareXClaimed, setShareXClaimed] = useState(false);
+  const [shareFbClaimed, setShareFbClaimed] = useState(false);
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(getTimeRemaining(holiday.date));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [holiday.date]);
+
+  const isFuture = timeLeft.total > 0;
+  const questDate = parseISO(holiday.date);
+  const activeToday = isToday(questDate);
+  const isPast = !activeToday && !isFuture;
+
+  const getFutureWaitMessage = () => {
+    const now = new Date();
+    const hours = differenceInHours(startOfDay(questDate), now);
+    return `This Quest begins in ${hours > 0 ? hours : 'a few'} hours. Check back then to earn XP!`;
+  };
+
+  useEffect(() => {
+    // Prevent body scroll when detail is open
+    const originalStyle = window.getComputedStyle(document.body).overflow;
+    const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
+    
+    document.body.style.overflow = 'hidden';
+    if (scrollBarWidth > 0) {
+      document.body.style.paddingRight = `${scrollBarWidth}px`;
+    }
+
+    return () => {
+      document.body.style.overflow = originalStyle;
+      document.body.style.paddingRight = '';
+    };
+  }, []);
+
+  useEffect(() => {
+    const fetchFacts = async () => {
+      setLoadingAi(true);
+      try {
+        const facts = await getHolidayFacts(holiday.name);
+        setHolidayFacts(facts || '');
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoadingAi(false);
+      }
+    };
+    fetchFacts();
+  }, [holiday.name]);
+
+  useEffect(() => {
+    const fetchHistory = async () => {
+      setLoadingHistory(true);
+      try {
+        const history = await getHolidayHistory(holiday.name, holiday.date);
+        setHolidayHistory(history);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoadingHistory(false);
+      }
+    };
+    fetchHistory();
+  }, [holiday.name, holiday.date]);
+
+  useEffect(() => {
+    const checkReminder = async () => {
+      if (!profile) return;
+      try {
+        const reminders = await getUserReminders();
+        const exists = reminders.some(r => r.holidayId === holiday.id);
+        setHasReminder(exists);
+      } catch (err) {
+        console.error("Error fetching reminders", err);
+      }
+    };
+    checkReminder();
+  }, [holiday.id, profile, showReminder]);
+
+  useEffect(() => {
+    const fetchRewardStatus = async () => {
+      if (!profile?.uid || !holiday.id) return;
+      try {
+        const status = await checkRewardStatus(profile.uid, holiday.id);
+        if (status) {
+          setAllianceClaimed(status.allianceClaimed);
+          setShareXClaimed(status.shareXClaimed);
+          setShareFbClaimed(status.shareFbClaimed);
+        }
+      } catch (err) {
+        console.error("Error checking reward status:", err);
+      }
+    };
+    fetchRewardStatus();
+  }, [holiday.id, profile?.uid]);
+
+  const handleShare = async (platform: string) => {
+    const text = `Celebrating ${holiday.name} today! check it out on National Day Quest.`;
+    const baseUrl = window.location.origin;
+    const dateStr = holiday.date;
+    const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const url = `${baseUrl}/${dateStr}/${slug}`;
+    
+    let shareUrl = '';
+    let actionType: 'share_x' | 'share_facebook' | null = null;
+    let isClaimed = false;
+
+    switch (platform) {
+      case 'twitter':
+        shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+        actionType = 'share_x';
+        isClaimed = shareXClaimed;
+        break;
+      case 'facebook':
+        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+        actionType = 'share_facebook';
+        isClaimed = shareFbClaimed;
+        break;
+      case 'whatsapp':
+        shareUrl = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
+        break;
+      case 'copy':
+        navigator.clipboard.writeText(url);
+        setToast({ message: 'Link copied to clipboard!', type: 'success' });
+        return;
+    }
+    
+    if (shareUrl) {
+      window.open(shareUrl, '_blank');
+      if (profile?.uid && actionType && !isClaimed) {
+        if (!activeToday) {
+          if (isFuture) {
+            setToast({ message: getFutureWaitMessage(), type: 'error' });
+          } else {
+            setToast({ message: 'This Quest has concluded. XP rewards are no longer active.', type: 'error' });
+          }
+          return;
+        }
+
+        const result = await claimHolidayReward(profile.uid, holiday.id, holiday.date, actionType);
+        if ('status' in result && result.status === 'NOT_ACTIVE') {
+          setToast({ message: 'Quest not active yet!', type: 'error' });
+          return;
+        }
+        if (result.alreadyClaimed) {
+           setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+        } else {
+           setToast({ message: 'Reward claimed! +25 XP gained.', type: 'success' });
+        }
+        if (actionType === 'share_x') setShareXClaimed(true);
+        if (actionType === 'share_facebook') setShareFbClaimed(true);
+      } else if (isClaimed) {
+        setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+      }
+    }
+  };
+
+  const handleAllianceClick = async () => {
+    if (allianceClaimed) {
+       setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+       return;
+    }
+
+    const baseUrl = window.location.origin;
+    const dateStr = holiday.date;
+    const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const url = `${baseUrl}/${dateStr}/${slug}`;
+    
+    const handleSuccess = async () => {
+      if (profile?.uid) {
+        if (!activeToday) {
+          if (isFuture) {
+            setToast({ message: getFutureWaitMessage(), type: 'error' });
+          } else {
+            setToast({ message: 'Alliance formed! (Archived Quest - No XP)', type: 'success' });
+          }
+          setAllianceClaimed(true);
+          return;
+        }
+
+        const result = await claimHolidayReward(profile.uid, holiday.id, holiday.date, 'alliance');
+        if ('status' in result && result.status === 'NOT_ACTIVE') {
+          setToast({ message: 'Quest not active yet!', type: 'error' });
+          return;
+        }
+        if (result.alreadyClaimed) {
+           setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+        } else {
+           setToast({ message: 'Alliance formed! +50 XP gained.', type: 'success' });
+        }
+        setAllianceClaimed(true);
+      }
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: holiday.name,
+          text: `Join my alliance for ${holiday.name}!`,
+          url: url,
+        });
+        await handleSuccess();
+      } catch (err: any) {
+        if (err.name !== 'AbortError') {
+          console.error('Error sharing:', err);
+          navigator.clipboard.writeText(url);
+          await handleSuccess();
+        }
+      }
+    } else {
+      navigator.clipboard.writeText(url);
+      await handleSuccess();
+    }
+  };
+
+  const handleFetchDeals = async () => {
+    setFetchingDeals(true);
+    try {
+      const deals = await fetchRealTimeDeals(holiday.name, holiday.date);
+      setRealTimeDeals(deals);
+      setDealsFetched(true);
+      if (deals.length === 0) {
+        setToast({ message: 'No specific deals found for today.', type: 'error' });
+      } else {
+        setToast({ message: `Found ${deals.length} deals!`, type: 'success' });
+      }
+    } catch (err: any) {
+      console.error(err);
+      if (err.message?.includes('quota')) {
+        setToast({ message: 'Daily AI limit reached. Try again tomorrow!', type: 'error' });
+      } else {
+        setToast({ message: 'Error searching for deals.', type: 'error' });
+      }
+    } finally {
+      setFetchingDeals(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 lg:p-8 bg-slate-900/60 backdrop-blur-sm">
+      <AnimatePresence mode="wait">
+        {toast && (
+          <Toast 
+            message={toast.message} 
+            type={toast.type} 
+            onClose={() => setToast(null)} 
+          />
+        )}
+      </AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+        className="bg-white w-full max-w-5xl max-h-[90vh] rounded-[3rem] shadow-2xl relative overflow-hidden flex flex-col"
+      >
+        {/* Minimalist Compact Header - 70% Reduction in Height */}
+        <div className="h-12 md:h-14 relative shrink-0 overflow-hidden bg-[var(--primary-theme)]">
+          {/* Subtle Grid Pattern */}
+          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '24px 24px' }} />
+          
+          <button 
+            onClick={onClose}
+            className="absolute top-2 right-4 p-1.5 bg-black/10 hover:bg-black/20 text-white rounded-xl transition-all backdrop-blur-md z-50 group"
+          >
+            <X className="w-4 h-4 md:w-5 md:h-5" />
+          </button>
+        </div>
+
+        <div className="flex-grow overflow-y-auto pt-4 px-6 md:px-10 pb-10">
+          <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
+            {/* Content Column */}
+            <div className="flex-grow space-y-6">
+              <div className="mb-2">
+                <div className="flex items-center gap-3 mb-1.5">
+                   <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[9px] font-black uppercase tracking-widest leading-none border border-indigo-100">
+                     {holiday.category}
+                   </span>
+                   <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest">{formatToMMDDYYYY(holiday.date)}</span>
+                </div>
+                <h1 className="text-2xl md:text-3xl font-black text-slate-900 leading-tight uppercase tracking-tight">{holiday.name}</h1>
+                <p className="text-slate-700 mt-3 leading-relaxed font-bold text-base md:text-lg">
+                  {holiday.description.replace(/Tap details to learn more!/gi, '').trim()}
+                </p>
+              </div>
+
+              {/* Scholarly Historical Archive Section (Lore) */}
+              <div className="bg-slate-50 rounded-[2.5rem] p-6 md:p-8 border border-slate-100 shadow-sm relative overflow-hidden">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-1 h-5 bg-slate-900 rounded-full" />
+                  <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">Statistical & Historical Archive</h2>
+                </div>
+                
+                <div className={`prose prose-slate max-w-none transition-all duration-500 overflow-hidden relative ${!isHistoryExpanded ? 'max-h-[120px]' : 'max-h-[2000px]'}`}>
+                  {loadingHistory ? (
+                    <div className="space-y-4 animate-pulse">
+                      <div className="h-4 bg-slate-200 rounded w-full" />
+                      <div className="h-4 bg-slate-200 rounded w-5/6" />
+                      <div className="h-4 bg-slate-200 rounded w-full" />
+                    </div>
+                  ) : holidayHistory ? (
+                    <div className="text-slate-800 font-medium text-sm md:text-base leading-relaxed">
+                      <Markdown components={{
+                        h2: ({node, ...props}) => <h2 className="text-base font-black text-slate-900 uppercase tracking-tight mt-6 mb-3 pb-1 border-b border-slate-200" {...props} />,
+                        p: ({node, ...props}) => <p className="mb-4 last:mb-0" {...props} />
+                      }}>
+                        {holidayHistory}
+                      </Markdown>
+                    </div>
+                  ) : (
+                    <p className="text-slate-400 italic text-sm">Archival data is being compiled for this day...</p>
+                  )}
+
+                  {!isHistoryExpanded && holidayHistory && (
+                    <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-slate-50 to-transparent pointer-events-none" />
+                  )}
+                </div>
+
+                {holidayHistory && !loadingHistory && (
+                  <button 
+                    onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
+                    className="mt-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest hover:text-indigo-700 flex items-center gap-1.5 transition-colors"
+                  >
+                    {isHistoryExpanded ? 'Collapse History ▴' : 'Read Full History ⌵'}
+                  </button>
+                )}
+              </div>
+
+              {/* Action Button Row */}
+              <div className="flex flex-wrap items-center gap-3 py-2">
+                {profile ? (
+                  <button 
+                    onClick={() => setShowReminder(true)}
+                    disabled={hasReminder}
+                    className={`h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-[0.98] ${
+                      hasReminder 
+                      ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
+                      : 'bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/10'
+                    }`}
+                  >
+                    {hasReminder ? <BellCheck className="w-4 h-4" /> : <BellRing className="w-4 h-4" />}
+                    <span>{hasReminder ? 'Alert Active' : 'Set Reminder'}</span>
+                  </button>
+                ) : (
+                  <button 
+                    onClick={() => setShowReminder(true)}
+                    className="h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest"
+                  >
+                    <BellRing className="w-4 h-4" />
+                    <span>Set Reminder</span>
+                  </button>
+                )}
+
+                <button 
+                  onClick={() => {
+                    if (isFuture) {
+                      setToast({ message: getFutureWaitMessage(), type: 'error' });
+                    } else if (isPast) {
+                      setToast({ message: 'This Quest has concluded. XP rewards are no longer active.', type: 'error' });
+                    } else {
+                      setShowShareModal(true);
+                    }
+                  }}
+                  disabled={isPast || isFuture}
+                  className={`h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2.5 transition-all active:scale-95 ${
+                    (shareXClaimed && shareFbClaimed) 
+                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
+                    : (isPast || isFuture)
+                      ? 'bg-slate-100 text-slate-400 border-2 border-transparent cursor-not-allowed'
+                      : 'bg-white border-2 border-slate-100 text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>
+                    {(shareXClaimed && shareFbClaimed) 
+                      ? 'Reward Claimed' 
+                      : isFuture 
+                        ? 'Upcoming Quest' 
+                        : isPast 
+                          ? 'Quest Archived' 
+                          : 'Social Share'}
+                  </span>
+                </button>
+
+                <button
+                  onClick={handleAllianceClick}
+                  disabled={allianceClaimed || isPast || isFuture}
+                  className={`h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] relative group overflow-hidden ${
+                    allianceClaimed 
+                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
+                    : (isPast || isFuture)
+                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                      : 'bg-[var(--primary-theme)] text-white hover:brightness-110 shadow-lg shadow-[var(--primary-theme)]/20'
+                  }`}
+                >
+                  <Handshake className="w-5 h-5 flex-shrink-0" />
+                  <span>
+                    {allianceClaimed 
+                      ? 'Alliance Active' 
+                      : isFuture 
+                        ? 'Upcoming Quest' 
+                        : isPast 
+                          ? 'Archived Quest' 
+                          : 'Form an Alliance'}
+                  </span>
+                  {!allianceClaimed && activeToday && (
+                    <div className="absolute -top-1 -left-1 bg-white text-[var(--primary-theme)] px-1.5 py-0.5 rounded-full text-[8px] font-black shadow-sm border border-rose-100 transform -rotate-12">
+                      +50
+                    </div>
+                  )}
+                </button>
+              </div>
+
+              {/* Real-time Deals Container */}
+              <div className="pt-2">
+                {isFuture ? (
+                  <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 text-center relative overflow-hidden group">
+                    <div className="absolute inset-0 opacity-[0.02] font-mono text-[8rem] font-black pointer-events-none select-none whitespace-nowrap overflow-hidden flex items-center">
+                       {Array(10).fill('UNLOCKING ').join('')}
+                    </div>
+                    
+                    <div className="relative z-10 space-y-4">
+                      <div className="space-y-1">
+                        <h3 className="text-indigo-400 font-black text-[10px] uppercase tracking-[0.4em]">Upcoming Quest</h3>
+                        <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight">{holiday.name}</h4>
+                      </div>
+
+                      <div className="py-6 border-y border-white/10">
+                        <p className="text-white/40 font-black text-[8px] uppercase tracking-[0.3em] mb-2">Deals Unlock In</p>
+                        <motion.div 
+                          className="font-mono text-4xl md:text-6xl font-black text-white tabular-nums tracking-tighter flex items-center justify-center"
+                        >
+                          <span>{timeLeft.hh}</span>
+                          <span className="mx-1 text-indigo-500/50">:</span>
+                          <span>{timeLeft.mm}</span>
+                          <span className="mx-1 text-indigo-500/50">:</span>
+                          <span>{timeLeft.ss}</span>
+                        </motion.div>
+                      </div>
+                      
+                      {!hasReminder && profile && (
+                        <button 
+                          onClick={() => setShowReminder(true)}
+                          className="px-8 h-12 bg-[var(--primary-theme)] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-2 mx-auto"
+                        >
+                          <BellRing className="w-4 h-4" />
+                          <span>Set Launch Reminder</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                       <div className="flex items-center gap-2">
+                          <Tag className="w-4 h-4 text-amber-500" />
+                          <h3 className="font-black text-lg text-slate-900 tracking-tight uppercase">Real-time Quest Deals</h3>
+                       </div>
+                       {!dealsFetched && (
+                         <button 
+                           onClick={handleFetchDeals}
+                           disabled={fetchingDeals}
+                           className="px-4 py-2 bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest rounded-xl transition-all flex items-center gap-2"
+                         >
+                           {fetchingDeals ? 'Scanning...' : 'Search Deals'}
+                         </button>
+                       )}
+                    </div>
+
+                    {fetchingDeals ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {[1, 2].map(i => <div key={i} className="h-24 bg-slate-50 animate-pulse rounded-2xl border border-slate-100" />)}
+                      </div>
+                    ) : dealsFetched ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {realTimeDeals.length > 0 ? (
+                          realTimeDeals.map((deal, idx) => (
+                            <motion.div 
+                              key={idx}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="p-5 rounded-2xl bg-white border border-slate-100 hover:border-indigo-400 transition-all flex flex-col justify-between"
+                            >
+                               <div>
+                                 <div className="flex justify-between items-start mb-2">
+                                   <span className="font-black text-slate-900 uppercase text-[10px] tracking-tight">{deal.store}</span>
+                                   {deal.expiration && <span className="text-[8px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full uppercase">{deal.expiration}</span>}
+                                 </div>
+                                 <p className="font-bold text-slate-800 text-xs leading-snug mb-4">{deal.offer}</p>
+                               </div>
+                               <div className="flex items-center gap-2">
+                                 {deal.link && (
+                                   <a href={deal.link} target="_blank" rel="noopener noreferrer" className="flex-grow py-2 bg-indigo-600 text-white rounded-lg text-[9px] font-black uppercase text-center">Claim</a>
+                                 )}
+                                 {deal.code && deal.code !== "No code needed" && (
+                                   <button className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[9px] font-mono font-bold">{deal.code}</button>
+                                 )}
+                               </div>
+                            </motion.div>
+                          ))
+                        ) : (
+                          <div className="py-8 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                            <p className="text-slate-400 font-bold text-xs">No specific deals found.</p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="p-6 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                        <p className="text-slate-700 font-black text-xs uppercase mb-1">Unlock Quest Specials</p>
+                        <p className="text-slate-400 font-bold text-[9px]">Click search to find live discounts for this holiday!</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Itinerary Integration */}
+      <AnimatePresence>
+        {showItinerary && (
+          <CelebrationItinerary 
+            eventName={holiday.name}
+            onClose={() => setShowItinerary(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Share Modal Integration */}
+      <AnimatePresence>
+        {showReminder && (
+          <ReminderModal 
+            holiday={holiday}
+            onClose={() => setShowReminder(false)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {showShareModal && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white p-10 lg:p-12 rounded-[3.5rem] shadow-2xl w-full max-w-sm relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 w-full h-2 bg-[var(--primary-theme)]" />
+              <button 
+                onClick={() => setShowShareModal(false)}
+                className="absolute top-8 right-8 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+              
+              <div className="text-center mb-8">
+                <div className="w-16 h-16 bg-yellow-400/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Share2 className="w-8 h-8 text-yellow-500" />
+                </div>
+                <h3 className="text-2xl font-black text-slate-900 uppercase">Spread the Joy</h3>
+                <p className="text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">
+                  {!activeToday 
+                    ? 'Archived Quest' 
+                    : (shareXClaimed && shareFbClaimed) 
+                      ? 'Rewards Processed' 
+                      : 'Gain +25 XP per platform'}
+                </p>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <button 
+                  onClick={() => handleShare('twitter')}
+                  disabled={shareXClaimed}
+                  className={`flex flex-col items-center gap-3 p-5 rounded-[2rem] border-2 transition-all group ${
+                    shareXClaimed ? 'bg-emerald-50 border-emerald-100 opacity-60' : 'bg-slate-50 border-transparent hover:border-slate-900'
+                  }`}
+                >
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-black text-lg transition-transform ${shareXClaimed ? 'bg-emerald-500' : 'bg-slate-900 group-hover:scale-110'}`}>
+                    {shareXClaimed ? '✓' : 'X'}
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Twitter (X)</span>
+                  {shareXClaimed && <span className="text-[8px] font-black text-emerald-600 uppercase">Claimed</span>}
+                </button>
+                <button 
+                  onClick={() => handleShare('facebook')}
+                  disabled={shareFbClaimed}
+                  className={`flex flex-col items-center gap-3 p-5 rounded-[2rem] border-2 transition-all group ${
+                    shareFbClaimed ? 'bg-emerald-50 border-emerald-100 opacity-60' : 'bg-slate-50 border-transparent hover:border-[#1877F2]'
+                  }`}
+                >
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-black text-lg transition-transform ${shareFbClaimed ? 'bg-emerald-500' : 'bg-[#1877F2] group-hover:scale-110'}`}>
+                    {shareFbClaimed ? '✓' : 'f'}
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Facebook</span>
+                  {shareFbClaimed && <span className="text-[8px] font-black text-emerald-600 uppercase">Claimed</span>}
+                </button>
+                <button 
+                  onClick={() => handleShare('whatsapp')}
+                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-[#25D366] transition-all group"
+                >
+                  <div className="w-10 h-10 bg-[#25D366] rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                    <MessageCircle className="w-7 h-7 fill-current" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">WhatsApp</span>
+                </button>
+                <button 
+                  onClick={() => handleShare('copy')}
+                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-indigo-500 transition-all group"
+                >
+                  <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                    <LinkIcon className="w-6 h-6" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Copy Link</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

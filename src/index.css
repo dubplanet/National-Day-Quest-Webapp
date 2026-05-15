@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --radius-4xl: 32px;
+  --radius-5xl: 40px;
+  --primary-theme: #FFB800;
+}
+
+@layer base {
+  :root {
+    --primary-theme: #FFB800;
+  }
+}
+
+@layer utilities {
+  .theme-transition {
+    transition: background-color 0.8s ease-in-out, color 0.8s ease-in-out, border-color 0.8s ease-in-out;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  @keyframes progress-shine {
+    from { background-position: 0 0; }
+    to { background-position: 40px 0; }
+  }
+}
+
+@layer base {
+  body {
+    @apply text-slate-800 bg-[#f0f2f5] font-sans antialiased;
+  }
+  
+  h1, h2, h3, h4 {
+    @apply text-slate-900 tracking-tight;
+  }
+}
+
+@layer utilities {
+  .bento-card {
+    @apply bg-white rounded-4xl border border-slate-200 shadow-sm transition-all;
+  }
+  
+  .flip-x {
+    transform: scaleX(-1);
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-slate-200 rounded-full hover:bg-slate-300 transition-colors;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    top: -10px;
+    z-index: 50;
+    pointer-events: none;
+  }
+
+  .xp-float {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #f97316;
+    font-weight: 900;
+    font-size: 1.25rem;
+    pointer-events: none;
+    animation: float-xp 1.5s ease-out forwards;
+  }
+}

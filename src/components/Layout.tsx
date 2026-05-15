@@ -1,0 +1,476 @@
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useSearch } from '../context/SearchContext';
+import { signInWithGoogle, logout, auth } from '../lib/firebase';
+import { motion, AnimatePresence } from 'motion/react';
+import { Mail, Key, UserPlus } from 'lucide-react';
+import CookieBanner from './CookieBanner';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { checkTodayReminders, markAsSent, subscribeToUserReminders } from '../services/reminderService';
+import { Toast } from './Toast';
+import { getHolidays } from '../services/holidayService';
+import { getCategoryColor, getDailyThemeColor } from '../lib/utils';
+
+export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, profile, isAdmin } = useAuth();
+  const { searchQuery, setSearchQuery } = useSearch();
+  const location = useLocation();
+  const [showSignInOptions, setShowSignInOptions] = React.useState(false);
+  const [showEmailModal, setShowEmailModal] = React.useState(false);
+  const [isSignUp, setIsSignUp] = React.useState(false);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [displayName, setDisplayName] = React.useState('');
+  const [authError, setAuthError] = React.useState('');
+  const [authLoading, setAuthLoading] = React.useState(false);
+  const [activeToast, setActiveToast] = React.useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [themeColor, setThemeColor] = React.useState(getDailyThemeColor());
+
+  React.useLayoutEffect(() => {
+    // Set initial theme variable instantly on load
+    document.documentElement.style.setProperty('--primary-theme', themeColor);
+  }, [themeColor]);
+
+  // Midnight flip logic
+  React.useEffect(() => {
+    const updateTheme = () => {
+      const newColor = getDailyThemeColor();
+      if (newColor !== themeColor) {
+        setThemeColor(newColor);
+      }
+    };
+
+    const interval = setInterval(updateTheme, 1000); // Check every second for precision
+    return () => clearInterval(interval);
+  }, [themeColor]);
+
+  React.useEffect(() => {
+    // Initial sync of theme - title is managed by Calendar component for SEO
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', 'National Day Quest');
+    
+    // Immediate check for midnight theme flip
+    const initialColor = getDailyThemeColor();
+    if (initialColor !== themeColor) {
+      setThemeColor(initialColor);
+      document.documentElement.style.setProperty('--primary-theme', initialColor);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!user) return;
+    
+    // Check reminders for notifications
+    const checkReminders = async () => {
+      try {
+        const todayReminders = await checkTodayReminders();
+        if (todayReminders.length > 0) {
+          const names = todayReminders.map(r => r.holidayName).join(', ');
+          setActiveToast({ 
+            message: `Reminder: ${names} is coming up!`, 
+            type: 'success' 
+          });
+          
+          for (const r of todayReminders) {
+            await markAsSent(r.id);
+          }
+        }
+      } catch (error) {
+        console.error("Reminder check failed:", error);
+      }
+    };
+
+    checkReminders();
+  }, [user]);
+  
+  // Human Verification State
+  const [verificationChallenge, setVerificationChallenge] = React.useState({ a: 0, b: 0, answer: '' });
+  const [userAnswer, setUserAnswer] = React.useState('');
+
+  const generateChallenge = () => {
+    const a = Math.floor(Math.random() * 10) + 1;
+    const b = Math.floor(Math.random() * 10) + 1;
+    setVerificationChallenge({ a, b, answer: (a + b).toString() });
+    setUserAnswer('');
+  };
+
+  React.useEffect(() => {
+    if (showEmailModal && isSignUp) {
+      generateChallenge();
+    }
+  }, [showEmailModal, isSignUp]);
+
+  const handleGoogleSignIn = async () => {
+    if (authLoading) return;
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      await signInWithGoogle();
+      setShowSignInOptions(false);
+    } catch (err: any) {
+      if (err.code !== 'auth/popup-closed-by-user') {
+        setAuthError(err.message || 'Google authentication failed');
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    
+    if (isSignUp && userAnswer !== verificationChallenge.answer) {
+      setAuthError('Human verification failed. Please try again.');
+      generateChallenge();
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      if (isSignUp) {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(userCredential.user, { displayName });
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+      setShowEmailModal(false);
+      setShowSignInOptions(false);
+      setEmail('');
+      setPassword('');
+      setDisplayName('');
+    } catch (err: any) {
+      setAuthError(err.message || 'Authentication failed');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const navItems = [
+    { name: 'Quests', path: '/', icon: Calendar },
+    ...(isAdmin ? [{ name: 'Admin', path: '/admin', icon: Shield }] : []),
+    ...(user ? [{ name: 'My Quests', path: '/profile', icon: User }] : []),
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col font-sans">
+      <AnimatePresence>
+        {activeToast && (
+          <Toast 
+            message={activeToast.message} 
+            type={activeToast.type} 
+            onClose={() => setActiveToast(null)} 
+          />
+        )}
+      </AnimatePresence>
+      <CookieBanner />
+      <nav className="sticky top-0 z-50 bg-[#f0f2f5]/80 backdrop-blur-md pt-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between h-20 items-center">
+            <div className="flex items-center gap-3 font-sans shrink-0">
+              <Link 
+                to="/" 
+                className="flex items-center gap-3 group"
+                aria-label="National Day Quest Home"
+              >
+                <div className="relative w-12 h-12 flex items-center justify-center transform transition-transform group-hover:scale-110">
+                  <svg 
+                    viewBox="0 0 40 40" 
+                    className="w-12 h-12 drop-shadow-sm"
+                    fill="none" 
+                    xmlns="http://www.w3.org/2000/svg"
+                    role="img"
+                    aria-label="National Day Quest Logo"
+                  >
+                    <rect width="40" height="40" rx="10" fill="#1e293b" />
+                    <motion.path 
+                      d="M20 10L22.5 17.5L30 20L22.5 22.5L20 30L17.5 22.5L10 20L17.5 17.5L20 10Z" 
+                      animate={{ 
+                        fill: themeColor,
+                        scale: [1, 1.1, 1],
+                      }}
+                      transition={{ 
+                        fill: { duration: 0.5 },
+                        scale: { duration: 2, repeat: Infinity },
+                      }}
+                    />
+                  </svg>
+                </div>
+                <div className="flex flex-col justify-center leading-tight font-black uppercase tracking-tighter">
+                  <span className="text-[12px] sm:text-[13px] text-slate-900">National</span>
+                  <span className="text-[12px] sm:text-[13px] text-slate-900">Day</span>
+                  <span className="text-[12px] sm:text-[13px] text-slate-900">Quest</span>
+                </div>
+              </Link>
+            </div>
+
+            <div className="hidden xl:flex items-center gap-2 bg-white rounded-full p-1 border border-slate-200 shadow-sm mx-8">
+              {navItems.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
+                    location.pathname === item.path 
+                      ? 'text-white shadow-md' 
+                      : 'text-slate-900 hover:bg-white hover:shadow-sm'
+                  }`}
+                  style={location.pathname === item.path ? { backgroundColor: 'var(--primary-theme)' } : {}}
+                >
+                  <item.icon className="w-4 h-4" />
+                  {item.name}
+                </Link>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+              {user ? (
+                <div className="flex items-center bg-white rounded-full border border-slate-200 shadow-sm hover:shadow-md transition-all divide-x divide-slate-100 overflow-hidden min-w-[200px] sm:min-w-[240px]">
+                  <Link 
+                    to="/profile" 
+                    className="flex-grow flex items-center gap-4 pl-4 pr-6 py-2 hover:bg-slate-50 transition-colors group"
+                    aria-label="View Profile"
+                  >
+                    <div className="relative">
+                      <img
+                        src={user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || user.email}&background=FFB800&color=fff`}
+                        alt="Profile"
+                        className="w-10 h-10 rounded-full border border-slate-100 shadow-sm object-cover"
+                      />
+                      <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[18px] h-[18px] flex items-center justify-center shadow-md">
+                        <span className="text-[8px] font-black text-[var(--primary-theme)] leading-none">
+                          {profile?.level || 1}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="hidden sm:flex flex-col items-start leading-none gap-1">
+                      <span className="text-[11px] font-black text-slate-900 uppercase tracking-tight">{profile?.displayName?.split(' ')[0] || 'Adventurer'}</span>
+                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.1em]">Quest Explorer</span>
+                    </div>
+                  </Link>
+                  <button
+                    onClick={logout}
+                    className="px-5 py-1 self-stretch flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all"
+                    title="Logout"
+                  >
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="relative">
+                  <button
+                    onClick={() => setShowSignInOptions(!showSignInOptions)}
+                    className="bg-slate-900 text-white px-10 py-3 rounded-full text-sm font-black uppercase tracking-widest hover:bg-[var(--primary-theme)] transition-all shadow-lg hover:shadow-[var(--primary-theme)]/20 flex items-center gap-3 min-w-[160px] justify-center"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    Sign In
+                  </button>
+
+                  <AnimatePresence>
+                    {showSignInOptions && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        className="absolute right-0 mt-3 w-56 bg-white rounded-3xl shadow-2xl border border-slate-100 p-2 z-[60]"
+                      >
+                        <button
+                          onClick={handleGoogleSignIn}
+                          disabled={authLoading}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 disabled:opacity-50"
+                        >
+                          <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm">
+                            <span className="text-lg font-black text-blue-500">G</span>
+                          </div>
+                          Google Login
+                        </button>
+                        <button
+                          onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(false); }}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
+                        >
+                          <div className="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center shadow-sm">
+                            <Mail className="w-4 h-4 text-white" />
+                          </div>
+                          Email Login
+                        </button>
+                        <button
+                          onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(true); }}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
+                        >
+                          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
+                            <UserPlus className="w-4 h-4 text-white" />
+                          </div>
+                          Create Account
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Email Auth Modal */}
+      <AnimatePresence>
+        {showEmailModal && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white w-full max-w-md rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden"
+            >
+              <button 
+                onClick={() => setShowEmailModal(false)}
+                className="absolute top-6 right-6 p-2 hover:bg-slate-100 rounded-full transition-colors"
+              >
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+
+              <div className="text-center mb-8">
+                <div className="w-16 h-16 bg-indigo-100 rounded-3xl flex items-center justify-center mx-auto mb-4">
+                  {isSignUp ? <UserPlus className="w-8 h-8 text-indigo-600" /> : <Mail className="w-8 h-8 text-indigo-600" />}
+                </div>
+                <h2 className="text-3xl font-black text-slate-900">{isSignUp ? 'Join National Day Quest' : 'Welcome Back'}</h2>
+                <p className="text-slate-900 mt-2 font-bold opacity-80">Celebrate every single day with us.</p>
+              </div>
+
+              <form onSubmit={handleEmailAuth} className="space-y-4">
+                {isSignUp && (
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Full Name</label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="John Doe"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
+                    />
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Email Address</label>
+                  <input
+                    required
+                    type="email"
+                    placeholder="name@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Password</label>
+                  <input
+                    required
+                    type="password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
+                  />
+                </div>
+
+                {isSignUp && (
+                  <div className="p-6 bg-amber-50 rounded-2xl border border-amber-100 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[10px] font-black uppercase text-amber-600">Bot Protection Check</label>
+                      <button type="button" onClick={generateChallenge} className="text-[10px] font-black text-amber-400 hover:text-amber-600 transition-colors uppercase tracking-widest">Refresh</button>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="flex-grow bg-white px-4 py-3 rounded-xl border border-amber-200 text-center font-black text-slate-700">
+                        {verificationChallenge.a} + {verificationChallenge.b} = ?
+                      </div>
+                      <input
+                        required
+                        type="number"
+                        placeholder="Answer"
+                        value={userAnswer}
+                        onChange={(e) => setUserAnswer(e.target.value)}
+                        className="w-24 px-4 py-3 bg-white rounded-xl border-none ring-2 ring-amber-200 focus:ring-amber-500 transition-all font-black text-center"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {authError && (
+                  <p className="text-xs font-bold text-rose-500 bg-rose-50 p-3 rounded-xl border border-rose-100">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authLoading}
+                  className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50"
+                >
+                  {authLoading ? 'Please wait...' : (isSignUp ? 'Create Account' : 'Sign In')}
+                </button>
+              </form>
+
+              <p className="mt-8 text-center text-sm font-black text-slate-900">
+                {isSignUp ? 'Already have an account?' : "Don't have an account?"}
+                <button 
+                  onClick={() => setIsSignUp(!isSignUp)}
+                  className="ml-2 text-indigo-600 hover:underline"
+                >
+                  {isSignUp ? 'Login instead' : 'Sign up now'}
+                </button>
+              </p>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <main className="flex-grow">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location.pathname.startsWith('/admin') || location.pathname.startsWith('/profile') || location.pathname.startsWith('/privacy') || location.pathname.startsWith('/terms') ? location.pathname : 'calendar-view'}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+
+      <footer className="bg-[#f0f2f5] py-16 mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="flex justify-center items-center gap-3 mb-6">
+            <svg 
+              viewBox="0 0 40 40" 
+              className="w-8 h-8"
+              fill="none" 
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect width="40" height="40" rx="10" fill="#1e293b" />
+              <path 
+                d="M20 10L22.5 17.5L30 20L22.5 22.5L20 30L17.5 22.5L10 20L17.5 17.5L20 10Z" 
+                fill="var(--primary-theme)"
+              />
+            </svg>
+            <span className="text-2xl font-black text-slate-900">National Day Quest</span>
+          </div>
+          <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>
+          <div className="flex justify-center gap-12 text-sm text-slate-400 font-semibold uppercase tracking-widest">
+            <Link to="/privacy" className="hover:text-indigo-600 transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-indigo-600 transition-colors">Terms of Service</Link>
+          </div>
+          <div className="mt-12 pt-8 border-t border-slate-200">
+            <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed for Quests.</p>
+            <div className="flex justify-center items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 opacity-60">
+              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+              Syncing with Local Timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};

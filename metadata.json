@@ -1,0 +1,11 @@
+{
+  "name": "National Day Quest",
+  "description": "Discover National Days, celebrate special moments, and generate unique AI 3D dioramas with our interactive calendar quest.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "AI Chatbot",
+    "AI 3D Diorama Studio",
+    "Social Sharing",
+    "Real-time Data"
+  ]
+}

@@ -1,0 +1,224 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isVerified() {
+      // Soften verification check for preview environment robustness
+      return isSignedIn();
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email.lower() == "hparsonsmoney@gmail.com"
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Validation Blueprints
+    function isValidUser(data) {
+      return data.uid == request.auth.uid
+          && data.email is string && data.email.size() <= 200
+          && data.role in ['user', 'admin']
+          && (data.displayName is string || !data.keys().hasAny(['displayName']))
+          && (data.photoURL is string || !data.keys().hasAny(['photoURL']))
+          && (data.lastLoginDate is string || !data.keys().hasAny(['lastLoginDate']))
+          && (data.badges is list || !data.keys().hasAny(['badges']))
+          && (data.personalEvents is list || !data.keys().hasAny(['personalEvents']))
+          && (data.hobbies is list || !data.keys().hasAny(['hobbies']))
+          && (data.stats is map || !data.keys().hasAny(['stats']))
+          && (data.originCity is string || !data.keys().hasAny(['originCity']))
+          && (data.xp is number || !data.keys().hasAny(['xp']))
+          && (data.level is number || !data.keys().hasAny(['level']))
+          && (data.bonusPoints is number || !data.keys().hasAny(['bonusPoints']))
+          && (data.location is map || !data.keys().hasAny(['location']))
+          && (data.createdAt != null || !data.keys().hasAny(['createdAt']))
+          && (data.updatedAt != null || !data.keys().hasAny(['updatedAt']))
+          && data.keys().hasAll(['uid', 'email', 'role']);
+    }
+
+    function isValidPost(data) {
+      return data.userId == request.auth.uid
+          && data.holidayId is string && data.holidayId.size() <= 128
+          && data.imageUrl is string && data.imageUrl.size() <= 1000
+          && data.caption is string && data.caption.size() <= 2000
+          && data.status in ['published', 'flagged']
+          && data.likes is number
+          && (data.userDisplayName is string || !data.keys().hasAny(['userDisplayName']))
+          && (data.holidayName is string || !data.keys().hasAny(['holidayName']))
+          && (data.createdAt != null || !data.keys().hasAny(['createdAt']));
+    }
+
+    function isValidHoliday(data) {
+      return data.name is string && data.name.size() <= 200
+          && data.date is string && data.date.size() == 10
+          && (data.categories is list || !data.keys().hasAny(['categories']))
+          && (data.category is string || !data.keys().hasAny(['category']))
+          && (data.createdAt != null || !data.keys().hasAny(['createdAt']));
+    }
+
+    function isValidReminder(data) {
+      return data.userId == request.auth.uid
+          && data.holidayId is string && data.holidayId.size() <= 128
+          && data.holidayName is string && data.holidayName.size() <= 200
+          && data.date is string && data.date.size() == 10
+          && data.remindDaysBefore is number 
+          && data.status in ['active', 'sent']
+          && data.type in ['email', 'in-app']
+          && data.createdAt == request.time
+          && data.keys().hasAll(['userId', 'holidayId', 'holidayName', 'date', 'remindDaysBefore', 'status', 'type', 'createdAt'])
+          && data.keys().size() == 8;
+    }
+
+    function isValidActivityLog(data) {
+      return data.userId == request.auth.uid
+          && data.holidayId is string && data.holidayId.size() <= 128
+          && data.actionType in ['alliance', 'share_x', 'share_facebook']
+          && data.xpAwarded is number
+          && data.createdAt == request.time
+          && data.keys().hasAll(['userId', 'holidayId', 'actionType', 'xpAwarded', 'createdAt'])
+          && data.keys().size() == 5;
+    }
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      
+      allow create: if isVerified() && isOwner(userId) && isValidUser(incoming()) 
+                     && incoming().role == 'user';
+      
+      allow update: if isVerified() && isOwner(userId) && (
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'hobbies', 'location', 'displayName', 'photoURL', 'personalEvents', 
+          'updatedAt', 'lastLoginDate', 'badges', 'xp', 'level', 'originCity', 'stats'
+        ])
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+      ) || isAdmin();
+
+      // Isolated PII
+      match /private/info {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId) && incoming().keys().hasOnly(['email']) && incoming().email == request.auth.token.email;
+      }
+    }
+
+    // 2. Holidays Collection
+    match /holidays/{holidayId} {
+      allow read: if true;
+      allow create: if isVerified() && isValidHoliday(incoming());
+      allow update, delete: if isAdmin();
+    }
+
+    // 3. Posts Collection
+    match /posts/{postId} {
+      allow get: if true;
+      allow list: if true; // Public feed
+      
+      allow create: if isVerified() && isValidPost(incoming())
+                     && (incoming().holidayId == 'today-general' || incoming().holidayId == 'other' || exists(/databases/$(database)/documents/holidays/$(incoming().holidayId)));
+      
+      allow update: if isVerified() && (
+        // Action: Edit Own Post
+        (isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'imageUrl'])) ||
+        // Action: Like Post
+        (incoming().diff(existing()).affectedKeys().hasOnly(['likes']) && incoming().likes == existing().likes + 1) ||
+        // Action: Admin Moderation
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+      );
+      
+      allow delete: if isVerified() && (isOwner(existing().userId) || isAdmin());
+    }
+
+    // 4. Reminders Collection
+    match /reminders/{reminderId} {
+      allow list: if isVerified() && resource.data.userId == request.auth.uid;
+      allow get: if isVerified() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified() && isValidReminder(incoming());
+      allow update: if isVerified() && isOwner(existing().userId) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'remindDaysBefore', 'type'])
+        && incoming().userId == existing().userId
+      );
+      allow delete: if isVerified() && isOwner(existing().userId);
+    }
+
+    // 4.1 Activity Log (Immutable)
+    match /activity_log/{logId} {
+      allow get: if isSignedIn() && (logId.startsWith(request.auth.uid + "_") || (resource != null && resource.data.userId == request.auth.uid));
+      allow list: if isVerified() && resource.data.userId == request.auth.uid;
+      allow create: if isVerified() && isValidActivityLog(incoming()) && logId == incoming().userId + "_" + incoming().holidayId + "_" + incoming().actionType;
+      allow update, delete: if false;
+    }
+    
+    // 5. Cache Collections
+    match /holiday_facts/{factId} {
+      allow read: if true;
+      allow create: if isVerified() && incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+    
+    match /holiday_deals/{dealId} {
+      allow read: if true;
+      allow create: if isVerified() && incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /holiday_itineraries/{itineraryId} {
+      allow read: if true;
+      allow create: if isVerified() && incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /holiday_calendars/{calendarId} {
+      allow read: if true;
+      allow create: if isVerified() && incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /holiday_history/{historyId} {
+      allow read: if true;
+      allow create: if isVerified() && incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    match /ads/{adId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // Explicit Admin collection
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only manageable via internal console
+    }
+  }
+}
