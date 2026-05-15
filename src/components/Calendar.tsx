@@ -394,71 +394,59 @@ export const CalendarView: React.FC = () => {
         </h1>
       </motion.div>
 
+      {/* Redesigned Slim Countdown Banner */}
+      <AnimatePresence mode="wait">
+        <motion.div 
+          key={mainTimer.total <= 0 ? 'flipped' : 'counting'}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full rounded-[2.5rem] bg-[#0c111d] border border-slate-800/40 shadow-[0_0_50px_rgba(79,70,229,0.15)] overflow-hidden relative"
+        >
+          <div className="relative z-10 px-6 py-4 md:px-12 md:h-24 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8">
+            {/* Left Portion */}
+            <div className="flex flex-col items-center md:items-start shrink-0">
+               <h4 className="text-[10px] font-black uppercase text-[#818cf8] tracking-[0.3em] leading-none">
+                TODAY’S QUEST ENDS IN
+              </h4>
+            </div>
+
+            {/* Center Portion (Timer) */}
+            <div className="flex items-center gap-4 md:gap-8 justify-center flex-grow">
+              <div className="flex items-center gap-2 md:gap-4">
+                <span className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
+                  {mainTimer.hh}
+                </span>
+                <span className="text-xl md:text-2xl text-indigo-500/50 font-black animate-pulse">:</span>
+                <span className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
+                  {mainTimer.mm}
+                </span>
+                <span className="text-xl md:text-2xl text-indigo-500/50 font-black animate-pulse">:</span>
+                <span className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
+                  {mainTimer.ss}
+                </span>
+              </div>
+            </div>
+
+            {/* Right Portion */}
+            <div className="flex flex-col items-center md:items-end text-center md:text-right shrink-0">
+              <p className="text-[10px] md:text-[11px] font-black text-slate-500 uppercase tracking-[0.3em] leading-none">
+                UNTIL TOMORROW’S QUEST
+              </p>
+            </div>
+          </div>
+          
+          {/* Subtle Glow Accents */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/2 h-full bg-indigo-600/5 blur-[100px] pointer-events-none" />
+          <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent" />
+        </motion.div>
+      </AnimatePresence>
+
       {/* NEW Restructured Hero Section */}
-      <div className="flex flex-col lg:flex-row items-stretch justify-between gap-8 lg:gap-12 min-h-[500px]">
+      <div className="flex flex-col lg:flex-row items-stretch justify-between gap-8 lg:gap-12 min-h-[400px]">
         {/* Left Column: Calendar Container */}
         <div className="w-full lg:w-[420px] shrink-0 space-y-6">
-          {/* Next Quest Countdown Card */}
-          <AnimatePresence mode="wait">
-            <motion.div 
-              key={mainTimer.total <= 0 ? 'flipped' : 'counting'}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-[48px] p-8 md:p-10 bg-[#0c111d] border-2 border-slate-800/30 shadow-2xl overflow-hidden relative"
-            >
-              <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-                {/* Left: Timer Box */}
-                <div className="flex flex-col items-center md:items-start space-y-6">
-                  <div className="flex flex-col items-center sm:items-start md:ml-12">
-                    <h4 className="text-[10px] sm:text-[12px] font-black uppercase text-[#818cf8] tracking-[0.2em] leading-none mb-1.5">
-                      TODAY’S QUEST ENDS
-                    </h4>
-                    <div className="w-full flex justify-center sm:justify-start pr-0 sm:pr-8">
-                       <span className="text-[8px] sm:text-[10px] font-black uppercase text-[#818cf8]/50 tracking-[0.3em]">IN</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 sm:gap-6">
-                    <div className="relative group">
-                      <span className="text-5xl sm:text-7xl md:text-8xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_20px_rgba(255,184,0,0.5)]">
-                        {mainTimer.hh}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-3 mx-1">
-                      <div className="w-2 h-2 rounded-full bg-indigo-500/50 shadow-[0_0_10px_rgba(99,102,241,0.5)]" />
-                      <div className="w-2 h-2 rounded-full bg-indigo-500/50 shadow-[0_0_10px_rgba(99,102,241,0.5)]" />
-                    </div>
-                    <div className="relative group">
-                      <span className="text-5xl sm:text-7xl md:text-8xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_20px_rgba(255,184,0,0.5)]">
-                        {mainTimer.mm}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-3 mx-1">
-                      <div className="w-2 h-2 rounded-full bg-indigo-500/50 shadow-[0_0_10px_rgba(99,102,241,0.5)]" />
-                      <div className="w-2 h-2 rounded-full bg-indigo-500/50 shadow-[0_0_10px_rgba(99,102,241,0.5)]" />
-                    </div>
-                    <div className="relative group">
-                      <span className="text-5xl sm:text-7xl md:text-8xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_20px_rgba(255,184,0,0.5)]">
-                        {mainTimer.ss}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: Tomorrow Info */}
-                <div className="flex flex-col items-center md:items-end text-center md:text-right space-y-2 mt-4 md:mt-12 shrink-0">
-                  <p className="text-[12px] sm:text-[14px] font-bold text-slate-500 uppercase tracking-[0.25em] leading-none mb-1">UNTIL TOMORROW'S</p>
-                  <p className="text-[20px] sm:text-[24px] font-black text-white uppercase tracking-[0.1em] leading-tight">QUEST</p>
-                </div>
-              </div>
-              
-              {/* Subtle Atmospheric Effects */}
-              <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none" />
-              <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-br from-indigo-500/5 to-transparent pointer-events-none" />
-            </motion.div>
-          </AnimatePresence>
-
           {/* Monthly Calendar Card */}
+
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
