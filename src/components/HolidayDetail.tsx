@@ -504,6 +504,14 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                          </button>
                        )}
                     </div>
+                    
+                    {dealsFetched && (
+                      <p className="text-[9px] md:text-[10px] text-slate-400 font-bold mb-4 italic leading-relaxed">
+                        Disclaimer: Deals and promo codes are AI-generated from public sources and are not manually verified. 
+                        National Day Quest is not responsible for expired offers, incorrect promo codes, or pricing errors. 
+                        Availability and terms vary by location. Please verify all offers directly with the merchant before use.
+                      </p>
+                    )}
 
                     {fetchingDeals ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -531,7 +539,17 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                                    <a href={deal.link} target="_blank" rel="noopener noreferrer" className="flex-grow py-2 bg-indigo-600 text-white rounded-lg text-[9px] font-black uppercase text-center">Claim</a>
                                  )}
                                  {deal.code && deal.code !== "No code needed" && (
-                                   <button className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[9px] font-mono font-bold">{deal.code}</button>
+                                   <button 
+                                     onClick={() => {
+                                       navigator.clipboard.writeText(deal.code);
+                                       setToast({ message: `Code "${deal.code}" copied!`, type: 'success' });
+                                     }}
+                                     className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[9px] font-mono font-bold hover:bg-slate-800 transition-colors flex items-center gap-2 group"
+                                     title="Click to copy code"
+                                   >
+                                     {deal.code}
+                                     <Zap className="w-3 h-3 text-amber-400 group-hover:scale-110 transition-transform" />
+                                   </button>
                                  )}
                                </div>
                             </motion.div>

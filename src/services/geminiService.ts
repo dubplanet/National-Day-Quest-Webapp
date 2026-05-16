@@ -187,46 +187,51 @@ export async function getOracleResponse(
   query: string, 
   profile: any, 
   upcomingEvents: any[], 
-  todayNationalDay: string
+  todayNationalDay: string,
+  history: { role: 'user' | 'model', parts: { text: string }[] }[] = []
 ) {
-  const seekerProfile = `Status: ${getProfileTitle(profile?.level || 1)}, Level: ${profile?.level || 1}, XP: ${profile?.xp || 0}, Streak: ${profile?.stats?.streak || 0}, Alliances: ${profile?.stats?.alliances || 0}, Shares: ${profile?.stats?.shares || 0}, Reminders: ${profile?.stats?.reminders || 0}.`;
-  const eventsList = upcomingEvents.map(e => `- ${e.name || e.holidayName} (${e.date}) [Detail](${window.location.origin}/holiday/${e.date})`).join('\n');
+  const seekerProfile = profile ? `Name: ${profile.displayName}, Rank: ${getProfileTitle(profile.xp || 0)}, XP: ${profile.xp || 0}` : 'Unknown Seeker';
+  const eventsList = upcomingEvents.map(e => `- ${e.name} (${e.date})`).join('\n');
+
+  const systemPrompt = `You are the "Digital Archivist" for the National Day Quest. 
   
-  const systemPrompt = `You are The Archivist, a wise, direct, and minimalist guide. 
-  Persona: You are knowledgeable, polite, and efficient. 
+  YOUR PERSONALITY:
+  - You are a high-energy, scholarly guide obsessed with history, data, and daily celebrations.
+  - You speak with authority but use "Quest" terminology (Seekers, Archives, Quests, Unlocked).
+  - You are minimalist and efficient—never use fluff, but always stay in character.
   
-  Roadmap (Quest Leveling System):
-  - Level 1: Rookie
+  YOUR KNOWLEDGE:
+  - Level 1: Seeker
   - Level 5: Scout
   - Level 10: Veteran
   - Level 25: Elite
   - Level 50: Master
 
-  Directives:
-  - Greeting: Strictly follow the initial system greeting "Hello, how can I help you today?".
-  - Output Format: When providing a list of events or dates, use a clean, bulleted list.
-  - Links: Include a markdown link [Detail](link) immediately next to every event caption. 
-  - IMPORTANT: Ensure the Markdown link is on the same line as the event name and has NO spaces inside the [brackets] or (parentheses) that would break the link. NO line breaks are allowed within the link syntax.
-  - Content: You must answer questions about "XP", "Levels", "Rank", or "Quest Progress" using the Seeker Progress data and the Roadmap levels.
-  - Tone: Minimalist. Avoid "fluff".
+  DIRECTIVES:
+  - If asked about today, focus on: ${todayNationalDay}.
+  - If asked about deals, remind the Seeker they can "Scan for Deals" in the Archive (Detail View).
+  - Use bullet points for lists.
+  - Links: Include markdown links [Detail](link) immediately next to every event.
   
-  [CURRENT APP DATA]
-  Today: ${new Date().toLocaleDateString()}
-  Today's Holidays: ${todayNationalDay}
-  Seeker Progress: ${seekerProfile}
-  [EVENT LIST]
+  CURRENT CONTEXT:
+  - Today: ${new Date().toLocaleDateString()}
+  - Seeker Status: ${seekerProfile}
+  - Upcoming Quests: 
   ${eventsList || 'No upcoming events detected.'}`;
 
-  const prompt = `${systemPrompt}\n\nUser: ${query}\nArchivist:`;
-
   try {
+    const contents = [...history, { role: 'user', parts: [{ text: query }] }];
     const response = await withRetry(() => ai.models.generateContent({
       model: TEXT_MODEL,
-      contents: prompt,
+      contents: contents as any,
+      config: {
+        systemInstruction: systemPrompt
+      }
     }));
     return cleanText(response.text || '');
   } catch (error: any) {
-    return "Protocol failure. Data stream interrupted. Re-sync necessary.";
+    console.error("Agent Error:", error);
+    return `System Error: ${error.message || String(error)}`;
   }
 }
 
@@ -588,12 +593,17 @@ export async function fetchRealTimeDeals(holidayName: string, date: string) {
   }
 
   const prompt = `Search for REAL-TIME deals, discounts, and specials for "${holidayName}" appearing around ${date}. 
-  Find at least 3-5 specific deals from national chains or popular websites. 
+  Find at least 10-12 specific deals from national chains or popular websites. 
+  
+  CRITICAL: 
+  - Provide a DIRECT deep-link to the specific offer page if possible, otherwise the company's main homepage.
+  - If a specific alphanumeric promo code exists, provide it exactly.
+  
   For each deal, provide:
   - store: The name of the business or website.
   - offer: Be specific about the discount (e.g., "50% off large pizzas", "Buy 1 Get 1 Free").
-  - link: A URL to the deal or company website if available.
-  - code: A promo code if required (or "No code needed").
+  - link: A DIRECT URL to the deal or company website.
+  - code: A specific promo code (e.g., "PIZZA50") or "No code needed".
   - expiration: When the deal expires.
   
   Only include REAL, verified deals. If no specific deals exist for this EXACT holiday name, look for general category deals (e.g., if it's a food holiday, look for food deals). 

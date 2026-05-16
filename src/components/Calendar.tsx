@@ -61,38 +61,50 @@ export const CalendarView: React.FC = () => {
   // Helper to get slug from name
   const getSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-  const getHolidaysForDay = (day: Date) => {
-    // Robust local date string generation using date-fns
+  const holidaysByDate = React.useMemo(() => {
+    const map = new Map<string, Holiday[]>();
+    
+    // Group public holidays
+    holidays.forEach(h => {
+      if (!map.has(h.date)) map.set(h.date, []);
+      map.get(h.date)!.push(h);
+    });
+
+    // Group personal events
+    const currentYear = currentDate.getFullYear();
+    (profile?.personalEvents || []).forEach(e => {
+      const [y, m, d] = e.date.split('-').map(Number);
+      
+      const datesToAdd = [];
+      if (e.isRecurring) {
+        // If recurring, add it to the current viewed year
+        const dateStr = `${currentYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        datesToAdd.push(dateStr);
+      } else {
+        datesToAdd.push(e.date);
+      }
+
+      datesToAdd.forEach(dateStr => {
+        if (!map.has(dateStr)) map.set(dateStr, []);
+        map.get(dateStr)!.push({
+          id: e.id,
+          name: e.name,
+          date: dateStr,
+          description: `Your personal ${e.type} quest!`,
+          categories: [e.type === 'birthday' ? 'Birthday' : 'Quest'],
+          isPersonal: true,
+          type: e.type
+        } as Holiday);
+      });
+    });
+    
+    return map;
+  }, [holidays, profile, currentDate]);
+
+  const getHolidaysForDay = React.useCallback((day: Date) => {
     const dayStr = format(day, 'yyyy-MM-dd');
-    
-    let publicHolidays = holidays.filter(h => h.date === dayStr);
-    
-    // Add personal events
-    const personal = (profile?.personalEvents || [])
-      .filter(e => {
-        // Parse YYYY-MM-DD manually to avoid timezone shift
-        const [y, m, d] = e.date.split('-').map(Number);
-        const eventMonth = m - 1;
-        const eventDay = d;
-
-        // If recurring (birthday), check if month and day match. Otherwise check exact year too.
-        if (e.isRecurring) {
-          return eventMonth === day.getMonth() && eventDay === day.getDate();
-        }
-        return e.date === dayStr;
-      })
-      .map(e => ({
-        id: e.id,
-        name: e.name,
-        date: dayStr,
-        description: `Your personal ${e.type} quest!`,
-        categories: [e.type === 'birthday' ? 'Birthday' : 'Quest'],
-        isPersonal: true,
-        type: e.type
-      }));
-
-    return [...personal, ...publicHolidays];
-  };
+    return holidaysByDate.get(dayStr) || [];
+  }, [holidaysByDate]);
 
   const todayHolidays = React.useMemo(() => getHolidaysForDay(new Date()), [holidays, profile]);
   const selectedHolidays = React.useMemo(() => selectedDay ? getHolidaysForDay(selectedDay) : [], [selectedDay, holidays, profile]);
@@ -442,9 +454,9 @@ export const CalendarView: React.FC = () => {
       </AnimatePresence>
 
       {/* NEW Restructured Hero Section */}
-      <div className="flex flex-col lg:flex-row items-stretch justify-between gap-8 lg:gap-12 min-h-[400px]">
-        {/* Left Column: Calendar Container */}
-        <div className="w-full lg:w-[420px] shrink-0 space-y-6">
+      <div className="flex justify-center w-full min-h-[400px]">
+        {/* Calendar Container */}
+        <div className="w-full lg:max-w-4xl shrink-0 space-y-6">
           {/* Monthly Calendar Card */}
 
           <motion.div 
@@ -484,7 +496,7 @@ export const CalendarView: React.FC = () => {
               </div>
             </div>
             
-            <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">
+            <div className="grid grid-cols-7 gap-2 text-center text-[10px] md:text-sm lg:text-base font-black text-slate-400 uppercase tracking-widest mb-4">
               <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
             </div>
             
@@ -504,13 +516,28 @@ export const CalendarView: React.FC = () => {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     className={`
-                      aspect-square flex flex-col items-center justify-center rounded-2xl text-xs font-black transition-all border-2 relative group/day
+                      aspect-square flex flex-col items-center justify-center rounded-2xl text-xs md:text-lg lg:text-2xl font-black transition-all border-2 relative group/day
                       ${isSelected ? 'text-white border-indigo-600 shadow-md scale-105 z-10' : 'hover:bg-slate-50 border-transparent'}
                       ${isToday && !isSelected ? 'border-amber-400 text-slate-900 font-bold' : ''}
                       ${holidaysCount > 0 && !isSelected && !isToday ? 'bg-indigo-50 text-indigo-900' : ''}
                     `}
                     style={isSelected ? { backgroundColor: '#4f46e5' } : {}}
                   >
+                    <motion.div
+                      className="absolute inset-0 rounded-2xl border-2 pointer-events-none"
+                      style={{ borderColor: 'var(--primary-theme)' }}
+                      initial={{ scale: 1, opacity: 0 }}
+                      animate={{ 
+                        scale: [1, 1.15, 1],
+                        opacity: [0, 0.4, 0]
+                      }}
+                      transition={{
+                        duration: 4,
+                        repeat: Infinity,
+                        delay: (day.getDate() * 1.3) % 4,
+                        ease: "easeInOut"
+                      }}
+                    />
                     {format(day, 'd')}
                     {holidaysCount > 0 && (
                       <div className={`absolute bottom-1.5 w-1 h-1 rounded-full ${isSelected ? 'bg-white' : isToday ? 'bg-amber-600' : 'bg-rose-500'}`} />

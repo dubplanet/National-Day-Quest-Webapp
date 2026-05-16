@@ -49,13 +49,14 @@ export const Chatbot: React.FC = () => {
     scrollToBottom();
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
+  const handleSend = async (forcedInput?: string) => {
+    const messageText = forcedInput || input;
+    if (!messageText.trim()) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: messageText,
       timestamp: Date.now(),
     };
 
@@ -78,17 +79,27 @@ export const Chatbot: React.FC = () => {
         ...reminders
       ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
       
+      // Map history to Gemini format, stripping the initial welcome message 
+      // because Gemini API strictly requires history to start with a 'user' message.
+      const history = messages
+        .filter(m => m.id !== 'welcome')
+        .map(m => ({
+          role: m.role === 'user' ? 'user' : 'model' as 'user' | 'model',
+          parts: [{ text: m.content }]
+        }));
+      
       const response = await getOracleResponse(
-        input, 
+        messageText, 
         profile, 
         upcomingEvents, 
-        todayHolidaysText
+        todayHolidaysText,
+        history
       );
       
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: response || "I'm sorry, I lost focus for a moment. Please tell me more about your quest.",
+        content: response || "I'm sorry, Seeker. The archive stream is fluctuating. Please restate your query.",
         timestamp: Date.now(),
       };
       setMessages(prev => [...prev, assistantMsg]);
@@ -98,6 +109,12 @@ export const Chatbot: React.FC = () => {
       setIsTyping(false);
     }
   };
+
+  const quickActions = [
+    { label: "Today's Quest", icon: Sparkles, query: "What are the quests for today?" },
+    { label: "Scan Deals", icon: Database, query: "Where can I find today's deals?" },
+    { label: "Surprise Me", icon: Smile, query: "Give me a random fun national day fact!" },
+  ];
 
   return (
     <div className="fixed bottom-6 right-6 z-[60]">
@@ -172,6 +189,22 @@ export const Chatbot: React.FC = () => {
               )}
               <div ref={messagesEndRef} />
             </div>
+
+            {/* Quick Actions */}
+            {!isTyping && messages.length > 0 && (
+              <div className="px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar bg-gray-50/50">
+                {quickActions.map((action, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleSend(action.query)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 rounded-full text-[10px] font-black text-gray-600 hover:border-indigo-400 hover:text-indigo-600 transition-all whitespace-nowrap shadow-sm"
+                  >
+                    <action.icon className="w-3 h-3" />
+                    {action.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Input */}
             <div className="p-4 bg-white border-t border-gray-100">
