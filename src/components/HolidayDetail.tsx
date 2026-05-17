@@ -394,7 +394,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   <button 
                     onClick={() => setShowReminder(true)}
                     disabled={hasReminder}
-                    className={`h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-[0.98] ${
+                    className={`h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-[0.98] relative group overflow-hidden ${
                       hasReminder 
                       ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
                       : 'bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/10'
@@ -402,14 +402,22 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   >
                     {hasReminder ? <BellCheck className="w-4 h-4" /> : <BellRing className="w-4 h-4" />}
                     <span>{hasReminder ? 'Alert Active' : 'Set Reminder'}</span>
+                    {!hasReminder && (
+                      <div className="absolute -top-1 -left-1 bg-white text-slate-900 px-1.5 py-0.5 rounded-full text-[8px] font-black shadow-sm border border-rose-100 transform -rotate-12">
+                        +10
+                      </div>
+                    )}
                   </button>
                 ) : (
                   <button 
                     onClick={() => setShowReminder(true)}
-                    className="h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest"
+                    className="h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest relative group overflow-hidden"
                   >
                     <BellRing className="w-4 h-4" />
                     <span>Set Reminder</span>
+                    <div className="absolute -top-1 -left-1 bg-white text-slate-900 px-1.5 py-0.5 rounded-full text-[8px] font-black shadow-sm border border-rose-100 transform -rotate-12">
+                      +10
+                    </div>
                   </button>
                 )}
 
@@ -424,7 +432,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                     }
                   }}
                   disabled={isPast || isFuture}
-                  className={`h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2.5 transition-all active:scale-95 ${
+                  className={`h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2.5 transition-all active:scale-95 relative group overflow-hidden ${
                     (shareXClaimed && shareFbClaimed) 
                     ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
                     : (isPast || isFuture)
@@ -442,6 +450,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                           ? 'Quest Archived' 
                           : 'Social Share'}
                   </span>
+                  {!(shareXClaimed && shareFbClaimed) && activeToday && (
+                    <div className="absolute -top-1 -left-1 bg-white text-slate-900 px-1.5 py-0.5 rounded-full text-[8px] font-black shadow-sm border border-rose-100 transform -rotate-12">
+                      +25
+                    </div>
+                  )}
                 </button>
 
                 <button
