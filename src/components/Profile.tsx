@@ -761,8 +761,15 @@ export const ProfileDashboard: React.FC = () => {
           {/* XP Rewards Guide */}
           <div className="mt-12 pt-12 border-t border-slate-100 relative z-10">
             <h3 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-6">How to Earn XP & Level Up</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
               {[
+                {
+                  title: 'Birthday Quest',
+                  xp: '+100 XP',
+                  desc: "Set your birthday to complete your profile's special celebration quest.",
+                  icon: '🎂',
+                  color: 'from-rose-500/10 to-pink-500/10 text-rose-600 border-rose-500/10'
+                },
                 {
                   title: 'Join Alliance',
                   xp: '+50 XP',
