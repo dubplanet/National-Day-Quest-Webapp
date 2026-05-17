@@ -33,7 +33,6 @@ export const ProfileDashboard: React.FC = () => {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showTrophyModal, setShowTrophyModal] = useState(false);
   const [showCardGenerator, setShowCardGenerator] = useState(false);
-  const [showBirthdayModal, setShowBirthdayModal] = useState(false);
   const [showLevelUpCelebration, setShowLevelUpCelebration] = useState(false);
 
   // Personal Events state
@@ -102,26 +101,6 @@ export const ProfileDashboard: React.FC = () => {
       celebrate();
     }
   }, [profile?.level, profile?.lastCelebratedLevel, user?.uid]);
-
-  const handleSaveBirthday = async () => {
-    if (!user || !birthday) return;
-    setIsSaving(true);
-    try {
-      await updateDoc(doc(db, 'users', user.uid), {
-        birthday,
-        birthdayBonusClaimed: true,
-        xp: increment(100), // Birthday Quest Bonus
-        updatedAt: serverTimestamp()
-      });
-      triggerConfetti();
-      setToast({ message: 'Birthday Quest Complete! +100 XP gained.', type: 'success' });
-      setShowBirthdayModal(false);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
-    } finally {
-      setIsSaving(false);
-    }
-  };
   const handleSaveProfile = async () => {
     if (!user) return;
     setIsSaving(true);
@@ -369,7 +348,7 @@ export const ProfileDashboard: React.FC = () => {
                   {getProfileTitle(profile?.level || 1)}
                 </span>
                 <div className="h-1 w-1 rounded-full bg-white/20" />
-                <div className="text-white/40 font-black text-[10px] md:text-xs uppercase tracking-widest flex items-center overflow-hidden h-5">
+                <div className="text-[#FFB800] font-black text-[10px] md:text-xs uppercase tracking-widest flex items-center overflow-hidden h-5">
                   LVL&nbsp;
                   <AnimatePresence mode="wait">
                     <motion.span
@@ -377,7 +356,7 @@ export const ProfileDashboard: React.FC = () => {
                       initial={{ y: 15, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: -15, opacity: 0 }}
-                      className="inline-block"
+                      className="inline-block text-[#FFB800]"
                     >
                       {profile?.level || 1}
                     </motion.span>
@@ -417,7 +396,7 @@ export const ProfileDashboard: React.FC = () => {
                 <span className="text-sm md:text-lg">{stat.icon}</span>
                 <div className="leading-tight">
                   <div className="text-white font-black text-xs md:text-base tabular-nums">{stat.val}</div>
-                  <div className="text-[7px] md:text-[9px] font-black text-white/20 uppercase tracking-widest">{stat.label}</div>
+                  <div className="text-[7px] md:text-[9px] font-black text-[#FFB800] uppercase tracking-widest">{stat.label}</div>
                 </div>
               </div>
             ))}
@@ -699,7 +678,7 @@ export const ProfileDashboard: React.FC = () => {
 
         {/* 5. Quest Roadmap (Moved to bottom) */}
 
-        <div className="bento-card p-10 bg-white border-2 border-slate-900/5 relative overflow-hidden">
+        <div className="bento-card p-4 sm:p-6 md:p-10 bg-white border-2 border-slate-900/5 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--primary-theme)]/5 blur-[120px] rounded-full -translate-y-1/2 translate-x-1/2" />
           
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-12 relative z-10">
@@ -738,18 +717,18 @@ export const ProfileDashboard: React.FC = () => {
                 { lvl: 50, label: 'MASTER', icon: '👑' }
               ].map((milestone) => (
                 <div key={milestone.lvl} className="flex flex-col items-center">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-lg transition-all duration-500 ${
+                  <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-base sm:text-xl shadow-lg transition-all duration-500 ${
                     (profile?.level || 1) >= milestone.lvl 
                       ? 'bg-[var(--primary-theme)] text-white scale-110' 
                       : 'bg-white border-2 border-slate-100 text-slate-300'
                   }`}>
                     {milestone.icon}
                   </div>
-                  <div className="mt-4 text-center">
-                    <p className={`font-mono text-[10px] font-black tracking-widest ${(profile?.level || 1) >= milestone.lvl ? 'text-slate-900' : 'text-slate-300'}`}>
+                  <div className="mt-3 text-center">
+                    <p className={`font-mono text-[8px] sm:text-[10px] font-black tracking-widest ${(profile?.level || 1) >= milestone.lvl ? 'text-slate-900' : 'text-slate-300'}`}>
                       LVL {milestone.lvl}
                     </p>
-                    <p className={`text-[8px] font-black uppercase tracking-tighter mt-0.5 ${(profile?.level || 1) >= milestone.lvl ? 'text-[var(--primary-theme)]' : 'text-slate-300'}`}>
+                    <p className={`text-[7px] sm:text-[8px] font-black uppercase tracking-tighter mt-0.5 ${(profile?.level || 1) >= milestone.lvl ? 'text-[var(--primary-theme)]' : 'text-slate-300'}`}>
                       {milestone.label}
                     </p>
                   </div>
@@ -760,20 +739,15 @@ export const ProfileDashboard: React.FC = () => {
 
           {/* XP Rewards Guide */}
           <div className="mt-12 pt-12 border-t border-slate-100 relative z-10">
-            <h3 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-6">How to Earn XP & Level Up</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xs font-black uppercase text-slate-400 tracking-widest">How to Earn XP & Level Up</h3>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 w-full">
               {[
-                {
-                  title: 'Birthday Quest',
-                  xp: '+100 XP',
-                  desc: "Set your birthday to complete your profile's special celebration quest.",
-                  icon: '🎂',
-                  color: 'from-rose-500/10 to-pink-500/10 text-rose-600 border-rose-500/10'
-                },
                 {
                   title: 'Join Alliance',
                   xp: '+50 XP',
-                  desc: "Register or join today's active holiday alliance.",
+                  desc: "Share and celebrate today's holiday directly with your friends & family.",
                   icon: '🤝',
                   color: 'from-emerald-500/10 to-teal-500/10 text-teal-600 border-teal-500/10'
                 },
@@ -793,25 +767,36 @@ export const ProfileDashboard: React.FC = () => {
                 },
                 {
                   title: 'Set Reminder',
-                  xp: '+20 XP',
+                  xp: '+10 XP',
                   desc: 'Create an email or in-app reminder for any upcoming holiday.',
                   icon: '🔔',
                   color: 'from-amber-500/10 to-orange-500/10 text-amber-600 border-amber-500/10'
+                },
+                {
+                  title: 'Daily Streak',
+                  xp: '+10 XP',
+                  desc: 'Maintain a daily login streak to keep the celebration going.',
+                  icon: '🔥',
+                  color: 'from-rose-500/10 to-red-500/10 text-rose-600 border-rose-500/10'
                 }
               ].map((item, idx) => (
                 <div 
                   key={idx} 
-                  className={`p-5 rounded-2xl bg-gradient-to-br ${item.color} border-2 flex flex-col justify-between hover:scale-[1.02] hover:shadow-lg transition-all duration-300 group`}
+                  className={`p-3.5 rounded-2xl bg-gradient-to-br ${item.color} border flex flex-col justify-between hover:scale-[1.02] hover:shadow-lg transition-all duration-300 group ${
+                    idx === 4 ? 'col-span-2 md:col-span-1' : ''
+                  }`}
                 >
-                  <div>
-                    <div className="flex justify-between items-start mb-3">
-                      <span className="text-2xl">{item.icon}</span>
-                      <span className="text-[10px] font-black tracking-wider uppercase px-2.5 py-1 bg-white/80 rounded-lg shadow-sm border border-black/5 font-mono">
-                        {item.xp}
-                      </span>
+                  <div className="flex flex-col h-full justify-between">
+                    <div>
+                      <div className="flex justify-between items-start mb-3">
+                        <span className="text-xl">{item.icon}</span>
+                        <span className="text-[9px] font-black tracking-wider uppercase px-2 py-0.5 bg-white/80 rounded-md shadow-sm border border-black/5 font-mono">
+                          {item.xp}
+                        </span>
+                      </div>
+                      <h4 className="font-black text-slate-900 text-xs mb-1 uppercase tracking-tight">{item.title}</h4>
+                      <p className="text-[10px] text-slate-500 font-bold leading-relaxed">{item.desc}</p>
                     </div>
-                    <h4 className="font-black text-slate-900 text-sm mb-1">{item.title}</h4>
-                    <p className="text-[11px] text-slate-500 font-bold leading-relaxed">{item.desc}</p>
                   </div>
                 </div>
               ))}
@@ -835,7 +820,7 @@ export const ProfileDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="bento-card p-8 bg-slate-900 text-white relative overflow-hidden group">
+          <div className="bento-card p-5 sm:p-8 bg-slate-900 text-white relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-tr from-indigo-900/20 to-transparent pointer-events-none" />
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="space-y-4 text-center md:text-left">
@@ -1065,68 +1050,6 @@ export const ProfileDashboard: React.FC = () => {
                 >
                   {isSaving ? 'Synchronizing...' : 'Save Profile Changes'}
                 </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Modal for adding event */}
-      <AnimatePresence>
-        {showBirthdayModal && (
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 40 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 40 }}
-              className="bg-white p-10 md:p-14 rounded-[4rem] shadow-2xl w-full max-w-xl relative overflow-hidden text-center"
-            >
-              <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-rose-400 via-fuchsia-500 to-indigo-600" />
-              <button 
-                onClick={() => setShowBirthdayModal(false)}
-                className="absolute top-8 right-8 p-3 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
-              >
-                <X className="w-6 h-6" />
-              </button>
-
-              <div className="mb-10">
-                <div className="w-24 h-24 bg-rose-50 rounded-[2.5rem] flex items-center justify-center mx-auto mb-8 animate-bounce">
-                  <Cake className="w-12 h-12 text-rose-500" />
-                </div>
-                <h3 className="text-4xl font-black text-slate-900 uppercase tracking-tight mb-4">
-                  Birthday Quest!
-                </h3>
-                <p className="text-slate-500 font-bold uppercase tracking-widest text-[11px] max-w-sm mx-auto leading-relaxed">
-                  Tell us your birthday to unlock special quests and receive a <span className="text-rose-500">+100 XP</span> instant bonus!
-                </p>
-              </div>
-
-              <div className="space-y-8">
-                <div>
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 block">Select your date of birth</label>
-                  <input 
-                    type="date"
-                    value={birthday}
-                    onChange={e => setBirthday(e.target.value)}
-                    className="w-full px-8 py-6 bg-slate-50 rounded-3xl border-none ring-4 ring-slate-100 focus:ring-rose-500 transition-all font-black text-xl text-center outline-none"
-                  />
-                </div>
-
-                <div className="flex gap-4">
-                  <button 
-                    onClick={() => setShowBirthdayModal(false)}
-                    className="flex-1 py-6 bg-slate-100 text-slate-400 rounded-[2rem] font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
-                  >
-                    Maybe Later
-                  </button>
-                  <button 
-                    onClick={handleSaveBirthday}
-                    disabled={isSaving || !birthday}
-                    className="flex-[2] py-6 bg-rose-500 text-white rounded-[2rem] font-black text-xs uppercase tracking-widest shadow-xl shadow-rose-500/20 hover:brightness-110 active:scale-95 transition-all disabled:opacity-50"
-                  >
-                    {isSaving ? 'Synchronizing...' : 'Claim Bonus XP'}
-                  </button>
-                </div>
               </div>
             </motion.div>
           </div>

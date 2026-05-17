@@ -1,5 +1,7 @@
 {
   "projects": {
     "default": "my-project-1491456266657"
-  }
+  },
+  "targets": {},
+  "etags": {}
 }

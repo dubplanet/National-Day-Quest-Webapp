@@ -7,7 +7,7 @@ export const XP_REWARDS = {
   ALLIANCE: 50,
   SHARE: 25,
   CONSISTENCY: 10,
-  PREPAREDNESS: 20,
+  PREPAREDNESS: 10,
 };
 
 export function calculateLevel(xp: number): number {
@@ -27,6 +27,36 @@ export function getProfileTitle(level: number): string {
 }
 
 export async function addXP(userId: string, amount: number, statToIncrement?: keyof NonNullable<UserProfile['stats']>) {
+  if (userId.startsWith('guest_')) {
+    const key = `local_guest_profile_${userId}`;
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const data = JSON.parse(saved) as UserProfile;
+      const currentXP = data.xp || 0;
+      const newXP = currentXP + amount;
+      const newLevel = calculateLevel(newXP);
+      
+      const newProfile = {
+        ...data,
+        xp: newXP,
+        level: newLevel,
+        updatedAt: new Date() as any
+      };
+      
+      if (statToIncrement) {
+        if (!newProfile.stats) {
+          newProfile.stats = { streak: 1, alliances: 0, shares: 0, reminders: 0 };
+        }
+        newProfile.stats[statToIncrement] = ((newProfile.stats[statToIncrement] || 0) as number) + 1;
+      }
+      
+      localStorage.setItem(key, JSON.stringify(newProfile));
+      window.dispatchEvent(new Event('local_profile_updated'));
+      return { xp: newXP, level: newLevel };
+    }
+    return { xp: amount, level: 1 };
+  }
+
   const userRef = doc(db, 'users', userId);
   const userSnap = await getDoc(userRef);
   
@@ -66,6 +96,53 @@ export async function claimHolidayReward(
 
   const amount = actionType === 'alliance' ? XP_REWARDS.ALLIANCE : XP_REWARDS.SHARE;
   const logId = `${userId}_${holidayId}_${actionType}`;
+
+  if (userId.startsWith('guest_')) {
+    const key = `local_guest_profile_${userId}`;
+    const logKey = `local_activity_log_${logId}`;
+    
+    if (localStorage.getItem(logKey)) {
+      return { alreadyClaimed: true };
+    }
+    
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const data = JSON.parse(saved) as UserProfile;
+      const currentXP = (data.xp || 0) + amount;
+      const newLevel = calculateLevel(currentXP);
+      
+      const newProfile = {
+        ...data,
+        xp: currentXP,
+        level: newLevel,
+        updatedAt: new Date() as any
+      };
+      
+      if (!newProfile.stats) {
+        newProfile.stats = { streak: 1, alliances: 0, shares: 0, reminders: 0 };
+      }
+      
+      if (actionType === 'alliance') {
+        newProfile.stats.alliances = (newProfile.stats.alliances || 0) + 1;
+      } else if (actionType.startsWith('share')) {
+        newProfile.stats.shares = (newProfile.stats.shares || 0) + 1;
+      }
+      
+      localStorage.setItem(key, JSON.stringify(newProfile));
+      localStorage.setItem(logKey, JSON.stringify({
+        userId,
+        holidayId,
+        actionType,
+        xpAwarded: amount,
+        createdAt: new Date()
+      }));
+      
+      window.dispatchEvent(new Event('local_profile_updated'));
+      return { xp: currentXP, level: newLevel, alreadyClaimed: false };
+    }
+    return { alreadyClaimed: false };
+  }
+
   const logRef = doc(db, 'activity_log', logId);
   const userRef = doc(db, 'users', userId);
 
@@ -117,6 +194,18 @@ export async function checkRewardStatus(userId: string, holidayId: string) {
   const shareXId = `${userId}_${holidayId}_share_x`;
   const shareFbId = `${userId}_${holidayId}_share_facebook`;
   
+  if (userId.startsWith('guest_')) {
+    const allianceKey = `local_activity_log_${allianceId}`;
+    const shareXKey = `local_activity_log_${shareXId}`;
+    const shareFbKey = `local_activity_log_${shareFbId}`;
+    
+    return {
+      allianceClaimed: localStorage.getItem(allianceKey) !== null,
+      shareXClaimed: localStorage.getItem(shareXKey) !== null,
+      shareFbClaimed: localStorage.getItem(shareFbKey) !== null
+    };
+  }
+
   const results = {
     allianceClaimed: false,
     shareXClaimed: false,
@@ -155,6 +244,53 @@ export async function submitDailyTrivia(
 ) {
   const amount = 10 + (isCorrect ? 20 : 0);
   const logId = `${userId}_trivia_${dateStr}`;
+
+  if (userId.startsWith('guest_')) {
+    const key = `local_guest_profile_${userId}`;
+    const logKey = `local_activity_log_${logId}`;
+    
+    if (localStorage.getItem(logKey)) {
+      return { alreadyClaimed: true };
+    }
+    
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const data = JSON.parse(saved) as UserProfile;
+      const currentXP = (data.xp || 0) + amount;
+      const newLevel = calculateLevel(currentXP);
+      
+      const newProfile = {
+        ...data,
+        xp: currentXP,
+        level: newLevel,
+        updatedAt: new Date() as any
+      };
+      
+      if (!newProfile.stats) {
+        newProfile.stats = { streak: 1, alliances: 0, shares: 0, reminders: 0 };
+      }
+      
+      newProfile.stats.triviaAnswers = ((newProfile.stats as any).triviaAnswers || 0) + 1;
+      if (isCorrect) {
+        newProfile.stats.triviaCorrect = ((newProfile.stats as any).triviaCorrect || 0) + 1;
+      }
+      
+      localStorage.setItem(key, JSON.stringify(newProfile));
+      localStorage.setItem(logKey, JSON.stringify({
+        userId,
+        date: dateStr,
+        actionType: 'trivia',
+        isCorrect,
+        xpAwarded: amount,
+        createdAt: new Date()
+      }));
+      
+      window.dispatchEvent(new Event('local_profile_updated'));
+      return { xp: currentXP, level: newLevel, xpAwarded: amount, alreadyClaimed: false };
+    }
+    return { alreadyClaimed: false };
+  }
+
   const logRef = doc(db, 'activity_log', logId);
   const userRef = doc(db, 'users', userId);
 
@@ -203,6 +339,21 @@ export async function submitDailyTrivia(
 
 export async function checkTriviaStatus(userId: string, dateStr: string) {
   const logId = `${userId}_trivia_${dateStr}`;
+  
+  if (userId.startsWith('guest_')) {
+    const logKey = `local_activity_log_${logId}`;
+    const savedLog = localStorage.getItem(logKey);
+    if (savedLog) {
+      const data = JSON.parse(savedLog);
+      return {
+        answered: true,
+        isCorrect: data.isCorrect || false,
+        xpAwarded: data.xpAwarded || 10
+      };
+    }
+    return { answered: false, isCorrect: false, xpAwarded: 0 };
+  }
+
   try {
     const logSnap = await getDoc(doc(db, 'activity_log', logId));
     if (logSnap.exists()) {

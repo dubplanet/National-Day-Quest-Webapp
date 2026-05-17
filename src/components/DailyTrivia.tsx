@@ -61,7 +61,7 @@ export const DailyTrivia: React.FC = () => {
     setIsCorrect(correct);
 
     try {
-      const result = await submitDailyTrivia(user.uid, todayStr, correct);
+      const result = (await submitDailyTrivia(user.uid, todayStr, correct)) as any;
       if (result && !result.alreadyClaimed) {
         setAnswered(true);
         setXpAwarded(result.xpAwarded);

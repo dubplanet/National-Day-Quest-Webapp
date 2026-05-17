@@ -1,15 +1,18 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp, updateDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, updateDoc, onSnapshot, increment } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { UserProfile } from '../types';
 import { format, subDays } from 'date-fns';
+import { calculateLevel, XP_REWARDS } from '../services/xpService';
 
 interface AuthContextType {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
+  signInAsLocalGuest: () => void;
+  refreshProfile: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -17,6 +20,8 @@ const AuthContext = createContext<AuthContextType>({
   profile: null,
   loading: true,
   isAdmin: false,
+  signInAsLocalGuest: () => {},
+  refreshProfile: () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -25,11 +30,134 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [localGuestActive, setLocalGuestActive] = useState(false);
+
+  const refreshProfile = () => {
+    const savedGuestUser = localStorage.getItem('local_guest_user');
+    if (savedGuestUser) {
+      const parsedUser = JSON.parse(savedGuestUser);
+      const savedGuestProfile = localStorage.getItem(`local_guest_profile_${parsedUser.uid}`);
+      if (savedGuestProfile) {
+        setProfile(JSON.parse(savedGuestProfile));
+      }
+    }
+  };
+
+  const signInAsLocalGuest = () => {
+    const guestUid = 'guest_' + Math.random().toString(36).substring(2, 11);
+    const guestUserObj = {
+      uid: guestUid,
+      displayName: 'Guest Celebrator',
+      isAnonymous: true,
+      email: '',
+      photoURL: ''
+    };
+    
+    // Save to localStorage
+    localStorage.setItem('local_guest_user', JSON.stringify(guestUserObj));
+    
+    // Set states
+    setUser(guestUserObj as any);
+    
+    // Create guest profile
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const guestProfile: UserProfile = {
+      uid: guestUid,
+      displayName: 'Guest Celebrator',
+      email: '',
+      photoURL: '',
+      role: 'user',
+      lastLoginDate: today,
+      badges: [],
+      credits: 5,
+      xp: 0,
+      level: 1,
+      stats: {
+        streak: 1,
+        alliances: 0,
+        shares: 0,
+        reminders: 0
+      },
+      createdAt: new Date() as any,
+      updatedAt: new Date() as any,
+    };
+    
+    localStorage.setItem(`local_guest_profile_${guestUid}`, JSON.stringify(guestProfile));
+    setProfile(guestProfile);
+    setLocalGuestActive(true);
+  };
 
   useEffect(() => {
+    const handleProfileUpdate = () => {
+      const savedGuestUser = localStorage.getItem('local_guest_user');
+      if (savedGuestUser) {
+        const parsedUser = JSON.parse(savedGuestUser);
+        const savedGuestProfile = localStorage.getItem(`local_guest_profile_${parsedUser.uid}`);
+        if (savedGuestProfile) {
+          setProfile(JSON.parse(savedGuestProfile));
+        }
+      }
+    };
+    window.addEventListener('local_profile_updated', handleProfileUpdate);
+
+    // Check if there is a local guest user saved
+    const savedGuestUser = localStorage.getItem('local_guest_user');
+    if (savedGuestUser) {
+      const parsedUser = JSON.parse(savedGuestUser);
+      setUser(parsedUser);
+      const savedGuestProfile = localStorage.getItem(`local_guest_profile_${parsedUser.uid}`);
+      if (savedGuestProfile) {
+        const existingProfile = JSON.parse(savedGuestProfile) as UserProfile;
+        const today = format(new Date(), 'yyyy-MM-dd');
+        
+        if (existingProfile.lastLoginDate !== today) {
+          const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
+          let newStreak = existingProfile.stats?.streak || 0;
+          
+          if (existingProfile.lastLoginDate === yesterday) {
+            newStreak += 1;
+          } else {
+            newStreak = 1;
+          }
+          
+          existingProfile.lastLoginDate = today;
+          if (!existingProfile.stats) {
+            existingProfile.stats = { streak: 1, alliances: 0, shares: 0, reminders: 0 };
+          }
+          existingProfile.stats.streak = newStreak;
+          
+          // Award daily consistency XP!
+          existingProfile.xp = (existingProfile.xp || 0) + XP_REWARDS.CONSISTENCY;
+          existingProfile.level = calculateLevel(existingProfile.xp);
+          existingProfile.updatedAt = new Date() as any;
+          
+          localStorage.setItem(`local_guest_profile_${parsedUser.uid}`, JSON.stringify(existingProfile));
+        }
+        
+        setProfile(existingProfile);
+      }
+      setLoading(false);
+      return () => {
+        window.removeEventListener('local_profile_updated', handleProfileUpdate);
+      };
+    }
+
     let unsubscribeProfile: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      const savedGuestCheck = localStorage.getItem('local_guest_user');
+      if (!user && savedGuestCheck) {
+        // Clear local guest if Firebase claims signed out
+        localStorage.removeItem('local_guest_user');
+        setUser(null);
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
+      if (savedGuestCheck) {
+        return;
+      }
+
       setUser(user);
       
       if (unsubscribeProfile) {
@@ -59,9 +187,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
 
               try {
+                const newLevel = calculateLevel((existingProfile.xp || 0) + XP_REWARDS.CONSISTENCY);
                 await updateDoc(profileRef, {
                   lastLoginDate: today,
                   'stats.streak': newStreak,
+                  xp: increment(XP_REWARDS.CONSISTENCY),
+                  level: newLevel,
                   updatedAt: serverTimestamp()
                 });
               } catch (err) {
@@ -114,11 +245,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       unsubscribeAuth();
       if (unsubscribeProfile) unsubscribeProfile();
+      window.removeEventListener('local_profile_updated', handleProfileUpdate);
     };
-  }, []);
+  }, [localGuestActive]);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.role === 'admin' }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.role === 'admin', signInAsLocalGuest, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
-import { signInWithGoogle, logout, auth } from '../lib/firebase';
+import { signInWithGoogle, signInAsGuest, logout, auth } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Key, UserPlus } from 'lucide-react';
 import CookieBanner from './CookieBanner';
@@ -15,7 +15,7 @@ import { getCategoryColor, getDailyThemeColor } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, signInAsLocalGuest } = useAuth();
   const { searchQuery, setSearchQuery } = useSearch();
   const location = useLocation();
   const [showSignInOptions, setShowSignInOptions] = React.useState(false);
@@ -119,6 +119,30 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     }
   };
 
+  const handleGuestSignIn = async () => {
+    if (authLoading) return;
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      await signInAsGuest();
+      setShowSignInOptions(false);
+    } catch (err: any) {
+      console.warn('Firebase guest sign-in failed, falling back to Local Guest Mode:', err);
+      try {
+        signInAsLocalGuest();
+        setShowSignInOptions(false);
+        setActiveToast({
+          message: 'Welcome to Local Guest Mode!',
+          type: 'success'
+        });
+      } catch (fallbackErr: any) {
+        setAuthError(fallbackErr.message || 'Guest login failed');
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -143,6 +167,24 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       setPassword('');
       setDisplayName('');
     } catch (err: any) {
+      if (err.message && (err.message.includes('operation-not-allowed') || err.message.includes('admin-restricted-operation'))) {
+        console.warn('Firebase Auth is restricted. Automatically redirecting to Local Guest Mode...', err);
+        try {
+          signInAsLocalGuest();
+          setShowEmailModal(false);
+          setShowSignInOptions(false);
+          setEmail('');
+          setPassword('');
+          setDisplayName('');
+          setActiveToast({
+            message: 'Firebase Auth is restricted. Logged in as Local Guest!',
+            type: 'success'
+          });
+          return;
+        } catch (fallbackErr: any) {
+          setAuthError('Local Guest Mode failed to load.');
+        }
+      }
       setAuthError(err.message || 'Authentication failed');
     } finally {
       setAuthLoading(false);
@@ -251,7 +293,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   >
                     <div className="relative">
                       <img
-                        src={user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || user.email}&background=FFB800&color=fff`}
+                        src={user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || user.email || 'Guest'}&background=FFB800&color=fff`}
                         alt="Profile"
                         className="w-10 h-10 rounded-full border border-slate-100 shadow-sm object-cover"
                       />
@@ -262,7 +304,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       </div>
                     </div>
                     <div className="hidden sm:flex flex-col items-start leading-none gap-1.5">
-                      <span className="text-[11px] font-black text-slate-900 uppercase tracking-tight">{profile?.displayName?.split(' ')[0] || 'Adventurer'}</span>
+                      <span className="text-[11px] font-black text-slate-900 uppercase tracking-tight">{user.isAnonymous ? 'Guest' : (profile?.displayName?.split(' ')[0] || 'Adventurer')}</span>
                       <div className="flex items-center gap-1 bg-gradient-to-r from-amber-400/20 to-amber-500/10 px-2 py-0.5 rounded border border-amber-200/50">
                         <Flame className="w-3 h-3 text-amber-500" />
                         <span className="text-[9px] font-black text-amber-700 uppercase tracking-[0.1em]">{getProfileTitle(profile?.level || 1)}</span>
@@ -322,6 +364,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                             <UserPlus className="w-4 h-4 text-white" />
                           </div>
                           Create Account
+                        </button>
+                        <button
+                          onClick={handleGuestSignIn}
+                          disabled={authLoading}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1 border-t border-slate-100/60 pt-3"
+                        >
+                          <div className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shadow-sm">
+                            <Sparkles className="w-4 h-4 text-white animate-pulse" />
+                          </div>
+                          Continue as Guest
                         </button>
                       </motion.div>
                     )}

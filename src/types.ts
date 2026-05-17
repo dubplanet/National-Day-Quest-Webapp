@@ -17,6 +17,8 @@ export interface UserProfile {
     alliances: number;
     shares: number;
     reminders: number;
+    triviaAnswers?: number;
+    triviaCorrect?: number;
   };
   location?: {
     city: string;
