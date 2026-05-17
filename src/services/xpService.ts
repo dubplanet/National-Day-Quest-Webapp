@@ -52,6 +52,9 @@ export async function addXP(userId: string, amount: number, statToIncrement?: ke
       
       localStorage.setItem(key, JSON.stringify(newProfile));
       window.dispatchEvent(new Event('local_profile_updated'));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+      }
       return { xp: newXP, level: newLevel };
     }
     return { xp: amount, level: 1 };
@@ -77,6 +80,9 @@ export async function addXP(userId: string, amount: number, statToIncrement?: ke
     }
     
     await updateDoc(userRef, updatePayload);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+    }
     
     return { xp: newXP, level: newLevel };
   }
@@ -138,6 +144,9 @@ export async function claimHolidayReward(
       }));
       
       window.dispatchEvent(new Event('local_profile_updated'));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+      }
       return { xp: currentXP, level: newLevel, alreadyClaimed: false };
     }
     return { alreadyClaimed: false };
@@ -147,7 +156,7 @@ export async function claimHolidayReward(
   const userRef = doc(db, 'users', userId);
 
   try {
-    return await runTransaction(db, async (transaction) => {
+    const result = await runTransaction(db, async (transaction) => {
       const logSnap = await transaction.get(logRef);
       if (logSnap.exists()) {
         return { alreadyClaimed: true };
@@ -183,6 +192,11 @@ export async function claimHolidayReward(
 
       return { xp: currentXP, level: newLevel, alreadyClaimed: false };
     });
+
+    if (result && !result.alreadyClaimed && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+    }
+    return result;
   } catch (error) {
     console.error("Reward transaction failed:", error);
     throw error;
@@ -286,6 +300,9 @@ export async function submitDailyTrivia(
       }));
       
       window.dispatchEvent(new Event('local_profile_updated'));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+      }
       return { xp: currentXP, level: newLevel, xpAwarded: amount, alreadyClaimed: false };
     }
     return { alreadyClaimed: false };
@@ -295,7 +312,7 @@ export async function submitDailyTrivia(
   const userRef = doc(db, 'users', userId);
 
   try {
-    return await runTransaction(db, async (transaction) => {
+    const result = await runTransaction(db, async (transaction) => {
       const logSnap = await transaction.get(logRef);
       if (logSnap.exists()) {
         return { alreadyClaimed: true };
@@ -331,6 +348,11 @@ export async function submitDailyTrivia(
 
       return { xp: currentXP, level: newLevel, xpAwarded: amount, alreadyClaimed: false };
     });
+
+    if (result && !result.alreadyClaimed && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+    }
+    return result;
   } catch (error) {
     console.error("Trivia submission transaction failed:", error);
     throw error;

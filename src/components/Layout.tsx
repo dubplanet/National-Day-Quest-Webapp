@@ -11,7 +11,7 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfi
 import { checkTodayReminders, markAsSent, subscribeToUserReminders } from '../services/reminderService';
 import { Toast } from './Toast';
 import { getHolidays } from '../services/holidayService';
-import { getCategoryColor, getDailyThemeColor } from '../lib/utils';
+import { getCategoryColor, getDailyThemeColor, triggerConfetti } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -28,6 +28,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [authLoading, setAuthLoading] = React.useState(false);
   const [activeToast, setActiveToast] = React.useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [themeColor, setThemeColor] = React.useState(getDailyThemeColor());
+  const [xpAnimation, setXpAnimation] = React.useState<{ amount: number; id: number } | null>(null);
 
   React.useLayoutEffect(() => {
     // Set initial theme variable instantly on load
@@ -85,6 +86,31 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
     checkReminders();
   }, [user]);
+
+  React.useEffect(() => {
+    const handleXPRewarded = (e: Event) => {
+      const customEvent = e as CustomEvent<{ amount: number }>;
+      const amount = customEvent.detail?.amount;
+      if (typeof amount === 'number') {
+        setXpAnimation({ amount, id: Math.random() });
+        triggerConfetti();
+      }
+    };
+
+    window.addEventListener('xp_rewarded', handleXPRewarded);
+    return () => {
+      window.removeEventListener('xp_rewarded', handleXPRewarded);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (xpAnimation) {
+      const timer = setTimeout(() => {
+        setXpAnimation(null);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [xpAnimation]);
   
   // Human Verification State
   const [verificationChallenge, setVerificationChallenge] = React.useState({ a: 0, b: 0, answer: '' });
@@ -227,15 +253,35 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       <div className="relative z-10 flex flex-col min-h-screen">
         <AnimatePresence>
-        {activeToast && (
-          <Toast 
-            message={activeToast.message} 
-            type={activeToast.type} 
-            onClose={() => setActiveToast(null)} 
-          />
-        )}
-      </AnimatePresence>
-      <CookieBanner />
+          {activeToast && (
+            <Toast 
+              message={activeToast.message} 
+              type={activeToast.type} 
+              onClose={() => setActiveToast(null)} 
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Universal Floating XP Celebration Bubble */}
+        <AnimatePresence>
+          {xpAnimation && (
+            <div className="fixed inset-0 z-[9999] flex items-center justify-center pointer-events-none">
+              <motion.div
+                key={xpAnimation.id}
+                initial={{ opacity: 0, y: 50, scale: 0.8 }}
+                animate={{ opacity: 1, y: -120, scale: 1.25 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
+                className="text-lg sm:text-2xl md:text-3xl font-black text-emerald-400 drop-shadow-[0_0_20px_rgba(52,211,153,0.85)] flex items-center gap-2 sm:gap-3 px-4.5 py-2.5 sm:px-6 sm:py-3.5 bg-slate-950/95 backdrop-blur-md rounded-full border border-emerald-500/30 whitespace-nowrap shadow-[0_0_50px_rgba(16,185,129,0.3)] uppercase tracking-tight"
+              >
+                <Sparkles className="w-5 h-5 sm:w-7 sm:h-7 text-emerald-400 animate-spin shrink-0" />
+                <span>+{xpAnimation.amount} XP</span>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        <CookieBanner />
       <nav className="sticky top-0 z-50 bg-[#f0f2f5]/80 backdrop-blur-md pt-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-20 items-center">

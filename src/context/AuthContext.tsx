@@ -132,6 +132,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           existingProfile.updatedAt = new Date() as any;
           
           localStorage.setItem(`local_guest_profile_${parsedUser.uid}`, JSON.stringify(existingProfile));
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: XP_REWARDS.CONSISTENCY } }));
+          }
         }
         
         setProfile(existingProfile);
@@ -195,6 +198,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   level: newLevel,
                   updatedAt: serverTimestamp()
                 });
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: XP_REWARDS.CONSISTENCY } }));
+                }
               } catch (err) {
                 console.error("Profile update error:", err);
                 setProfile(existingProfile);

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getDailyTrivia, TriviaQuestion } from '../services/triviaService';
 import { submitDailyTrivia, checkTriviaStatus } from '../services/xpService';
-import { triggerConfetti } from '../lib/utils';
 import { signInWithGoogle } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'motion/react';
@@ -17,7 +16,6 @@ export const DailyTrivia: React.FC = () => {
   const [isCorrect, setIsCorrect] = useState(false);
   const [xpAwarded, setXpAwarded] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [showXPBubble, setShowXPBubble] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -65,16 +63,6 @@ export const DailyTrivia: React.FC = () => {
       if (result && !result.alreadyClaimed) {
         setAnswered(true);
         setXpAwarded(result.xpAwarded);
-        setShowXPBubble(result.xpAwarded);
-        
-        if (correct) {
-          triggerConfetti();
-        }
-        
-        // Hide the floating bubble after 1.5s
-        setTimeout(() => {
-          setShowXPBubble(null);
-        }, 1500);
       } else if (result?.alreadyClaimed) {
         // Fallback safety
         setAnswered(true);
@@ -110,22 +98,6 @@ export const DailyTrivia: React.FC = () => {
   return (
     <div className="w-full rounded-[2.5rem] bg-[#0c111d] border border-slate-800/40 p-6 md:p-10 text-white relative overflow-hidden shadow-[0_0_50px_rgba(79,70,229,0.1)]">
       
-      {/* Dynamic Floating XP Bubble */}
-      <AnimatePresence>
-        {showXPBubble && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.8 }}
-            animate={{ opacity: 1, y: -100, scale: 1.3 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.5, ease: "easeOut" }}
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-5xl font-black text-emerald-400 drop-shadow-[0_0_25px_rgba(52,211,153,0.9)] z-50 pointer-events-none flex items-center gap-2"
-          >
-            <Sparkles className="w-8 h-8 text-emerald-400 animate-spin" />
-            +{showXPBubble} XP
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Access Control: Semi-blurred guest overlay */}
       {!user && (
         <div className="absolute inset-0 z-20 backdrop-blur-md bg-black/60 flex flex-col items-center justify-center text-center p-6 rounded-[2.5rem]">
