@@ -757,6 +757,59 @@ export const ProfileDashboard: React.FC = () => {
               ))}
             </div>
           </div>
+
+          {/* XP Rewards Guide */}
+          <div className="mt-12 pt-12 border-t border-slate-100 relative z-10">
+            <h3 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-6">How to Earn XP & Level Up</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  title: 'Join Alliance',
+                  xp: '+50 XP',
+                  desc: "Register or join today's active holiday alliance.",
+                  icon: '🤝',
+                  color: 'from-emerald-500/10 to-teal-500/10 text-teal-600 border-teal-500/10'
+                },
+                {
+                  title: 'Daily Trivia',
+                  xp: '+10 to +30 XP',
+                  desc: "Answer today's trivia (+10 base, +20 for correct answer).",
+                  icon: '🧠',
+                  color: 'from-indigo-500/10 to-purple-500/10 text-indigo-600 border-indigo-500/10'
+                },
+                {
+                  title: 'Social Sharing',
+                  xp: '+25 XP',
+                  desc: 'Share a holiday, custom card, profile, or post a community moment.',
+                  icon: '📣',
+                  color: 'from-sky-500/10 to-blue-500/10 text-sky-600 border-sky-500/10'
+                },
+                {
+                  title: 'Set Reminder',
+                  xp: '+20 XP',
+                  desc: 'Create an email or in-app reminder for any upcoming holiday.',
+                  icon: '🔔',
+                  color: 'from-amber-500/10 to-orange-500/10 text-amber-600 border-amber-500/10'
+                }
+              ].map((item, idx) => (
+                <div 
+                  key={idx} 
+                  className={`p-5 rounded-2xl bg-gradient-to-br ${item.color} border-2 flex flex-col justify-between hover:scale-[1.02] hover:shadow-lg transition-all duration-300 group`}
+                >
+                  <div>
+                    <div className="flex justify-between items-start mb-3">
+                      <span className="text-2xl">{item.icon}</span>
+                      <span className="text-[10px] font-black tracking-wider uppercase px-2.5 py-1 bg-white/80 rounded-lg shadow-sm border border-black/5 font-mono">
+                        {item.xp}
+                      </span>
+                    </div>
+                    <h4 className="font-black text-slate-900 text-sm mb-1">{item.title}</h4>
+                    <p className="text-[11px] text-slate-500 font-bold leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Magical Diorama Studio Section */}
