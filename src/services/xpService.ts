@@ -8,7 +8,6 @@ export const XP_REWARDS = {
   SHARE: 25,
   CONSISTENCY: 10,
   PREPAREDNESS: 20,
-  SYNC: 25,
 };
 
 export function calculateLevel(xp: number): number {
