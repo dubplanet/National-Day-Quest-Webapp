@@ -60,6 +60,7 @@ export const CelebrationItinerary: React.FC<CelebrationItineraryProps> = ({ even
           <button 
             onClick={onClose}
             className="absolute top-8 right-8 p-2 hover:bg-white/10 rounded-full transition-colors"
+            aria-label="Close Itinerary Modal"
           >
             <X className="w-6 h-6" />
           </button>

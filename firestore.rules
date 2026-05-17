@@ -100,12 +100,20 @@ service cloud.firestore {
 
     function isValidActivityLog(data) {
       return data.userId == request.auth.uid
-          && data.holidayId is string && data.holidayId.size() <= 128
-          && data.actionType in ['alliance', 'share_x', 'share_facebook']
+          && (
+            (data.actionType in ['alliance', 'share_x', 'share_facebook'] 
+             && data.holidayId is string && data.holidayId.size() <= 128
+             && data.keys().hasAll(['userId', 'holidayId', 'actionType', 'xpAwarded', 'createdAt'])
+             && data.keys().size() == 5)
+            ||
+            (data.actionType == 'trivia' 
+             && data.date is string && data.date.size() == 10
+             && data.isCorrect is bool
+             && data.keys().hasAll(['userId', 'date', 'actionType', 'isCorrect', 'xpAwarded', 'createdAt'])
+             && data.keys().size() == 6)
+          )
           && data.xpAwarded is number
-          && data.createdAt == request.time
-          && data.keys().hasAll(['userId', 'holidayId', 'actionType', 'xpAwarded', 'createdAt'])
-          && data.keys().size() == 5;
+          && data.createdAt == request.time;
     }
 
     // 1. Users Collection
@@ -173,10 +181,21 @@ service cloud.firestore {
 
     // 4.1 Activity Log (Immutable)
     match /activity_log/{logId} {
-      allow get: if isSignedIn() && (logId.startsWith(request.auth.uid + "_") || (resource != null && resource.data.userId == request.auth.uid));
+      allow get: if isSignedIn() && (logId.matches('^' + request.auth.uid + '_.*') || (resource != null && resource.data.userId == request.auth.uid));
       allow list: if isVerified() && resource.data.userId == request.auth.uid;
-      allow create: if isVerified() && isValidActivityLog(incoming()) && logId == incoming().userId + "_" + incoming().holidayId + "_" + incoming().actionType;
+      allow create: if isVerified() && isValidActivityLog(incoming()) && (
+        (incoming().actionType in ['alliance', 'share_x', 'share_facebook'] && logId == incoming().userId + "_" + incoming().holidayId + "_" + incoming().actionType)
+        ||
+        (incoming().actionType == 'trivia' && logId == incoming().userId + "_trivia_" + incoming().date)
+      );
       allow update, delete: if false;
+    }
+
+    // 4.2 Daily Trivia Cache Collection
+    match /daily_trivia/{dateStr} {
+      allow read: if true;
+      allow create: if isVerified() && incoming().date == dateStr;
+      allow update, delete: if isAdmin();
     }
     
     // 5. Cache Collections

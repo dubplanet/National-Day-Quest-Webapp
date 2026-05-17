@@ -58,11 +58,11 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 2, delay = 2000): Pr
 }
 
 const GLOBAL_MOCK_HOLIDAYS = [
-  { name: "National Pizza Day", date: "2026-05-09", description: "A day to celebrate one of the world's most popular foods!", category: "Food", categories: ["Food", "Major"] },
-  { name: "National Gardening Day", date: "2026-05-10", description: "Get outside and plant something beautiful.", category: "Activity", categories: ["Activity"] },
-  { name: "Mother's Day", date: "2026-05-10", description: "Celebrating mothers and mother figures everywhere.", category: "Major", categories: ["Major", "Social"] },
-  { name: "National Tech Day", date: "2026-05-11", description: "Recognizing the impact of technology on our lives.", category: "Learning", categories: ["Learning", "Social"] },
-  { name: "National Mini Golf Day", date: "2026-05-12", description: "Grab a putter and hit the small greens!", category: "Activity", categories: ["Activity", "Humor"] },
+  { name: "National Pizza Day", date: "2026-05-09", description: "A day to celebrate one of the world's most popular foods!", category: "Food", categories: ["Food", "Major"], emoji: "🍕", themeGradient: "sunset" },
+  { name: "National Gardening Day", date: "2026-05-10", description: "Get outside and plant something beautiful.", category: "Activity", categories: ["Activity"], emoji: "🌱", themeGradient: "emerald" },
+  { name: "Mother's Day", date: "2026-05-10", description: "Celebrating mothers and mother figures everywhere.", category: "Major", categories: ["Major", "Social"], emoji: "🌸", themeGradient: "rose" },
+  { name: "National Tech Day", date: "2026-05-11", description: "Recognizing the impact of technology on our lives.", category: "Learning", categories: ["Learning", "Social"], emoji: "💻", themeGradient: "steel" },
+  { name: "National Mini Golf Day", date: "2026-05-12", description: "Grab a putter and hit the small greens!", category: "Activity", categories: ["Activity", "Humor"], emoji: "⛳", themeGradient: "emerald" },
 ];
 
 export async function getHolidayFacts(holiday: string) {
@@ -260,6 +260,8 @@ export async function fetchHolidaysForMonth(month: number, year: number) {
   
   6. FOR EACH ITEM: Include REAL or highly recurring deals/discounts if they exist.
   7. ALL descriptions MUST be strictly plain text, concise, and professional. NO markdown formatting like ## or **.
+  8. BRANDING METADATA: Provide a single highly relevant emoji and select a themeGradient.
+     - themeGradient MUST be exactly one of: 'steel' (tactical/military/memorial), 'emerald' (aquatic/animals/nature), 'sunset' (food/dining/cuisine), 'cyberpunk' (neon/crafts/piercing/bold), 'royal' (luxury/festivity/indigo), or 'rose' (affection/romance/birthdays).
   
   Categorize as 'Major', 'Food', 'Activity', 'Social', 'Humor', or 'Learning'.
   Provide highly readable, black-text-friendly descriptions.`;
@@ -283,6 +285,8 @@ export async function fetchHolidaysForMonth(month: number, year: number) {
                 type: Type.ARRAY,
                 items: { type: Type.STRING }
               },
+              emoji: { type: Type.STRING, description: "A highly relevant single emoji (e.g. 🎖️, 🍕, 🌊)" },
+              themeGradient: { type: Type.STRING, description: "Curated gradient matching the theme. Select exactly one of: 'steel', 'emerald', 'sunset', 'cyberpunk', 'royal', 'rose'" },
               isFoodDeal: { type: Type.BOOLEAN },
               isRetailDeal: { type: Type.BOOLEAN },
               isFreeEvent: { type: Type.BOOLEAN },
@@ -301,7 +305,7 @@ export async function fetchHolidaysForMonth(month: number, year: number) {
                 }
               }
             },
-            required: ["name", "date", "description", "category"]
+            required: ["name", "date", "description", "category", "emoji", "themeGradient"]
           }
         }
       }
@@ -653,3 +657,44 @@ export async function fetchRealTimeDeals(holidayName: string, date: string) {
     return MOCK_DEALS;
   }
 }
+
+export async function generateTriviaQuestion(holiday: string, dateStr: string) {
+  const prompt = `Role: Expert Quizmaster & Historian.
+  Objective: Generate a multiple-choice trivia question about the holiday "${holiday}" (celebrated on ${dateStr}).
+  
+  The question must have exactly 3 options. One of the options must be correct, and the others must be incorrect but highly plausible.
+  Ensure the question is fun, informative, and focuses on historical origins or interesting facts about "${holiday}".`;
+
+  try {
+    const response = await withRetry(() => ai.models.generateContent({
+      model: TEXT_MODEL,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            question: { type: Type.STRING },
+            options: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING }
+            },
+            correctIndex: { type: Type.INTEGER }
+          },
+          required: ["question", "options", "correctIndex"]
+        }
+      }
+    }));
+
+    const data = JSON.parse(response.text || "{}");
+    
+    if (data.question && Array.isArray(data.options) && data.options.length === 3 && typeof data.correctIndex === 'number') {
+      return data;
+    }
+    throw new Error("Invalid schema structure returned from Gemini");
+  } catch (error) {
+    console.error("generateTriviaQuestion Gemini error:", error);
+    return null;
+  }
+}
+

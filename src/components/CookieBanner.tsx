@@ -8,10 +8,46 @@ const CookieBanner: React.FC = () => {
 
   useEffect(() => {
     const consent = localStorage.getItem('cookie-consent');
-    if (!consent) {
-      const timer = setTimeout(() => setIsVisible(true), 1500);
-      return () => clearTimeout(timer);
+    if (consent) return;
+
+    let timerId: NodeJS.Timeout;
+
+    const showBannerDeferred = () => {
+      timerId = setTimeout(() => {
+        setIsVisible(true);
+      }, 2500); // 2.5 seconds after window load
+    };
+
+    const handleLoad = () => {
+      showBannerDeferred();
+    };
+
+    // Inject immediately on early user interaction
+    const handleInteraction = () => {
+      clearTimeout(timerId);
+      setIsVisible(true);
+      cleanupListeners();
+    };
+
+    const cleanupListeners = () => {
+      window.removeEventListener('load', handleLoad);
+      window.removeEventListener('scroll', handleInteraction);
+      window.removeEventListener('click', handleInteraction);
+    };
+
+    if (document.readyState === 'complete') {
+      showBannerDeferred();
+    } else {
+      window.addEventListener('load', handleLoad);
     }
+
+    window.addEventListener('scroll', handleInteraction, { passive: true });
+    window.addEventListener('click', handleInteraction);
+
+    return () => {
+      clearTimeout(timerId);
+      cleanupListeners();
+    };
   }, []);
 
   const handleAcceptAll = () => {
@@ -72,6 +108,7 @@ const CookieBanner: React.FC = () => {
             <button 
               onClick={() => setIsVisible(false)}
               className="absolute top-4 right-4 p-2 hover:bg-slate-50 rounded-full text-slate-400"
+              aria-label="Close Cookie Consent Banner"
             >
               <X className="w-4 h-4" />
             </button>

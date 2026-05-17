@@ -12,6 +12,7 @@ import { checkTodayReminders, markAsSent, subscribeToUserReminders } from '../se
 import { Toast } from './Toast';
 import { getHolidays } from '../services/holidayService';
 import { getCategoryColor, getDailyThemeColor } from '../lib/utils';
+import { getProfileTitle } from '../services/xpService';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, isAdmin } = useAuth();
@@ -155,8 +156,35 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   ];
 
   return (
-    <div className="min-h-screen flex flex-col font-sans">
-      <AnimatePresence>
+    <div className="min-h-screen flex flex-col font-sans relative overflow-hidden bg-[#f8fafc]">
+      {/* Ambient 3D Background Elements */}
+      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex justify-between">
+        {/* Left Floating Element */}
+        <motion.div 
+          className="absolute top-[15%] -left-[10%] w-[35vw] h-[35vw] rounded-full bg-violet-500/10 blur-[120px]"
+          animate={{ 
+            y: [0, 80, 0],
+            x: [0, 30, 0],
+            scale: [1, 1.1, 1]
+          }}
+          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+        />
+        {/* Right Floating Element */}
+        <motion.div 
+          className="absolute top-[40%] -right-[10%] w-[30vw] h-[30vw] rounded-full bg-emerald-500/10 blur-[100px]"
+          animate={{ 
+            y: [0, -60, 0],
+            x: [0, -40, 0],
+            scale: [1, 1.2, 1]
+          }}
+          transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+        />
+        {/* Top Center Glow */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[50vw] h-[20vw] bg-indigo-500/5 blur-[150px]" />
+      </div>
+
+      <div className="relative z-10 flex flex-col min-h-screen">
+        <AnimatePresence>
         {activeToast && (
           <Toast 
             message={activeToast.message} 
@@ -175,29 +203,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 className="flex items-center gap-3 group"
                 aria-label="National Day Quest Home"
               >
-                <div className="relative w-12 h-12 flex items-center justify-center transform transition-transform group-hover:scale-110">
-                  <svg 
-                    viewBox="0 0 40 40" 
-                    className="w-12 h-12 drop-shadow-sm"
-                    fill="none" 
-                    xmlns="http://www.w3.org/2000/svg"
-                    role="img"
-                    aria-label="National Day Quest Logo"
-                  >
-                    <rect width="40" height="40" rx="10" fill="#1e293b" />
-                    <motion.path 
-                      d="M20 10L22.5 17.5L30 20L22.5 22.5L20 30L17.5 22.5L10 20L17.5 17.5L20 10Z" 
-                      animate={{ 
-                        fill: themeColor,
-                        scale: [1, 1.1, 1],
-                      }}
-                      transition={{ 
-                        fill: { duration: 0.5 },
-                        scale: { duration: 2, repeat: Infinity },
-                      }}
+                  <picture className="w-12 h-12 object-contain">
+                    <source type="image/avif" media="(max-width: 480px)" srcSet="/logo_transparent_mobile.avif" />
+                    <source type="image/avif" srcSet="/logo_transparent.avif" />
+                    <source type="image/webp" media="(max-width: 480px)" srcSet="/logo_transparent_mobile.webp" />
+                    <source type="image/webp" srcSet="/logo_transparent.webp" />
+                    <img 
+                      src="/logo_transparent.png" 
+                      alt="National Day Quest Logo" 
+                      className="w-12 h-12 object-contain"
+                      fetchPriority="high"
                     />
-                  </svg>
-                </div>
+                  </picture>
                 <div className="flex flex-col justify-center leading-tight font-black uppercase tracking-tighter">
                   <span className="text-[12px] sm:text-[13px] text-slate-900">National</span>
                   <span className="text-[12px] sm:text-[13px] text-slate-900">Day</span>
@@ -238,15 +255,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                         alt="Profile"
                         className="w-10 h-10 rounded-full border border-slate-100 shadow-sm object-cover"
                       />
-                      <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[18px] h-[18px] flex items-center justify-center shadow-md">
-                        <span className="text-[8px] font-black text-[var(--primary-theme)] leading-none">
+                      <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
+                        <span className="text-[10px] font-black text-white leading-none mt-0.5">
                           {profile?.level || 1}
                         </span>
                       </div>
                     </div>
-                    <div className="hidden sm:flex flex-col items-start leading-none gap-1">
+                    <div className="hidden sm:flex flex-col items-start leading-none gap-1.5">
                       <span className="text-[11px] font-black text-slate-900 uppercase tracking-tight">{profile?.displayName?.split(' ')[0] || 'Adventurer'}</span>
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.1em]">Quest Explorer</span>
+                      <div className="flex items-center gap-1 bg-gradient-to-r from-amber-400/20 to-amber-500/10 px-2 py-0.5 rounded border border-amber-200/50">
+                        <Flame className="w-3 h-3 text-amber-500" />
+                        <span className="text-[9px] font-black text-amber-700 uppercase tracking-[0.1em]">{getProfileTitle(profile?.level || 1)}</span>
+                      </div>
                     </div>
                   </Link>
                   <button
@@ -443,18 +463,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <footer className="bg-[#f0f2f5] py-16 mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="flex justify-center items-center gap-3 mb-6">
-            <svg 
-              viewBox="0 0 40 40" 
-              className="w-8 h-8"
-              fill="none" 
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <rect width="40" height="40" rx="10" fill="#1e293b" />
-              <path 
-                d="M20 10L22.5 17.5L30 20L22.5 22.5L20 30L17.5 22.5L10 20L17.5 17.5L20 10Z" 
-                fill="var(--primary-theme)"
-              />
-            </svg>
+            <img 
+              src="/logo_transparent.png" 
+              alt="National Day Quest Logo" 
+              className="w-8 h-8 object-contain"
+            />
             <span className="text-2xl font-black text-slate-900">National Day Quest</span>
           </div>
           <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>
@@ -471,6 +484,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 };

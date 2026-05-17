@@ -146,6 +146,7 @@ export const Chatbot: React.FC = () => {
               <button 
                 onClick={() => setIsOpen(false)} 
                 className="hover:bg-white/10 p-1.5 rounded-lg transition-colors"
+                aria-label="Close Chatbot"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -218,7 +219,7 @@ export const Chatbot: React.FC = () => {
                   className="flex-grow bg-gray-50 border-none rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500 transition-all outline-none"
                 />
                 <button
-                  onClick={handleSend}
+                  onClick={() => handleSend()}
                   disabled={!input.trim() || isTyping}
                   className="text-white p-2.5 rounded-xl transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ backgroundColor: 'var(--primary-theme)' }}
@@ -238,6 +239,7 @@ export const Chatbot: React.FC = () => {
         onClick={() => setIsOpen(!isOpen)}
         className="w-14 h-14 text-white rounded-2xl shadow-xl flex items-center justify-center transition-all ring-4 ring-indigo-50"
         style={{ backgroundColor: 'var(--primary-theme)' }}
+        aria-label={isOpen ? "Close Chatbot" : "Open Chatbot"}
       >
         <MessageCircle className="w-7 h-7" />
       </motion.button>

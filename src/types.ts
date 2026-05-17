@@ -46,6 +46,8 @@ export interface Holiday {
   description: string;
   category?: string;
   categories: string[];
+  emoji?: string;
+  themeGradient?: string;
   isFoodDeal?: boolean;
   isRetailDeal?: boolean;
   isFreeEvent?: boolean;

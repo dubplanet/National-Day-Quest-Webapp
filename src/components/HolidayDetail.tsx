@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Share2, X, Gift, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake } from 'lucide-react';
+import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake } from 'lucide-react';
 import { isToday, parseISO, differenceInHours, startOfDay } from 'date-fns';
 import { Holiday } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +8,7 @@ import { getHolidayFacts, fetchRealTimeDeals, getHolidayHistory } from '../servi
 import { CelebrationItinerary } from './CelebrationItinerary';
 import { ReminderModal } from './ReminderModal';
 import { Toast } from './Toast';
-import { formatToMMDDYYYY, getTimeRemaining } from '../lib/utils';
+import { formatToMMDDYYYY, getTimeRemaining, triggerConfetti } from '../lib/utils';
 import { getUserReminders } from '../services/reminderService';
 import { addXP, XP_REWARDS, claimHolidayReward, checkRewardStatus } from '../services/xpService';
 import Markdown from 'react-markdown';
@@ -37,6 +37,23 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const [shareXClaimed, setShareXClaimed] = useState(false);
   const [shareFbClaimed, setShareFbClaimed] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+
+  useEffect(() => {
+    // 1. Load cached deals for this holiday from localStorage
+    const cachedDealsStr = localStorage.getItem(`ndq_deals_${holiday.id}`);
+    if (cachedDealsStr) {
+      try {
+        const parsed = JSON.parse(cachedDealsStr);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setRealTimeDeals(parsed);
+          setDealsFetched(true);
+        }
+      } catch (e) {
+        console.error("Error parsing cached deals", e);
+      }
+    }
+  }, [holiday.id]);
+
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -258,6 +275,10 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       const deals = await fetchRealTimeDeals(holiday.name, holiday.date);
       setRealTimeDeals(deals);
       setDealsFetched(true);
+      
+      // Cache the deals in localStorage
+      localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify(deals));
+
       if (deals.length === 0) {
         setToast({ message: 'No specific deals found for today.', type: 'error' });
       } else {
@@ -274,6 +295,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       setFetchingDeals(false);
     }
   };
+
+
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 lg:p-8 bg-slate-900/60 backdrop-blur-sm">
@@ -300,6 +323,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           <button 
             onClick={onClose}
             className="absolute top-2 right-4 p-1.5 bg-black/10 hover:bg-black/20 text-white rounded-xl transition-all backdrop-blur-md z-50 group"
+            aria-label="Close Holiday Details Modal"
           >
             <X className="w-4 h-4 md:w-5 md:h-5" />
           </button>
@@ -525,18 +549,45 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                               key={idx}
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
-                              className="p-5 rounded-2xl bg-white border border-slate-100 hover:border-indigo-400 transition-all flex flex-col justify-between"
+                              whileHover={{ y: -5, scale: 1.02 }}
+                              onMouseMove={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                const x = e.clientX - rect.left;
+                                const y = e.clientY - rect.top;
+                                e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
+                                e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
+                              }}
+                              className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.1)] hover:shadow-[0_0_25px_rgba(245,158,11,0.3)] transition-all flex flex-col justify-between group relative overflow-hidden"
                             >
-                               <div>
+                               {/* Card Glare Effect */}
+                               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-0"
+                                    style={{
+                                      background: 'radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.06), transparent 40%)'
+                                    }} />
+                               
+                               <div className="relative z-10">
                                  <div className="flex justify-between items-start mb-2">
-                                   <span className="font-black text-slate-900 uppercase text-[10px] tracking-tight">{deal.store}</span>
-                                   {deal.expiration && <span className="text-[8px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full uppercase">{deal.expiration}</span>}
+                                   <span className="font-black text-white uppercase text-[10px] tracking-widest drop-shadow-md">{deal.store}</span>
+                                   {deal.expiration && <span className="text-[8px] font-black text-amber-900 bg-gradient-to-r from-amber-400 to-amber-500 px-2 py-0.5 rounded-full uppercase shadow-sm">{deal.expiration}</span>}
                                  </div>
-                                 <p className="font-bold text-slate-800 text-xs leading-snug mb-4">{deal.offer}</p>
+                                 <p className="font-bold text-slate-300 text-xs leading-snug mb-5 group-hover:text-white transition-colors">{deal.offer}</p>
                                </div>
-                               <div className="flex items-center gap-2">
+                               <div className="flex items-center gap-2 relative z-10">
                                  {deal.link && (
-                                   <a href={deal.link} target="_blank" rel="noopener noreferrer" className="flex-grow py-2 bg-indigo-600 text-white rounded-lg text-[9px] font-black uppercase text-center">Claim</a>
+                                   <motion.a 
+                                     href={deal.link} 
+                                     target="_blank" 
+                                     rel="noopener noreferrer" 
+                                     whileHover={{ scale: 1.05 }}
+                                     whileTap={{ scale: 0.95 }}
+                                     onClick={() => {
+                                       triggerConfetti();
+                                       setToast({ message: 'Loot claimed successfully!', type: 'success' });
+                                     }}
+                                     className="flex-grow py-2.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-xl text-[10px] font-black uppercase text-center shadow-[0_0_15px_rgba(124,58,237,0.4)] hover:shadow-[0_0_20px_rgba(124,58,237,0.6)] transition-all cursor-pointer"
+                                   >
+                                     Claim Loot
+                                   </motion.a>
                                  )}
                                  {deal.code && deal.code !== "No code needed" && (
                                    <button 
@@ -544,7 +595,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                                        navigator.clipboard.writeText(deal.code);
                                        setToast({ message: `Code "${deal.code}" copied!`, type: 'success' });
                                      }}
-                                     className="px-3 py-2 bg-slate-900 text-white rounded-lg text-[9px] font-mono font-bold hover:bg-slate-800 transition-colors flex items-center gap-2 group"
+                                     className="px-4 py-2.5 bg-slate-950/80 border border-slate-700 hover:border-amber-400 text-amber-400 rounded-xl text-[10px] font-mono font-black transition-all flex items-center gap-2 active:scale-95 shadow-inner group"
                                      title="Click to copy code"
                                    >
                                      {deal.code}
@@ -606,6 +657,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
               <button 
                 onClick={() => setShowShareModal(false)}
                 className="absolute top-8 right-8 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+                aria-label="Close Share Modal"
               >
                 <X className="w-6 h-6" />
               </button>

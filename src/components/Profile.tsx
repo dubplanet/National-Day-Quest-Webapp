@@ -16,6 +16,7 @@ import { formatToMMDDYYYY, triggerConfetti } from '../lib/utils';
 import { MiniCalendar } from './MiniCalendar';
 import { format } from 'date-fns';
 import { AdminSection } from './AdminSection';
+import { HolidayLogo } from './HolidayLogo';
 
 export const ProfileDashboard: React.FC = () => {
   const { user, profile } = useAuth();
@@ -70,15 +71,7 @@ export const ProfileDashboard: React.FC = () => {
     };
   }, [profile]);
 
-  // Birthday Modal Trigger
-  useEffect(() => {
-    if (profile && !profile.birthday && !profile.birthdayBonusClaimed) {
-      const timer = setTimeout(() => {
-        setShowBirthdayModal(true);
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [profile]);
+  // Birthday Modal Trigger removed by request
 
   // Level up celebration logic
   useEffect(() => {
@@ -524,9 +517,7 @@ export const ProfileDashboard: React.FC = () => {
                         exit={{ opacity: 0, x: -20 }}
                         className="p-6 rounded-[32px] bg-white border-2 border-slate-100 hover:border-rose-500 transition-all group flex items-center gap-6 shadow-sm"
                       >
-                        <div className="p-4 bg-rose-50 rounded-2xl group-hover:bg-rose-100 transition-colors shrink-0">
-                          {event.type === 'birthday' ? <Cake className="w-6 h-6 text-rose-500" /> : <Gift className="w-6 h-6 text-rose-500" />}
-                        </div>
+                        <HolidayLogo name={event.name} categories={[event.type === 'birthday' ? 'Birthday' : 'Quest']} size="sm" />
 
                         <div className="flex-grow flex items-center justify-between gap-4">
                           <div>
@@ -559,7 +550,9 @@ export const ProfileDashboard: React.FC = () => {
                       animate={{ opacity: 1 }}
                       className="py-20 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200"
                     >
-                      <Gift className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                      <div className="flex justify-center mb-4">
+                        <HolidayLogo name="Calendar" categories={['Social']} size="lg" />
+                      </div>
                       <h3 className="text-xl font-black text-slate-900">
                         {selectedCalendarDate ? "No personal quests today" : "Select a date"}
                       </h3>
@@ -598,7 +591,9 @@ export const ProfileDashboard: React.FC = () => {
                   if (celebrations.length === 0) {
                     return (
                       <div className="py-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200">
-                        <Gift className="w-8 h-8 text-slate-200 mx-auto mb-3" />
+                        <div className="flex justify-center mb-3">
+                          <HolidayLogo name="Upcoming" categories={['Social']} size="sm" />
+                        </div>
                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-4">No upcoming personal celebrations scheduled.</p>
                       </div>
                     );
@@ -610,9 +605,7 @@ export const ProfileDashboard: React.FC = () => {
                       className="flex items-center justify-between p-3 rounded-2xl transition-all border border-transparent hover:bg-slate-50 hover:border-slate-100 group"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm bg-rose-50 text-rose-600">
-                          {item.type === 'birthday' ? <Cake className="w-5 h-5" /> : <Gift className="w-5 h-5" />}
-                        </div>
+                        <HolidayLogo name={item.name} categories={[item.type]} size="sm" />
                         <div>
                           <h4 className="font-black text-slate-900 text-[11px] leading-tight uppercase tracking-tight truncate max-w-[120px] md:max-w-xs">
                             {item.name}
@@ -676,9 +669,7 @@ export const ProfileDashboard: React.FC = () => {
                       className="flex items-center justify-between p-3 rounded-2xl transition-all border border-transparent hover:bg-slate-50 hover:border-slate-100 group"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm bg-yellow-50 text-yellow-600">
-                          {item.type === 'email' ? <Mail className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
-                        </div>
+                        <HolidayLogo name={item.holidayName} size="sm" />
                         <div>
                           <h4 className="font-black text-slate-900 text-[11px] leading-tight uppercase tracking-tight truncate max-w-[120px] md:max-w-xs">
                             {item.holidayName}

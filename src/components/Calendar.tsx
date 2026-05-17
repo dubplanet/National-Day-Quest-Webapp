@@ -8,11 +8,13 @@ import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { HolidayDetail } from './HolidayDetail';
+import { HolidayLogo } from './HolidayLogo';
 import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
 import { formatDateObjToMMDDYYYY, formatToMMDDYYYY, triggerConfetti, getTimeRemaining, getLocalTimeRemaining } from '../lib/utils';
 import { signInWithGoogle } from '../lib/firebase';
 import { claimHolidayReward, checkRewardStatus } from '../services/xpService';
+import { DailyTrivia } from './DailyTrivia';
 
 const MotionLink = motion(Link);
 
@@ -33,28 +35,26 @@ export const CalendarView: React.FC = () => {
   const [isTodayQuestClaimed, setIsTodayQuestClaimed] = useState(false);
   const [shouldAnimateHero, setShouldAnimateHero] = useState(false);
   
-  // Timer for Next Quest
-  const [mainTimer, setMainTimer] = useState(getLocalTimeRemaining());
-
+  // Direct DOM Timer for Next Quest to completely prevent React re-renders & lower TBT
   useEffect(() => {
-    const hasSeenAnimation = sessionStorage.getItem('hero_reveal_seen');
-    if (!hasSeenAnimation) {
-      setShouldAnimateHero(true);
-      sessionStorage.setItem('hero_reveal_seen', 'true');
-    }
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
+    const updateTimerDOM = () => {
       const remaining = getLocalTimeRemaining();
-      setMainTimer(remaining);
+      const hhNode = document.getElementById('timer-hours');
+      const mmNode = document.getElementById('timer-minutes');
+      const ssNode = document.getElementById('timer-seconds');
       
-      // Midnight Flip Logic: if total is exactly 0 or hits -ve, we might need a refresh
-      // Typically we just let state update, but user asked for localized midnight flip
+      if (hhNode) hhNode.textContent = remaining.hh;
+      if (mmNode) mmNode.textContent = remaining.mm;
+      if (ssNode) ssNode.textContent = remaining.ss;
+      
       if (remaining.total <= 0 && remaining.total > -1500) {
         window.location.reload(); 
       }
-    }, 1000);
+    };
+    
+    // Initial run
+    updateTimerDOM();
+    const interval = setInterval(updateTimerDOM, 1000);
     return () => clearInterval(interval);
   }, []);
 
@@ -392,78 +392,78 @@ export const CalendarView: React.FC = () => {
         )}
       </AnimatePresence>
 
-      <motion.div 
-        initial={{ opacity: 0, y: 5 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1.5, ease: "easeOut" }}
-        className="text-center pt-4 md:pt-8"
-      >
-        <h1 
-          className="text-3xl md:text-5xl lg:text-6xl font-light text-[#001f3f] tracking-tight leading-tight"
-          id="main-seo-header"
-        >
-          What national day is today? <span className="quest-date font-black">{format(new Date(), 'MM/dd/yyyy')}</span>
-        </h1>
-      </motion.div>
-
-      {/* Redesigned Slim Countdown Banner */}
-      <AnimatePresence mode="wait">
-        <motion.div 
-          key={mainTimer.total <= 0 ? 'flipped' : 'counting'}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full rounded-[2.5rem] bg-[#0c111d] border border-slate-800/40 shadow-[0_0_50px_rgba(79,70,229,0.15)] overflow-hidden relative"
-        >
-          <div className="relative z-10 px-6 py-4 md:px-12 md:h-24 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8">
-            {/* Left Portion */}
-            <div className="flex flex-col items-center md:items-start shrink-0">
-               <h4 className="text-[10px] font-black uppercase text-[#818cf8] tracking-[0.3em] leading-none">
-                TODAY’S QUEST ENDS IN
-              </h4>
-            </div>
-
-            {/* Center Portion (Timer) */}
-            <div className="flex items-center gap-4 md:gap-8 justify-center flex-grow">
-              <div className="flex items-center gap-2 md:gap-4">
-                <span className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
-                  {mainTimer.hh}
-                </span>
-                <span className="text-xl md:text-2xl text-indigo-500/50 font-black animate-pulse">:</span>
-                <span className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
-                  {mainTimer.mm}
-                </span>
-                <span className="text-xl md:text-2xl text-indigo-500/50 font-black animate-pulse">:</span>
-                <span className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
-                  {mainTimer.ss}
-                </span>
-              </div>
-            </div>
-
-            {/* Right Portion */}
-            <div className="flex flex-col items-center md:items-end text-center md:text-right shrink-0">
-              <p className="text-[10px] md:text-[11px] font-black text-slate-500 uppercase tracking-[0.3em] leading-none">
-                UNTIL TOMORROW’S QUEST
-              </p>
-            </div>
-          </div>
-          
-          {/* Subtle Glow Accents */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/2 h-full bg-indigo-600/5 blur-[100px] pointer-events-none" />
-          <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent" />
-        </motion.div>
-      </AnimatePresence>
-
       {/* NEW Restructured Hero Section */}
       <div className="flex justify-center w-full min-h-[400px]">
         {/* Calendar Container */}
-        <div className="w-full lg:max-w-4xl shrink-0 space-y-6">
+        <div className="w-full lg:max-w-4xl shrink-0 space-y-6 md:space-y-8">
+          
+          <motion.div 
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.5, ease: "easeOut" }}
+            className="text-center pt-4 md:pt-8"
+          >
+            <h1 
+              className="text-3xl md:text-5xl lg:text-6xl font-light text-[#001f3f] tracking-tight leading-tight"
+              id="main-seo-header"
+            >
+              What national day is today? <span className="quest-date font-black">{format(new Date(), 'MM/dd/yyyy')}</span>
+            </h1>
+          </motion.div>
+
+          {/* Redesigned Slim Countdown Banner */}
+          <AnimatePresence mode="wait">
+            <motion.div 
+              key="counting"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="w-full rounded-[2.5rem] bg-[#0c111d] border border-slate-800/40 shadow-[0_0_50px_rgba(79,70,229,0.15)] overflow-hidden relative"
+            >
+              <div className="relative z-10 px-6 py-4 md:px-12 md:h-24 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8">
+                {/* Left Portion */}
+                <div className="flex flex-col items-center md:items-start shrink-0">
+                   <h4 className="text-[10px] font-black uppercase text-[#818cf8] tracking-[0.3em] leading-none">
+                    TODAY’S QUEST ENDS IN
+                  </h4>
+                </div>
+
+                {/* Center Portion (Timer) */}
+                <div className="flex items-center gap-4 md:gap-8 justify-center flex-grow">
+                  <div className="flex items-center gap-2 md:gap-4">
+                    <span id="timer-hours" className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
+                      00
+                    </span>
+                    <span className="text-xl md:text-2xl text-indigo-500/50 font-black animate-pulse">:</span>
+                    <span id="timer-minutes" className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
+                      00
+                    </span>
+                    <span className="text-xl md:text-2xl text-indigo-500/50 font-black animate-pulse">:</span>
+                    <span id="timer-seconds" className="text-3xl md:text-5xl font-black text-white tabular-nums tracking-tighter drop-shadow-[0_0_15px_rgba(99,102,241,0.6)]">
+                      00
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right Portion */}
+                <div className="flex flex-col items-center md:items-end text-center md:text-right shrink-0">
+                  <p className="text-[10px] md:text-[11px] font-black text-slate-500 uppercase tracking-[0.3em] leading-none">
+                    UNTIL TOMORROW’S QUEST
+                  </p>
+                </div>
+              </div>
+              
+              {/* Subtle Glow Accents */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1/2 h-full bg-indigo-600/5 blur-[100px] pointer-events-none" />
+              <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent" />
+            </motion.div>
+          </AnimatePresence>
           {/* Monthly Calendar Card */}
 
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className="rounded-[32px] p-6 md:p-8 bg-white border-2 border-slate-100 shadow-xl overflow-hidden"
+            className="rounded-[32px] p-6 md:p-8 bg-white/90 backdrop-blur-xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1),_0_0_20px_rgba(0,0,0,0.02)] border border-white overflow-hidden relative z-10 transform-gpu transition-all duration-500 hover:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.15)] hover:-translate-y-1"
           >
             <div className="flex justify-between items-center mb-6 md:mb-8">
               <div className="flex gap-2">
@@ -487,10 +487,18 @@ export const CalendarView: React.FC = () => {
                 </select>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setCurrentDate(subMonths(currentDate, 1))} className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors">
+                <button 
+                  onClick={() => setCurrentDate(subMonths(currentDate, 1))} 
+                  className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                  aria-label="Previous Month"
+                >
                   <ChevronLeft className="w-5 h-5 text-slate-900" />
                 </button>
-                <button onClick={() => setCurrentDate(addMonths(currentDate, 1))} className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors">
+                <button 
+                  onClick={() => setCurrentDate(addMonths(currentDate, 1))} 
+                  className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                  aria-label="Next Month"
+                >
                   <ChevronRight className="w-5 h-5 text-slate-900" />
                 </button>
               </div>
@@ -600,13 +608,7 @@ export const CalendarView: React.FC = () => {
                   animate={{ opacity: 1, x: 0 }}
                   className="p-6 rounded-[32px] bg-white border-2 border-slate-100 hover:border-indigo-600 transition-all group flex items-center gap-6 shadow-sm"
                 >
-                  <div className="p-4 bg-slate-50 rounded-2xl group-hover:bg-indigo-50 transition-colors shrink-0">
-                    {h.isPersonal ? (
-                      h.type === 'birthday' ? <Cake className="w-6 h-6 text-rose-500" /> : <Gift className="w-6 h-6 text-indigo-500" />
-                    ) : (
-                      h.categories?.includes('Food') ? <Pizza className="w-6 h-6 text-orange-500" /> : <Gift className="w-6 h-6 text-indigo-500" />
-                    )}
-                  </div>
+                  <HolidayLogo name={h.name} categories={h.categories} size="lg" />
 
                   <div className="flex-grow flex items-center justify-between gap-4">
                     <div>
@@ -627,7 +629,9 @@ export const CalendarView: React.FC = () => {
               ))
             ) : (
               <div className="py-20 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200">
-                <Gift className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                <div className="flex justify-center mb-4">
+                  <HolidayLogo name="Calendar" categories={['Social']} size="lg" />
+                </div>
                 <h3 className="text-xl font-black text-slate-900">
                   No events found
                 </h3>
@@ -693,9 +697,7 @@ export const CalendarView: React.FC = () => {
                         animate={{ opacity: 1, scale: 1 }}
                         className="p-5 bg-white rounded-3xl border border-slate-200 hover:border-indigo-600 transition-all group flex items-start gap-4 shadow-sm"
                       >
-                        <div className="p-3 bg-slate-50 rounded-xl group-hover:bg-indigo-50 transition-colors shrink-0">
-                           {h.categories?.includes('Food') ? <Pizza className="w-5 h-5 text-orange-500" /> : <Gift className="w-5 h-5 text-indigo-500" />}
-                        </div>
+                        <HolidayLogo name={h.name} categories={h.categories} size="sm" />
                         <div className="flex-grow min-w-0">
                            <h5 className="font-black text-sm text-slate-900 truncate uppercase tracking-tight">{h.name}</h5>
                            <p className="text-[10px] font-bold text-slate-400 mt-1">{formatToMMDDYYYY(h.date)}</p>
@@ -719,6 +721,9 @@ export const CalendarView: React.FC = () => {
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Daily Trivia Quest Widget */}
+      <DailyTrivia />
     </div>
   );
 };

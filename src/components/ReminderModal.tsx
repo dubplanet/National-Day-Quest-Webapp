@@ -87,6 +87,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
               <button 
                 onClick={onClose}
                 className="p-2 hover:bg-slate-100 rounded-xl transition-colors"
+                aria-label="Close Reminder Modal"
               >
                 <X className="w-6 h-6 text-slate-400" />
               </button>

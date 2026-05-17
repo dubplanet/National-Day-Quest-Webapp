@@ -148,3 +148,76 @@ export async function checkRewardStatus(userId: string, holidayId: string) {
     return results;
   }
 }
+
+export async function submitDailyTrivia(
+  userId: string,
+  dateStr: string,
+  isCorrect: boolean
+) {
+  const amount = 10 + (isCorrect ? 20 : 0);
+  const logId = `${userId}_trivia_${dateStr}`;
+  const logRef = doc(db, 'activity_log', logId);
+  const userRef = doc(db, 'users', userId);
+
+  try {
+    return await runTransaction(db, async (transaction) => {
+      const logSnap = await transaction.get(logRef);
+      if (logSnap.exists()) {
+        return { alreadyClaimed: true };
+      }
+
+      const userSnap = await transaction.get(userRef);
+      if (!userSnap.exists()) throw new Error("User not found");
+
+      const currentXP = (userSnap.data().xp || 0) + amount;
+      const newLevel = calculateLevel(currentXP);
+
+      const updatePayload: any = {
+        xp: increment(amount),
+        level: newLevel,
+        updatedAt: serverTimestamp(),
+        'stats.triviaAnswers': increment(1)
+      };
+
+      if (isCorrect) {
+        updatePayload['stats.triviaCorrect'] = increment(1);
+      }
+
+      transaction.set(logRef, {
+        userId,
+        date: dateStr,
+        actionType: 'trivia',
+        isCorrect,
+        xpAwarded: amount,
+        createdAt: serverTimestamp()
+      });
+
+      transaction.update(userRef, updatePayload);
+
+      return { xp: currentXP, level: newLevel, xpAwarded: amount, alreadyClaimed: false };
+    });
+  } catch (error) {
+    console.error("Trivia submission transaction failed:", error);
+    throw error;
+  }
+}
+
+export async function checkTriviaStatus(userId: string, dateStr: string) {
+  const logId = `${userId}_trivia_${dateStr}`;
+  try {
+    const logSnap = await getDoc(doc(db, 'activity_log', logId));
+    if (logSnap.exists()) {
+      const data = logSnap.data();
+      return {
+        answered: true,
+        isCorrect: data.isCorrect || false,
+        xpAwarded: data.xpAwarded || 10
+      };
+    }
+    return { answered: false, isCorrect: false, xpAwarded: 0 };
+  } catch (error) {
+    console.error("checkTriviaStatus error:", error);
+    return { answered: false, isCorrect: false, xpAwarded: 0 };
+  }
+}
+
