@@ -11,7 +11,7 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
-  signInAsLocalGuest: () => void;
+  signInAsLocalGuest: () => any;
   refreshProfile: () => void;
 }
 
@@ -20,7 +20,7 @@ const AuthContext = createContext<AuthContextType>({
   profile: null,
   loading: true,
   isAdmin: false,
-  signInAsLocalGuest: () => {},
+  signInAsLocalGuest: () => null,
   refreshProfile: () => {},
 });
 
@@ -85,6 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem(`local_guest_profile_${guestUid}`, JSON.stringify(guestProfile));
     setProfile(guestProfile);
     setLocalGuestActive(true);
+    return guestUserObj;
   };
 
   useEffect(() => {

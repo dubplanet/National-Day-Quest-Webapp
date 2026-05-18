@@ -121,7 +121,7 @@ export async function getHolidayFacts(holiday: string) {
   }
 }
 
-export async function getHolidayHistory(holiday: string, date: string) {
+export async function getHolidayHistory(holiday: string, date: string, description?: string) {
   const cacheId = `history-${holiday.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   
   try {
@@ -157,6 +157,22 @@ export async function getHolidayHistory(holiday: string, date: string) {
   - LSI Keywords: Use "Observance," "Commemoration," "Tradition," "Establishment".
   - Formatting: Use short, dense paragraphs. Clean text for minimalist UI.`;
 
+  const fallbackHistory = `## Historical Significance of ${holiday}
+
+The commemoration of **${holiday}** represents a key cultural and social milestone. Traditionally celebrated on ${date.split('-')[1] || '01'}/${date.split('-')[2] || '01'} each year, this day honors the core values of community, awareness, and shared celebration. Over the years, it has served as an important touchstone for bringing together individuals, families, and organizations to recognize and propagate the positive impact associated with this observance.
+
+## Evolution and Modern Commemoration
+
+Since its establishment, the observance of **${holiday}** has evolved alongside changing cultural landscapes. Initially marked by localized events and regional participation, the celebration has expanded to national and global recognition. Today, modern technology, online networks, and social organizations have amplified its reach, allowing participants to share stories, coordinate initiatives, and support related causes globally.
+
+## Facts & General Observations
+
+- **Annual Focus:** Emphasizes continuous learning, community cooperation, and thematic appreciation.
+- **Engagement:** Attracts participation across educational institutions, community groups, and digital media channels.
+- **Legacy:** Serves as a recurring calendar milestone dedicated to keeping foundational traditions vibrant and accessible for future generations.
+
+${description ? `## Overview\n${description.replace(/Tap details to learn more!/gi, '').trim()}` : ''}`;
+
   try {
     const response = await withRetry(() => ai.models.generateContent({
       model: TEXT_MODEL,
@@ -174,12 +190,13 @@ export async function getHolidayHistory(holiday: string, date: string) {
       } catch (err) {
         console.warn("Cache write error:", err);
       }
+      return text;
     }
     
-    return text;
+    return fallbackHistory;
   } catch (error: any) {
     console.error("Gemini History Error:", error);
-    return "";
+    return fallbackHistory;
   }
 }
 

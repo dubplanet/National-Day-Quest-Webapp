@@ -134,13 +134,15 @@ export const MiniCalendar: React.FC<MiniCalendarProps> = ({ onDayClick, personal
 
   const getEventsForDay = (date: Date) => {
     const dateStr = format(date, 'yyyy-MM-dd');
+    const seenNames = new Set<string>();
     const personal = personalEvents.filter(e => {
-        // Handle recurring vs non-recurring
-        if (e.isRecurring) {
-            return date.getMonth() === parseInt(e.date.split('-')[1]) - 1 && 
-                   date.getDate() === parseInt(e.date.split('-')[2]);
-        }
-        return e.date === dateStr;
+        // Only show personal celebrations for the exact date matching current year/month/day
+        if (e.date !== dateStr) return false;
+        
+        // De-duplicate by name on this specific date
+        if (seenNames.has(e.name.toLowerCase())) return false;
+        seenNames.add(e.name.toLowerCase());
+        return true;
     });
     return { personal };
   };

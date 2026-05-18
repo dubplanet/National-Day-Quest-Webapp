@@ -4,7 +4,7 @@ import { submitDailyTrivia, checkTriviaStatus } from '../services/xpService';
 import { signInWithGoogle } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'motion/react';
-import { Lock, Award, CheckCircle2, XCircle, Brain, Sparkles, ShieldAlert } from 'lucide-react';
+import { Lock, Award, Brain, ShieldAlert } from 'lucide-react';
 import { format } from 'date-fns';
 
 export const DailyTrivia: React.FC = () => {
@@ -64,7 +64,6 @@ export const DailyTrivia: React.FC = () => {
         setAnswered(true);
         setXpAwarded(result.xpAwarded);
       } else if (result?.alreadyClaimed) {
-        // Fallback safety
         setAnswered(true);
       }
     } catch (err: any) {
@@ -85,10 +84,10 @@ export const DailyTrivia: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="w-full rounded-[2.5rem] bg-[#0c111d] border border-slate-800/40 p-8 flex flex-col items-center justify-center space-y-4 min-h-[300px] shadow-2xl relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-500/5 to-transparent animate-[pulse_2s_infinite]" />
-        <Brain className="w-12 h-12 text-indigo-500 animate-bounce" />
-        <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Assembling Daily Trivia Quest...</p>
+      <div className="w-full rounded-3xl bg-white border border-slate-200/80 p-6 flex flex-col items-center justify-center space-y-3 min-h-[160px] shadow-sm relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-indigo-50/40 to-transparent animate-[pulse_2s_infinite]" />
+        <Brain className="w-8 h-8 text-indigo-600 animate-bounce" />
+        <p className="text-slate-500 font-bold uppercase tracking-widest text-[9px]">Assembling Daily Trivia Quest...</p>
       </div>
     );
   }
@@ -96,24 +95,24 @@ export const DailyTrivia: React.FC = () => {
   if (!trivia) return null;
 
   return (
-    <div className="w-full rounded-[2.5rem] bg-[#0c111d] border border-slate-800/40 p-6 md:p-10 text-white relative overflow-hidden shadow-[0_0_50px_rgba(79,70,229,0.1)]">
+    <div className="w-full rounded-3xl bg-white border border-slate-200 p-5 md:p-6 text-slate-800 relative overflow-hidden shadow-sm">
       
       {/* Access Control: Semi-blurred guest overlay */}
       {!user && (
-        <div className="absolute inset-0 z-20 backdrop-blur-md bg-black/60 flex flex-col items-center justify-center text-center p-6 rounded-[2.5rem]">
-          <div className="max-w-md space-y-6">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center shadow-[0_0_30px_rgba(99,102,241,0.2)]">
-              <Lock className="w-8 h-8 text-indigo-400" />
+        <div className="absolute inset-0 z-20 backdrop-blur-md bg-white/70 flex flex-col items-center justify-center text-center p-6 rounded-3xl">
+          <div className="max-w-md space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shadow-sm">
+              <Lock className="w-6 h-6 text-indigo-600" />
             </div>
-            <div className="space-y-2">
-              <h3 className="text-xl md:text-2xl font-black uppercase tracking-tight">Unlock Daily Trivia Quest</h3>
-              <p className="text-slate-400 font-bold text-xs md:text-sm leading-relaxed">
-                Sign in with Google to test your knowledge, join the daily holiday quest, and earn up to <span className="text-indigo-400">+30 XP</span> daily!
+            <div className="space-y-1">
+              <h3 className="text-base font-black uppercase tracking-tight text-slate-900">Unlock Daily Trivia Quest</h3>
+              <p className="text-slate-600 font-bold text-xs leading-relaxed">
+                Sign in with Google to test your knowledge, join the daily holiday quest, and earn up to <span className="text-indigo-600 font-extrabold">+30 XP</span> daily!
               </p>
             </div>
             <button
               onClick={handleSignIn}
-              className="mx-auto flex items-center gap-3 px-8 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all duration-300 shadow-[0_4px_20px_rgba(99,102,241,0.4)] hover:shadow-[0_8px_30px_rgba(99,102,241,0.6)]"
+              className="mx-auto flex items-center gap-3 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all duration-300 shadow-md hover:shadow-lg cursor-pointer"
             >
               Sign In With Google
             </button>
@@ -122,153 +121,153 @@ export const DailyTrivia: React.FC = () => {
       )}
 
       {/* Inner Layout Content (blurred if guest) */}
-      <div className={`space-y-6 md:space-y-8 ${!user ? 'blur-sm select-none pointer-events-none' : ''}`}>
+      <div className={`${!user ? 'blur-sm select-none pointer-events-none' : ''}`}>
         
-        {/* Header Title */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/60 pb-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center shadow-[0_0_15px_rgba(99,102,241,0.15)]">
-              <Brain className="w-6 h-6 text-indigo-400" />
-            </div>
-            <div>
-              <h3 className="text-lg md:text-xl font-black uppercase tracking-tight flex items-center gap-2">
-                Daily National Trivia
-                {trivia.isFallback && <span className="text-[9px] bg-slate-800 px-2 py-0.5 rounded text-slate-500 uppercase tracking-widest font-black">Offline</span>}
-              </h3>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">
-                Themed around: <span className="text-indigo-400 font-black">{trivia.holidayName}</span>
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 self-start md:self-auto">
-            <span className="text-[10px] font-black uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-3.5 py-1.5 rounded-full tracking-widest">
-              Attempt: +10 XP
-            </span>
-            <span className="text-[10px] font-black uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3.5 py-1.5 rounded-full tracking-widest">
-              Correct: +20 XP
-            </span>
-          </div>
-        </div>
-
-        {/* Error Alert Banner */}
-        {error && (
-          <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center gap-3 text-rose-400 text-xs font-bold leading-relaxed">
-            <ShieldAlert className="w-5 h-5 text-rose-500 shrink-0" />
-            <div className="flex-grow">
-              <p className="uppercase tracking-wider font-black text-rose-400">Quest Submission Failed</p>
-              <p className="opacity-80 mt-0.5">{error}</p>
-            </div>
-            <button 
-              onClick={() => setError(null)}
-              className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 rounded-lg text-[9px] uppercase tracking-widest font-black"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* Question Panel */}
-        <div className="space-y-6">
-          <h4 className="text-base md:text-xl font-bold leading-relaxed text-slate-100">
-            {trivia.question}
-          </h4>
-
-          {/* Options List */}
-          <div className="grid grid-cols-1 gap-4">
-            {trivia.options.map((option, idx) => {
-              const isCorrectOption = idx === trivia.correctIndex;
-              const isSelectedOption = selectedIdx === idx;
-              
-              let btnClass = "w-full text-left px-6 py-4.5 rounded-2xl bg-[#090d16] border border-slate-800/80 text-slate-300 font-bold text-sm flex items-center justify-between transition-all duration-300 group hover:border-indigo-500/40 hover:text-white";
-              let icon = null;
-
-              if (answered) {
-                if (isCorrectOption) {
-                  // Correct option is always highlighted green
-                  btnClass = "w-full text-left px-6 py-4.5 rounded-2xl bg-emerald-950/20 border-2 border-emerald-500 text-emerald-300 font-black text-sm flex items-center justify-between shadow-[0_0_15px_rgba(16,185,129,0.15)]";
-                  icon = <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />;
-                } else if (isSelectedOption && !isCorrectOption) {
-                  // User selected incorrect option is highlighted red
-                  btnClass = "w-full text-left px-6 py-4.5 rounded-2xl bg-rose-950/20 border-2 border-rose-500 text-rose-300 font-black text-sm flex items-center justify-between shadow-[0_0_15px_rgba(244,63,94,0.15)]";
-                  icon = <XCircle className="w-5 h-5 text-rose-400 shrink-0" />;
-                } else {
-                  // All other options disabled
-                  btnClass = "w-full text-left px-6 py-4.5 rounded-2xl bg-[#090d16]/30 border border-slate-900 text-slate-600 font-medium text-sm flex items-center justify-between cursor-not-allowed";
-                }
-              } else if (isSelectedOption) {
-                // Indigo highlight for currently chosen option before submit
-                btnClass = "w-full text-left px-6 py-4.5 rounded-2xl bg-indigo-950/20 border-2 border-indigo-500 text-white font-black text-sm flex items-center justify-between shadow-[0_0_15px_rgba(99,102,241,0.2)]";
-                icon = <span className="w-6 h-6 rounded-full border-2 border-indigo-400 shrink-0 flex items-center justify-center text-[10px] text-indigo-400 font-black">{String.fromCharCode(65 + idx)}</span>;
-              }
-
-              return (
-                <button
-                  key={idx}
-                  disabled={answered || submitting}
-                  onClick={() => handleOptionSelect(idx)}
-                  className={btnClass}
-                >
-                  <span className="pr-4">{option}</span>
-                  {icon ? icon : (
-                    <span className="w-6 h-6 rounded-full border border-slate-700 group-hover:border-indigo-500/40 transition-colors shrink-0 flex items-center justify-center text-[10px] text-slate-500 font-black">
-                      {String.fromCharCode(65 + idx)}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* New Interactive Submit Button */}
-          {!answered && (
-            <button
-              disabled={selectedIdx === null || submitting}
-              onClick={handleSubmitAnswer}
-              className={`w-full py-4.5 rounded-2xl font-black text-xs uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 mt-6 ${
-                selectedIdx === null
-                  ? 'bg-slate-900 border border-slate-800 text-slate-600 cursor-not-allowed'
-                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-[0_4px_25px_rgba(99,102,241,0.35)] hover:shadow-[0_8px_35px_rgba(99,102,241,0.55)] cursor-pointer active:scale-98'
+        <AnimatePresence mode="wait">
+          {answered ? (
+            /* COMPLETED STATE: Show ONLY the sleek bottom message of the result and XP awarded */
+            <motion.div
+              key="completed-state"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.3 }}
+              className={`p-5 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left ${
+                isCorrect 
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800' 
+                  : 'bg-indigo-50 border-indigo-200 text-indigo-800'
               }`}
             >
-              {submitting ? 'Locking Answer...' : 'Submit Answer'}
-            </button>
-          )}
-        </div>
-
-
-        {/* Lockscreen / Footer Status bar */}
-        {answered && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`p-5 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left ${
-              isCorrect 
-                ? 'bg-emerald-950/15 border-emerald-500/25 text-emerald-400' 
-                : 'bg-indigo-950/15 border-indigo-500/25 text-indigo-400'
-            }`}
-          >
-            <div className="flex flex-col sm:flex-row items-center gap-3">
-              <Award className={`w-8 h-8 ${isCorrect ? 'text-emerald-400' : 'text-indigo-400'}`} />
-              <div>
-                <p className="text-xs uppercase tracking-wider font-black">
-                  {isCorrect ? 'Stellar Job! Perfect Answer!' : 'Good Try! Participation Claimed'}
-                </p>
-                <p className="text-[10px] text-slate-500 uppercase tracking-widest font-black mt-0.5">
-                  You earned <span className="font-extrabold">{xpAwarded} XP</span> on today's Trivia Quest
-                </p>
+              <div className="flex flex-col sm:flex-row items-center gap-3.5">
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-sm ${
+                  isCorrect ? 'bg-emerald-100 text-emerald-600' : 'bg-indigo-100 text-indigo-600'
+                }`}>
+                  <Award className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-widest font-black text-slate-800">
+                    {isCorrect ? 'Stellar Job! Perfect Answer!' : 'Good Try! Participation Claimed'}
+                  </p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold mt-1">
+                    You earned <span className="font-extrabold text-indigo-600">+{xpAwarded} XP</span> on today's Trivia Quest
+                  </p>
+                </div>
               </div>
-            </div>
-            <span className="px-5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-[10px] uppercase font-black tracking-widest text-slate-400 shadow-inner">
-              Completed Today
-            </span>
-          </motion.div>
-        )}
+              <span className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-100 text-[9px] uppercase font-black tracking-widest text-slate-500 shadow-inner">
+                Completed Today
+              </span>
+            </motion.div>
+          ) : (
+            /* ACTIVE QUEST STATE */
+            <motion.div
+              key="active-state"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="space-y-5"
+            >
+              {/* Header Title */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shadow-sm">
+                    <Brain className="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm md:text-base font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
+                      Daily National Trivia
+                      {trivia.isFallback && <span className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400 uppercase tracking-widest font-black">Offline</span>}
+                    </h3>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
+                      Themed around: <span className="text-indigo-600 font-black">{trivia.holidayName}</span>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <span className="text-[8px] font-black uppercase bg-indigo-50 text-indigo-600 border border-indigo-100 px-2.5 py-1 rounded-full tracking-widest">
+                    Attempt: +10 XP
+                  </span>
+                  <span className="text-[8px] font-black uppercase bg-emerald-50 text-emerald-600 border border-emerald-100 px-2.5 py-1 rounded-full tracking-widest">
+                    Correct: +20 XP
+                  </span>
+                </div>
+              </div>
+
+              {/* Error Alert Banner */}
+              {error && (
+                <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl flex items-center gap-2.5 text-rose-800 text-[10px] font-bold leading-relaxed">
+                  <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                  <div className="flex-grow">
+                    <p className="uppercase tracking-wider font-black text-rose-700">Quest Submission Failed</p>
+                    <p className="opacity-90 mt-0.5">{error}</p>
+                  </div>
+                  <button 
+                    onClick={() => setError(null)}
+                    className="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded text-[8px] uppercase tracking-widest font-black"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              {/* Question Panel */}
+              <div className="space-y-4">
+                <h4 className="text-xs md:text-sm font-bold leading-relaxed text-slate-700">
+                  {trivia.question}
+                </h4>
+
+                {/* Options List */}
+                <div className="grid grid-cols-1 gap-3">
+                  {trivia.options.map((option, idx) => {
+                    const isSelectedOption = selectedIdx === idx;
+                    
+                    let btnClass = "w-full text-left px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-between transition-all duration-300 group hover:border-indigo-500/40 hover:bg-indigo-50/10 hover:text-slate-900 cursor-pointer";
+                    let icon = null;
+
+                    if (isSelectedOption) {
+                      // Indigo highlight for currently chosen option before submit
+                      btnClass = "w-full text-left px-4 py-3 rounded-xl bg-indigo-50/50 border-2 border-indigo-600 text-indigo-900 font-black text-xs flex items-center justify-between shadow-sm cursor-pointer";
+                      icon = <span className="w-5 h-5 rounded-full border-2 border-indigo-600 shrink-0 flex items-center justify-center text-[9px] text-indigo-600 font-black">{String.fromCharCode(65 + idx)}</span>;
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        disabled={submitting}
+                        onClick={() => handleOptionSelect(idx)}
+                        className={btnClass}
+                      >
+                        <span className="pr-3">{option}</span>
+                        {icon ? icon : (
+                          <span className="w-5 h-5 rounded-full border border-slate-300 group-hover:border-indigo-500/30 transition-colors shrink-0 flex items-center justify-center text-[9px] text-slate-400 font-black">
+                            {String.fromCharCode(65 + idx)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Interactive Submit Button */}
+                <button
+                  disabled={selectedIdx === null || submitting}
+                  onClick={handleSubmitAnswer}
+                  className={`w-full py-3.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 mt-4 cursor-pointer ${
+                    selectedIdx === null
+                      ? 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm hover:shadow active:scale-98'
+                  }`}
+                >
+                  {submitting ? 'Locking Answer...' : 'Submit Answer'}
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
       </div>
       
       {/* Subtle background glow accents */}
-      <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/10 blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-32 h-32 bg-emerald-600/5 blur-[100px] pointer-events-none" />
+      <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[80px] pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/5 blur-[80px] pointer-events-none" />
     </div>
   );
 };

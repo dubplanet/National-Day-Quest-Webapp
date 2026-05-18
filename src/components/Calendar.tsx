@@ -72,30 +72,34 @@ export const CalendarView: React.FC = () => {
 
     // Group personal events
     const currentYear = currentDate.getFullYear();
+    const seenNamesByDate = new Map<string, Set<string>>();
+
     (profile?.personalEvents || []).forEach(e => {
       const [y, m, d] = e.date.split('-').map(Number);
       
-      const datesToAdd = [];
-      if (e.isRecurring) {
-        // If recurring, add it to the current viewed year
-        const dateStr = `${currentYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        datesToAdd.push(dateStr);
-      } else {
-        datesToAdd.push(e.date);
-      }
+      // Only show personal celebrations for the currently viewed calendar year
+      if (y !== currentYear) return;
 
-      datesToAdd.forEach(dateStr => {
-        if (!map.has(dateStr)) map.set(dateStr, []);
-        map.get(dateStr)!.push({
-          id: e.id,
-          name: e.name,
-          date: dateStr,
-          description: `Your personal ${e.type} quest!`,
-          categories: [e.type === 'birthday' ? 'Birthday' : 'Quest'],
-          isPersonal: true,
-          type: e.type
-        } as Holiday);
-      });
+      const dateStr = e.date;
+
+      // Deduplicate: if we already saw an event with this name on this day, skip it
+      if (!seenNamesByDate.has(dateStr)) {
+        seenNamesByDate.set(dateStr, new Set());
+      }
+      const seen = seenNamesByDate.get(dateStr)!;
+      if (seen.has(e.name.toLowerCase())) return;
+      seen.add(e.name.toLowerCase());
+
+      if (!map.has(dateStr)) map.set(dateStr, []);
+      map.get(dateStr)!.push({
+        id: e.id,
+        name: e.name,
+        date: dateStr,
+        description: `Your personal ${e.type} quest!`,
+        categories: [e.type === 'birthday' ? 'Birthday' : 'Quest'],
+        isPersonal: true,
+        type: e.type
+      } as Holiday);
     });
     
     return map;
@@ -606,21 +610,21 @@ export const CalendarView: React.FC = () => {
                   layoutId={h.id}
                   initial={{ opacity: 0, x: 10 }}
                   animate={{ opacity: 1, x: 0 }}
-                  className="p-6 rounded-[32px] bg-white border-2 border-slate-100 hover:border-indigo-600 transition-all group flex items-center gap-6 shadow-sm"
+                  className="p-4 md:p-6 rounded-[24px] md:rounded-[32px] bg-white border-2 border-slate-100 hover:border-indigo-600 transition-all group flex items-center gap-3 md:gap-6 shadow-sm"
                 >
                   <HolidayLogo name={h.name} categories={h.categories} size="lg" />
 
-                  <div className="flex-grow flex items-center justify-between gap-4">
-                    <div>
-                      <h4 className="text-sm font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight leading-tight">{h.name}</h4>
-                      <p className="text-slate-500 font-bold text-[10px] uppercase tracking-wider mt-1 flex items-center gap-2">
+                  <div className="flex-grow min-w-0 flex items-center justify-between gap-3 md:gap-4">
+                    <div className="min-w-0">
+                      <h4 className="text-xs md:text-sm font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight leading-tight break-words">{h.name}</h4>
+                      <p className="text-slate-500 font-bold text-[9px] md:text-[10px] uppercase tracking-wider mt-1 flex items-center gap-2">
                          {h.isPersonal ? 'Your Event' : 'National Day'}
                       </p>
                     </div>
 
                     <Link 
                       to={`/${format(parseISO(h.date), 'yyyy-MM-dd')}/${getSlug(h.name)}`}
-                      className="px-5 py-2.5 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-all shrink-0 shadow-sm hover:bg-indigo-700"
+                      className="px-4 py-2.5 md:px-5 md:py-2.5 bg-indigo-600 text-white rounded-xl font-black text-[9px] md:text-[10px] uppercase tracking-widest transition-all shrink-0 shadow-sm hover:bg-indigo-700"
                     >
                       Details
                     </Link>

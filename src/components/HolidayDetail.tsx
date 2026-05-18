@@ -19,7 +19,7 @@ interface HolidayDetailProps {
 }
 
 export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }) => {
-  const { profile } = useAuth();
+  const { user, profile, signInAsLocalGuest } = useAuth();
   const [holidayFacts, setHolidayFacts] = useState<string>('');
   const [holidayHistory, setHolidayHistory] = useState<string>('');
   const [loadingAi, setLoadingAi] = useState(false);
@@ -32,7 +32,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const [showReminder, setShowReminder] = useState(false);
   const [hasReminder, setHasReminder] = useState(false);
   const [timeLeft, setTimeLeft] = useState(getTimeRemaining(holiday.date));
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error'; duration?: number } | null>(null);
   const [allianceClaimed, setAllianceClaimed] = useState(false);
   const [shareXClaimed, setShareXClaimed] = useState(false);
   const [shareFbClaimed, setShareFbClaimed] = useState(false);
@@ -108,7 +108,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     const fetchHistory = async () => {
       setLoadingHistory(true);
       try {
-        const history = await getHolidayHistory(holiday.name, holiday.date);
+        const history = await getHolidayHistory(holiday.name, holiday.date, holiday.description);
         setHolidayHistory(history);
       } catch (err) {
         console.error(err);
@@ -117,11 +117,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       }
     };
     fetchHistory();
-  }, [holiday.name, holiday.date]);
+  }, [holiday.name, holiday.date, holiday.description]);
 
   useEffect(() => {
     const checkReminder = async () => {
-      if (!profile) return;
+      if (!user) return;
       try {
         const reminders = await getUserReminders();
         const exists = reminders.some(r => r.holidayId === holiday.id);
@@ -131,13 +131,13 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       }
     };
     checkReminder();
-  }, [holiday.id, profile, showReminder]);
+  }, [holiday.id, user, showReminder]);
 
   useEffect(() => {
     const fetchRewardStatus = async () => {
-      if (!profile?.uid || !holiday.id) return;
+      if (!user?.uid || !holiday.id) return;
       try {
-        const status = await checkRewardStatus(profile.uid, holiday.id);
+        const status = await checkRewardStatus(user.uid, holiday.id);
         if (status) {
           setAllianceClaimed(status.allianceClaimed);
           setShareXClaimed(status.shareXClaimed);
@@ -148,9 +148,18 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       }
     };
     fetchRewardStatus();
-  }, [holiday.id, profile?.uid]);
+  }, [holiday.id, user?.uid]);
 
   const handleShare = async (platform: string) => {
+    let activeUser = user;
+    if (!activeUser) {
+      try {
+        activeUser = await signInAsLocalGuest();
+      } catch (err) {
+        console.error("Local guest login failed:", err);
+      }
+    }
+
     const text = `Celebrating ${holiday.name} today! check it out on National Day Quest.`;
     const baseUrl = window.location.origin;
     const dateStr = holiday.date;
@@ -176,44 +185,57 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
         shareUrl = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
         break;
       case 'copy':
-        navigator.clipboard.writeText(url);
-        setToast({ message: 'Link copied to clipboard!', type: 'success' });
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch (clipErr) {
+          console.warn('Clipboard write blocked or failed:', clipErr);
+        }
+        setToast({ message: 'Link copied to clipboard!', type: 'success', duration: 1500 });
         return;
     }
     
     if (shareUrl) {
       window.open(shareUrl, '_blank');
-      if (profile?.uid && actionType && !isClaimed) {
+      if (activeUser?.uid && actionType && !isClaimed) {
         if (!activeToday) {
           if (isFuture) {
-            setToast({ message: getFutureWaitMessage(), type: 'error' });
+            setToast({ message: getFutureWaitMessage(), type: 'error', duration: 1500 });
           } else {
-            setToast({ message: 'This Quest has concluded. XP rewards are no longer active.', type: 'error' });
+            setToast({ message: 'This Quest has concluded. XP rewards are no longer active.', type: 'error', duration: 1500 });
           }
           return;
         }
 
-        const result = await claimHolidayReward(profile.uid, holiday.id, holiday.date, actionType);
+        const result = await claimHolidayReward(activeUser.uid, holiday.id, holiday.date, actionType);
         if ('status' in result && result.status === 'NOT_ACTIVE') {
-          setToast({ message: 'Quest not active yet!', type: 'error' });
+          setToast({ message: 'Quest not active yet!', type: 'error', duration: 1500 });
           return;
         }
         if (result.alreadyClaimed) {
-           setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+           setToast({ message: 'Action synced to your Quest history.', type: 'success', duration: 1500 });
         } else {
-           setToast({ message: 'Reward claimed! +25 XP gained.', type: 'success' });
+           setToast({ message: 'Reward claimed! +25 XP gained.', type: 'success', duration: 1500 });
         }
         if (actionType === 'share_x') setShareXClaimed(true);
         if (actionType === 'share_facebook') setShareFbClaimed(true);
       } else if (isClaimed) {
-        setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+        setToast({ message: 'Action synced to your Quest history.', type: 'success', duration: 1500 });
       }
     }
   };
 
   const handleAllianceClick = async () => {
+    let activeUser = user;
+    if (!activeUser) {
+      try {
+        activeUser = await signInAsLocalGuest();
+      } catch (err) {
+        console.error("Local guest login failed:", err);
+      }
+    }
+
     if (allianceClaimed) {
-       setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+       setToast({ message: 'Action synced to your Quest history.', type: 'success', duration: 1500 });
        return;
     }
 
@@ -223,26 +245,26 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     const url = `${baseUrl}/${dateStr}/${slug}`;
     
     const handleSuccess = async () => {
-      if (profile?.uid) {
+      if (activeUser?.uid) {
         if (!activeToday) {
           if (isFuture) {
-            setToast({ message: getFutureWaitMessage(), type: 'error' });
+            setToast({ message: getFutureWaitMessage(), type: 'error', duration: 1500 });
           } else {
-            setToast({ message: 'Alliance formed! (Archived Quest - No XP)', type: 'success' });
+            setToast({ message: 'Alliance formed! (Archived Quest - No XP)', type: 'success', duration: 1500 });
           }
           setAllianceClaimed(true);
           return;
         }
 
-        const result = await claimHolidayReward(profile.uid, holiday.id, holiday.date, 'alliance');
+        const result = await claimHolidayReward(activeUser.uid, holiday.id, holiday.date, 'alliance');
         if ('status' in result && result.status === 'NOT_ACTIVE') {
-          setToast({ message: 'Quest not active yet!', type: 'error' });
+          setToast({ message: 'Quest not active yet!', type: 'error', duration: 1500 });
           return;
         }
         if (result.alreadyClaimed) {
-           setToast({ message: 'Action synced to your Quest history.', type: 'success' });
+           setToast({ message: 'Action synced to your Quest history.', type: 'success', duration: 1500 });
         } else {
-           setToast({ message: 'Alliance formed! +50 XP gained.', type: 'success' });
+           setToast({ message: 'Alliance formed! +50 XP gained.', type: 'success', duration: 1500 });
         }
         setAllianceClaimed(true);
       }
@@ -259,12 +281,20 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       } catch (err: any) {
         if (err.name !== 'AbortError') {
           console.error('Error sharing:', err);
-          navigator.clipboard.writeText(url);
+          try {
+            await navigator.clipboard.writeText(url);
+          } catch (clipErr) {
+            console.warn('Clipboard write failed:', clipErr);
+          }
           await handleSuccess();
         }
       }
     } else {
-      navigator.clipboard.writeText(url);
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch (clipErr) {
+        console.warn('Clipboard write failed:', clipErr);
+      }
       await handleSuccess();
     }
   };
@@ -280,16 +310,16 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify(deals));
 
       if (deals.length === 0) {
-        setToast({ message: 'No specific deals found for today.', type: 'error' });
+        setToast({ message: 'No specific deals found for today.', type: 'error', duration: 1500 });
       } else {
-        setToast({ message: `Found ${deals.length} deals!`, type: 'success' });
+        setToast({ message: `Found ${deals.length} deals!`, type: 'success', duration: 1500 });
       }
     } catch (err: any) {
       console.error(err);
       if (err.message?.includes('quota')) {
-        setToast({ message: 'Daily AI limit reached. Try again tomorrow!', type: 'error' });
+        setToast({ message: 'Daily AI limit reached. Try again tomorrow!', type: 'error', duration: 1500 });
       } else {
-        setToast({ message: 'Error searching for deals.', type: 'error' });
+        setToast({ message: 'Error searching for deals.', type: 'error', duration: 1500 });
       }
     } finally {
       setFetchingDeals(false);
@@ -306,6 +336,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
             message={toast.message} 
             type={toast.type} 
             onClose={() => setToast(null)} 
+            duration={toast.duration}
           />
         )}
       </AnimatePresence>
@@ -390,7 +421,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
               {/* Action Button Row */}
               <div className="flex flex-wrap items-center gap-3 py-2">
-                {profile ? (
+                {user ? (
                   <button 
                     onClick={() => setShowReminder(true)}
                     disabled={hasReminder}
@@ -424,9 +455,9 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                 <button 
                   onClick={() => {
                     if (isFuture) {
-                      setToast({ message: getFutureWaitMessage(), type: 'error' });
+                      setToast({ message: getFutureWaitMessage(), type: 'error', duration: 1500 });
                     } else if (isPast) {
-                      setToast({ message: 'This Quest has concluded. XP rewards are no longer active.', type: 'error' });
+                      setToast({ message: 'This Quest has concluded. XP rewards are no longer active.', type: 'error', duration: 1500 });
                     } else {
                       setShowShareModal(true);
                     }
@@ -513,7 +544,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                         </motion.div>
                       </div>
                       
-                      {!hasReminder && profile && (
+                      {!hasReminder && user && (
                         <button 
                           onClick={() => setShowReminder(true)}
                           className="px-8 h-12 bg-[var(--primary-theme)] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-2 mx-auto"
@@ -595,7 +626,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                                      whileTap={{ scale: 0.95 }}
                                      onClick={() => {
                                        triggerConfetti();
-                                       setToast({ message: 'Loot claimed successfully!', type: 'success' });
+                                       setToast({ message: 'Loot claimed successfully!', type: 'success', duration: 1500 });
                                      }}
                                      className="flex-grow py-2.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-xl text-[10px] font-black uppercase text-center shadow-[0_0_15px_rgba(124,58,237,0.4)] hover:shadow-[0_0_20px_rgba(124,58,237,0.6)] transition-all cursor-pointer"
                                    >
@@ -606,7 +637,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                                    <button 
                                      onClick={() => {
                                        navigator.clipboard.writeText(deal.code);
-                                       setToast({ message: `Code "${deal.code}" copied!`, type: 'success' });
+                                       setToast({ message: `Code "${deal.code}" copied!`, type: 'success', duration: 1500 });
                                      }}
                                      className="px-4 py-2.5 bg-slate-950/80 border border-slate-700 hover:border-amber-400 text-amber-400 rounded-xl text-[10px] font-mono font-black transition-all flex items-center gap-2 active:scale-95 shadow-inner group"
                                      title="Click to copy code"

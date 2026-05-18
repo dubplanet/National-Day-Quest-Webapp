@@ -4,8 +4,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, updateDoc, collection, query, where, getDocs, orderBy, arrayUnion, arrayRemove, increment, serverTimestamp } from 'firebase/firestore';
 import { Post, PersonalEvent } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Sparkles, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, CreditCard, Wand2 } from 'lucide-react';
-import { CelebrationCardGenerator } from './CelebrationCardGenerator';
+import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles } from 'lucide-react';
 import { CelebrationItinerary } from './CelebrationItinerary';
 import { Toast } from './Toast';
 import { ReminderModal } from './ReminderModal';
@@ -18,6 +17,57 @@ import { format } from 'date-fns';
 import { AdminSection } from './AdminSection';
 import { HolidayLogo } from './HolidayLogo';
 
+const POPULAR_CITIES = [
+  'Tampa, FL',
+  'Miami, FL',
+  'Orlando, FL',
+  'Jacksonville, FL',
+  'St. Petersburg, FL',
+  'Tallahassee, FL',
+  'Fort Lauderdale, FL',
+  'Gainesville, FL',
+  'New York, NY',
+  'Los Angeles, CA',
+  'Chicago, IL',
+  'Houston, TX',
+  'Phoenix, AZ',
+  'Philadelphia, PA',
+  'San Antonio, TX',
+  'San Diego, CA',
+  'Dallas, TX',
+  'San Jose, CA',
+  'Austin, TX',
+  'Fort Worth, TX',
+  'Columbus, OH',
+  'San Francisco, CA',
+  'Charlotte, NC',
+  'Indianapolis, IN',
+  'Seattle, WA',
+  'Denver, CO',
+  'Boston, MA',
+  'El Paso, TX',
+  'Nashville, TN',
+  'Detroit, MI',
+  'Oklahoma City, OK',
+  'Atlanta, GA',
+  'Las Vegas, NV',
+  'Portland, OR',
+  'Memphis, TN',
+  'Louisville, KY',
+  'Baltimore, MD',
+  'Milwaukee, WI',
+  'Albuquerque, NM',
+  'Tucson, AZ',
+  'Fresno, CA',
+  'Sacramento, CA',
+  'Kansas City, MO',
+  'Mesa, AZ',
+  'Virginia Beach, VA',
+  'Colorado Springs, CO',
+  'Raleigh, NC',
+  'Omaha, NE'
+];
+
 export const ProfileDashboard: React.FC = () => {
   const { user, profile } = useAuth();
   const [userPosts, setUserPosts] = useState<Post[]>([]);
@@ -27,12 +77,13 @@ export const ProfileDashboard: React.FC = () => {
   const [city, setCity] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [birthday, setBirthday] = useState('');
+  const [citySuggestions, setCitySuggestions] = useState<string[]>([]);
+  const [showCitySuggestions, setShowCitySuggestions] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showTrophyModal, setShowTrophyModal] = useState(false);
-  const [showCardGenerator, setShowCardGenerator] = useState(false);
   const [showLevelUpCelebration, setShowLevelUpCelebration] = useState(false);
 
   // Personal Events state
@@ -459,19 +510,7 @@ export const ProfileDashboard: React.FC = () => {
                 onDayClick={handleDayClick} 
                 selectedDate={selectedCalendarDate}
               />
-              
-              {/* Event Quick Stats Card */}
-              <div className="rounded-[2.5rem] p-6 bg-slate-900 border-2 border-slate-800 shadow-xl">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-[10px] font-black uppercase text-rose-400 tracking-[0.2em] mb-1">Total Scheduled</p>
-                    <p className="text-3xl font-black text-white">{profile?.personalEvents?.length || 0}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-rose-500/10 rounded-2xl flex items-center justify-center">
-                    <Calendar className="w-6 h-6 text-rose-500" />
-                  </div>
-                </div>
-              </div>
+
             </div>
             
             {/* List Column (Right - 8/12) */}
@@ -562,9 +601,15 @@ export const ProfileDashboard: React.FC = () => {
                 {(() => {
                   const currentYear = new Date().getFullYear().toString();
                   const todayStr = format(new Date(), 'yyyy-MM-dd');
+                  const seenNames = new Set<string>();
                   
                   const celebrations = (profile?.personalEvents || [])
-                    .filter(e => e.date.startsWith(currentYear) && e.date >= todayStr)
+                    .filter(e => {
+                      if (!e.date.startsWith(currentYear) || e.date < todayStr) return false;
+                      if (seenNames.has(e.name.toLowerCase())) return false;
+                      seenNames.add(e.name.toLowerCase());
+                      return true;
+                    })
                     .sort((a, b) => a.date.localeCompare(b.date));
 
                   if (celebrations.length === 0) {
@@ -629,8 +674,15 @@ export const ProfileDashboard: React.FC = () => {
               <div className="space-y-2">
                 {(() => {
                   const currentYear = new Date().getFullYear().toString();
+                  const seenActive = new Set<string>();
                   const sortedReminders = [...reminders]
-                    .filter(r => r.date.startsWith(currentYear))
+                    .filter(r => {
+                      if (!r.date.startsWith(currentYear)) return false;
+                      const key = `${r.holidayName.toLowerCase()}-${r.date}`;
+                      if (seenActive.has(key)) return false;
+                      seenActive.add(key);
+                      return true;
+                    })
                     .sort((a, b) => a.date.localeCompare(b.date));
 
                   if (sortedReminders.length === 0) {
@@ -678,30 +730,30 @@ export const ProfileDashboard: React.FC = () => {
 
         {/* 5. Quest Roadmap (Moved to bottom) */}
 
-        <div className="bento-card p-4 sm:p-6 md:p-10 bg-white border-2 border-slate-900/5 relative overflow-hidden">
+        <div className="bento-card p-4 sm:p-5 md:p-6 bg-white border-2 border-slate-900/5 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--primary-theme)]/5 blur-[120px] rounded-full -translate-y-1/2 translate-x-1/2" />
           
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-12 relative z-10">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-5 relative z-10">
             <div>
-              <h2 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3 uppercase">
-                <Sparkles className="w-8 h-8 text-[var(--primary-theme)]" />
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5 uppercase">
+                <Sparkles className="w-7 h-7 text-[var(--primary-theme)]" />
                 Quest Roadmap
               </h2>
-              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1">From Rookie to Master status</p>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">From Rookie to Master status</p>
             </div>
-            <div className="flex flex-col md:flex-row items-center gap-4">
+            <div className="flex flex-col md:flex-row items-center gap-3">
               <button 
                 onClick={() => setShowTrophyModal(true)}
-                className="bg-yellow-400 text-white px-6 py-3 rounded-[1.5rem] flex items-center gap-3 shadow-xl shadow-yellow-400/20 hover:brightness-110 active:scale-95 transition-all font-black text-[10px] uppercase tracking-widest"
+                className="bg-yellow-400 text-white px-5 py-2.5 rounded-[1.25rem] flex items-center gap-2 shadow-xl shadow-yellow-400/20 hover:brightness-110 active:scale-95 transition-all font-black text-[9px] uppercase tracking-widest"
               >
-                <Trophy className="w-4 h-4" />
+                <Trophy className="w-3.5 h-3.5" />
                 Hall of Trophies
               </button>
             </div>
           </div>
 
           {/* Roadmap Timeline */}
-          <div className="relative mb-16 px-4">
+          <div className="relative mb-6 px-4">
             <div className="absolute top-1/2 left-0 w-full h-1 bg-slate-100 -translate-y-1/2" />
             <div 
               className="absolute top-1/2 left-0 h-1 bg-[var(--primary-theme)] -translate-y-1/2 transition-all duration-1000 shadow-[0_0_15px_rgba(255,184,0,0.5)]" 
@@ -717,18 +769,18 @@ export const ProfileDashboard: React.FC = () => {
                 { lvl: 50, label: 'MASTER', icon: '👑' }
               ].map((milestone) => (
                 <div key={milestone.lvl} className="flex flex-col items-center">
-                  <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-base sm:text-xl shadow-lg transition-all duration-500 ${
+                  <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-sm sm:text-lg shadow-lg transition-all duration-500 ${
                     (profile?.level || 1) >= milestone.lvl 
                       ? 'bg-[var(--primary-theme)] text-white scale-110' 
                       : 'bg-white border-2 border-slate-100 text-slate-300'
                   }`}>
                     {milestone.icon}
                   </div>
-                  <div className="mt-3 text-center">
-                    <p className={`font-mono text-[8px] sm:text-[10px] font-black tracking-widest ${(profile?.level || 1) >= milestone.lvl ? 'text-slate-900' : 'text-slate-300'}`}>
+                  <div className="mt-1.5 text-center">
+                    <p className={`font-mono text-[7px] sm:text-[9px] font-black tracking-widest ${(profile?.level || 1) >= milestone.lvl ? 'text-slate-900' : 'text-slate-300'}`}>
                       LVL {milestone.lvl}
                     </p>
-                    <p className={`text-[7px] sm:text-[8px] font-black uppercase tracking-tighter mt-0.5 ${(profile?.level || 1) >= milestone.lvl ? 'text-[var(--primary-theme)]' : 'text-slate-300'}`}>
+                    <p className={`text-[6px] sm:text-[7px] font-black uppercase tracking-tighter mt-0.5 ${(profile?.level || 1) >= milestone.lvl ? 'text-[var(--primary-theme)]' : 'text-slate-300'}`}>
                       {milestone.label}
                     </p>
                   </div>
@@ -738,64 +790,64 @@ export const ProfileDashboard: React.FC = () => {
           </div>
 
           {/* XP Rewards Guide */}
-          <div className="mt-12 pt-12 border-t border-slate-100 relative z-10">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xs font-black uppercase text-slate-400 tracking-widest">How to Earn XP & Level Up</h3>
+          <div className="mt-6 pt-6 border-t border-slate-100 relative z-10">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-[10px] font-black uppercase text-slate-400 tracking-widest">How to Earn XP & Level Up</h3>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 w-full">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-2.5 w-full">
               {[
                 {
                   title: 'Join Alliance',
                   xp: '+50 XP',
-                  desc: "Share and celebrate today's holiday directly with your friends & family.",
+                  desc: "Share & celebrate today's holiday directly with your friends.",
                   icon: '🤝',
                   color: 'from-emerald-500/10 to-teal-500/10 text-teal-600 border-teal-500/10'
                 },
                 {
                   title: 'Daily Trivia',
                   xp: '+10 to +30 XP',
-                  desc: "Answer today's trivia (+10 base, +20 for correct answer).",
+                  desc: "Answer today's trivia (+10 base, +20 for correct).",
                   icon: '🧠',
                   color: 'from-indigo-500/10 to-purple-500/10 text-indigo-600 border-indigo-500/10'
                 },
                 {
                   title: 'Social Sharing',
                   xp: '+25 XP',
-                  desc: 'Share a holiday, custom card, profile, or post a community moment.',
+                  desc: 'Share a holiday, custom card, or a community moment.',
                   icon: '📣',
                   color: 'from-sky-500/10 to-blue-500/10 text-sky-600 border-sky-500/10'
                 },
                 {
                   title: 'Set Reminder',
                   xp: '+10 XP',
-                  desc: 'Create an email or in-app reminder for any upcoming holiday.',
+                  desc: 'Create email or in-app reminders for upcoming holidays.',
                   icon: '🔔',
                   color: 'from-amber-500/10 to-orange-500/10 text-amber-600 border-amber-500/10'
                 },
                 {
                   title: 'Daily Streak',
                   xp: '+10 XP',
-                  desc: 'Maintain a daily login streak to keep the celebration going.',
+                  desc: 'Keep a daily login streak to gain recurring rewards.',
                   icon: '🔥',
                   color: 'from-rose-500/10 to-red-500/10 text-rose-600 border-rose-500/10'
                 }
               ].map((item, idx) => (
                 <div 
                   key={idx} 
-                  className={`p-3.5 rounded-2xl bg-gradient-to-br ${item.color} border flex flex-col justify-between hover:scale-[1.02] hover:shadow-lg transition-all duration-300 group ${
+                  className={`p-2.5 rounded-2xl bg-gradient-to-br ${item.color} border flex flex-col justify-between hover:scale-[1.02] hover:shadow-lg transition-all duration-300 group ${
                     idx === 4 ? 'col-span-2 md:col-span-1' : ''
                   }`}
                 >
                   <div className="flex flex-col h-full justify-between">
                     <div>
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-xl">{item.icon}</span>
-                        <span className="text-[9px] font-black tracking-wider uppercase px-2 py-0.5 bg-white/80 rounded-md shadow-sm border border-black/5 font-mono">
+                      <div className="flex justify-between items-start mb-1.5">
+                        <span className="text-lg">{item.icon}</span>
+                        <span className="text-[8px] font-black tracking-wider uppercase px-1.5 py-0.5 bg-white/80 rounded-md shadow-sm border border-black/5 font-mono">
                           {item.xp}
                         </span>
                       </div>
-                      <h4 className="font-black text-slate-900 text-xs mb-1 uppercase tracking-tight">{item.title}</h4>
-                      <p className="text-[10px] text-slate-500 font-bold leading-relaxed">{item.desc}</p>
+                      <h4 className="font-black text-slate-900 text-[10px] mb-0.5 uppercase tracking-tight">{item.title}</h4>
+                      <p className="text-[9px] text-slate-500 font-bold leading-normal">{item.desc}</p>
                     </div>
                   </div>
                 </div>
@@ -804,39 +856,6 @@ export const ProfileDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Magical Diorama Studio Section */}
-        <div className="mt-12">
-          <div className="flex items-center justify-between mb-6 px-2">
-            <div>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-3 uppercase">
-                <Wand2 className="w-6 h-6 text-indigo-600" />
-                Magical Studio
-              </h2>
-              <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mt-1">Generate custom 3D celebration artwork</p>
-            </div>
-            <div className="bg-amber-50 px-4 py-2 rounded-2xl border border-amber-100 flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-amber-600" />
-              <span className="text-xs font-black text-amber-600 uppercase tracking-tighter">{profile?.credits || 0} Credits</span>
-            </div>
-          </div>
-
-          <div className="bento-card p-5 sm:p-8 bg-slate-900 text-white relative overflow-hidden group">
-            <div className="absolute inset-0 bg-gradient-to-tr from-indigo-900/20 to-transparent pointer-events-none" />
-            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-              <div className="space-y-4 text-center md:text-left">
-                <h3 className="text-3xl font-black uppercase tracking-tight leading-tight">Create your own <br /><span className="text-indigo-400">Diorama Masterpiece</span></h3>
-                <p className="text-slate-400 text-sm font-medium max-w-md">Transform any special occasion into a stunning, high-detail 3D render using your quest credits.</p>
-              </div>
-              <button 
-                onClick={() => setShowCardGenerator(true)}
-                className="px-10 h-16 bg-white text-slate-900 rounded-[2rem] font-black uppercase tracking-widest shadow-xl shadow-white/5 hover:-translate-y-1 transition-all active:scale-95 flex items-center gap-3"
-              >
-                <Sparkles className="w-5 h-5 text-indigo-600" />
-                Enter Studio
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Hall of Trophies Modal */}
@@ -946,75 +965,126 @@ export const ProfileDashboard: React.FC = () => {
       {/* User Settings Modal */}
       <AnimatePresence>
         {showSettingsModal && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white p-8 md:p-12 rounded-[3.5rem] shadow-2xl w-full max-w-2xl relative overflow-hidden"
+              className="bg-white p-5 sm:p-8 md:p-10 rounded-[2rem] sm:rounded-[3.5rem] shadow-2xl w-full max-w-xl relative overflow-y-auto max-h-[92vh] sm:max-h-[90vh] my-auto scrollbar-none"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-indigo-600" />
               <button 
                 onClick={() => setShowSettingsModal(false)}
-                className="absolute top-8 right-8 p-3 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
+                className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
               >
-                <X className="w-6 h-6" />
+                <X className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
               
-              <div className="mb-10">
-                <h3 className="text-3xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-3">
-                  <User className="w-8 h-8 text-indigo-600" />
+              <div className="mb-6 sm:mb-8">
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-3">
+                  <User className="w-6 h-6 sm:w-8 sm:h-8 text-indigo-600" />
                   User Profile
                 </h3>
-                <p className="text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">Personalize your quest identity</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">Personalize your quest identity</p>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div className="space-y-4 sm:space-y-5">
                   <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Display Name</label>
+                    <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">Display Name</label>
                     <input 
                       value={displayName}
                       onChange={e => setDisplayName(e.target.value)}
-                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                       placeholder="Quest Name"
                     />
                   </div>
 
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">City / Origin</label>
+                  <div className="relative">
+                    <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">City / Origin</label>
                     <input 
                       value={city}
-                      onChange={e => setCity(e.target.value)}
-                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                      onChange={e => {
+                        const val = e.target.value;
+                        setCity(val);
+                        if (val.trim().length >= 2) {
+                          const filtered = POPULAR_CITIES.filter(c => 
+                            c.toLowerCase().includes(val.toLowerCase())
+                          ).slice(0, 5);
+                          setCitySuggestions(filtered);
+                          setShowCitySuggestions(true);
+                        } else {
+                          setCitySuggestions([]);
+                          setShowCitySuggestions(false);
+                        }
+                      }}
+                      onFocus={() => {
+                        if (city.trim().length >= 2) {
+                          const filtered = POPULAR_CITIES.filter(c => 
+                            c.toLowerCase().includes(city.toLowerCase())
+                          ).slice(0, 5);
+                          setCitySuggestions(filtered);
+                          setShowCitySuggestions(true);
+                        }
+                      }}
+                      onBlur={() => {
+                        // Delay slightly so that clicking a suggestion works before blur fires
+                        setTimeout(() => setShowCitySuggestions(false), 200);
+                      }}
+                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                       placeholder="Your City"
                     />
+                    <AnimatePresence>
+                      {showCitySuggestions && citySuggestions.length > 0 && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          className="absolute left-0 right-0 mt-1 bg-white border border-slate-200/80 rounded-2xl shadow-xl z-50 overflow-hidden max-h-48 overflow-y-auto"
+                        >
+                          {citySuggestions.map((suggestion, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => {
+                                setCity(suggestion);
+                                setCitySuggestions([]);
+                                setShowCitySuggestions(false);
+                              }}
+                              className="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-[11px] font-bold text-slate-800 border-b border-slate-50 last:border-none transition-colors flex items-center gap-1.5"
+                            >
+                              <span className="text-slate-400">📍</span> {suggestion}
+                            </button>
+                          ))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Birthday</label>
+                    <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">Birthday</label>
                     <input 
                       type="date"
                       value={birthday}
                       onChange={e => setBirthday(e.target.value)}
-                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                      className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-5">
                   <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Traits & Hobbies</label>
-                    <div className="flex flex-wrap gap-2 mb-4 min-h-[80px] p-4 bg-slate-50 rounded-2xl border-2 border-slate-100">
+                    <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">Hobbies</label>
+                    <div className="flex flex-wrap gap-1.5 mb-3 min-h-[60px] max-h-[120px] overflow-y-auto p-3 bg-slate-50 rounded-2xl border-2 border-slate-100">
                       {hobbies.length > 0 ? hobbies.map((h, i) => (
-                        <span key={`hobby-${h}-${i}`} className="bg-white text-slate-900 px-3 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-2 shadow-sm border border-slate-100">
+                        <span key={`hobby-${h}-${i}`} className="bg-white text-slate-900 px-2.5 py-1 rounded-xl text-[10px] font-black flex items-center gap-1.5 shadow-sm border border-slate-100">
                           {h}
-                          <button onClick={() => removeHobby(h)} className="text-slate-300 hover:text-rose-500 transtion-colors">
-                            <X className="w-3 h-3" />
+                          <button onClick={() => removeHobby(h)} className="text-slate-300 hover:text-rose-500 transition-colors">
+                            <X className="w-2.5 h-2.5" />
                           </button>
                         </span>
                       )) : (
-                        <span className="text-[10px] font-bold text-slate-300 italic">No traits added yet...</span>
+                        <span className="text-[10px] font-bold text-slate-300 italic">No hobbies added yet...</span>
                       )}
                     </div>
                     <div className="flex gap-2">
@@ -1022,31 +1092,31 @@ export const ProfileDashboard: React.FC = () => {
                         value={newHobby}
                         onChange={e => setNewHobby(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && addHobby()}
-                        className="flex-grow bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                        placeholder="Add trait..."
+                        className="flex-grow bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                        placeholder="Add hobby..."
                       />
                       <button 
                         onClick={addHobby}
-                        className="bg-indigo-600 text-white p-4 rounded-2xl hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-600/20"
+                        className="bg-indigo-600 text-white p-3 sm:p-4 rounded-2xl hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-600/20 flex items-center justify-center"
                       >
-                        <Plus className="w-5 h-5" />
+                        <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
                       </button>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-12 flex gap-4">
+              <div className="mt-6 sm:mt-8 md:mt-10 flex gap-3 sm:gap-4">
                 <button 
                   onClick={() => setShowSettingsModal(false)}
-                  className="flex-1 py-5 bg-slate-100 text-slate-500 rounded-3xl font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 transition-all active:scale-95"
+                  className="flex-1 py-3.5 sm:py-4.5 bg-slate-100 text-slate-500 rounded-2xl sm:rounded-3xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest hover:bg-slate-200 transition-all active:scale-95"
                 >
                   Cancel
                 </button>
                 <button 
                   onClick={handleSaveProfile}
                   disabled={isSaving}
-                  className="flex-[2] py-5 bg-indigo-600 text-white rounded-3xl font-black text-[11px] uppercase tracking-widest shadow-xl shadow-indigo-600/20 hover:brightness-110 transition-all active:scale-95 disabled:opacity-50"
+                  className="flex-[2] py-3.5 sm:py-4.5 bg-indigo-600 text-white rounded-2xl sm:rounded-3xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest shadow-xl shadow-indigo-600/20 hover:brightness-110 transition-all active:scale-95 disabled:opacity-50"
                 >
                   {isSaving ? 'Synchronizing...' : 'Save Profile Changes'}
                 </button>
@@ -1179,21 +1249,6 @@ export const ProfileDashboard: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Celebration Card Generator Modal */}
-      <AnimatePresence>
-        {showCardGenerator && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="w-full max-w-2xl my-8"
-            >
-              <CelebrationCardGenerator onClose={() => setShowCardGenerator(false)} />
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };

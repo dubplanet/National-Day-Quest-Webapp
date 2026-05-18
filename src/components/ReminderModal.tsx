@@ -28,7 +28,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
     setLoading(true);
     try {
       await setReminder(holiday, daysBefore, type);
-      if (user?.uid) {
+      if (user?.uid && !holiday.isPersonal) {
         await addXP(user.uid, XP_REWARDS.PREPAREDNESS, 'reminders');
       }
       setSuccess(true);
