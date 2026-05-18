@@ -4,7 +4,7 @@ import { submitDailyTrivia, checkTriviaStatus } from '../services/xpService';
 import { signInWithGoogle } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'motion/react';
-import { Lock, Award, Brain, ShieldAlert } from 'lucide-react';
+import { Lock, Award, Brain, ShieldAlert, Mail } from 'lucide-react';
 import { format } from 'date-fns';
 
 export const DailyTrivia: React.FC = () => {
@@ -82,6 +82,10 @@ export const DailyTrivia: React.FC = () => {
     }
   };
 
+  const handleEmailSignIn = () => {
+    window.dispatchEvent(new CustomEvent('open_auth_modal', { detail: { showEmail: true, isSignUp: false } }));
+  };
+
   if (loading) {
     return (
       <div className="w-full rounded-3xl bg-white border border-slate-200/80 p-6 flex flex-col items-center justify-center space-y-3 min-h-[160px] shadow-sm relative overflow-hidden">
@@ -100,22 +104,32 @@ export const DailyTrivia: React.FC = () => {
       {/* Access Control: Semi-blurred guest overlay */}
       {!user && (
         <div className="absolute inset-0 z-20 backdrop-blur-md bg-white/70 flex flex-col items-center justify-center text-center p-6 rounded-3xl">
-          <div className="max-w-md space-y-4">
+          <div className="max-w-md space-y-5">
             <div className="mx-auto w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shadow-sm">
-              <Lock className="w-6 h-6 text-indigo-600" />
+              <Lock className="w-6 h-6 text-indigo-600 animate-[pulse_2s_infinite]" />
             </div>
             <div className="space-y-1">
               <h3 className="text-base font-black uppercase tracking-tight text-slate-900">Unlock Daily Trivia Quest</h3>
-              <p className="text-slate-600 font-bold text-xs leading-relaxed">
-                Sign in with Google to test your knowledge, join the daily holiday quest, and earn up to <span className="text-indigo-600 font-extrabold">+30 XP</span> daily!
+              <p className="text-slate-600 font-bold text-xs leading-relaxed px-4">
+                Sign in to test your knowledge, join the daily holiday quest, and earn up to <span className="text-indigo-600 font-extrabold">+30 XP</span> daily!
               </p>
             </div>
-            <button
-              onClick={handleSignIn}
-              className="mx-auto flex items-center gap-3 px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all duration-300 shadow-md hover:shadow-lg cursor-pointer"
-            >
-              Sign In With Google
-            </button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full px-4">
+              <button
+                onClick={handleSignIn}
+                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-5 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all duration-300 shadow-md hover:shadow-lg hover:-translate-y-0.5 cursor-pointer"
+              >
+                <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+                Sign In With Google
+              </button>
+              <button
+                onClick={handleEmailSignIn}
+                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-5 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all duration-300 shadow-md hover:shadow-lg hover:-translate-y-0.5 cursor-pointer"
+              >
+                <Mail className="w-4.5 h-4.5 text-indigo-300" />
+                Sign In With Email
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -97,9 +97,25 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       }
     };
 
+    const handleOpenAuthModal = (e: Event) => {
+      const customEvent = e as CustomEvent<{ showEmail?: boolean; isSignUp?: boolean }>;
+      const showEmail = customEvent.detail?.showEmail ?? false;
+      const isSignUpVal = customEvent.detail?.isSignUp ?? false;
+      
+      if (showEmail) {
+        setShowEmailModal(true);
+        setIsSignUp(isSignUpVal);
+        setShowSignInOptions(false);
+      } else {
+        setShowSignInOptions(true);
+      }
+    };
+
     window.addEventListener('xp_rewarded', handleXPRewarded);
+    window.addEventListener('open_auth_modal', handleOpenAuthModal);
     return () => {
       window.removeEventListener('xp_rewarded', handleXPRewarded);
+      window.removeEventListener('open_auth_modal', handleOpenAuthModal);
     };
   }, []);
 
