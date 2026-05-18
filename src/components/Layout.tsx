@@ -561,11 +561,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <footer className="bg-[#f0f2f5] py-16 mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="flex justify-center items-center gap-3 mb-6">
-            <img 
-              src="/logo_transparent.png" 
-              alt="National Day Quest Logo" 
-              className="w-8 h-8 object-contain"
-            />
+            <picture className="w-8 h-8 object-contain">
+              <source type="image/avif" srcSet="/logo_transparent_mobile.avif" />
+              <source type="image/webp" srcSet="/logo_transparent_mobile.webp" />
+              <img 
+                src="/logo_transparent.png" 
+                alt="National Day Quest Logo" 
+                className="w-8 h-8 object-contain"
+                loading="lazy"
+              />
+            </picture>
             <span className="text-2xl font-black text-slate-900">National Day Quest</span>
           </div>
           <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>

@@ -1,16 +1,17 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SearchProvider } from './context/SearchContext';
 import { Layout } from './components/Layout';
 import { CalendarView } from './components/Calendar';
 import { Chatbot } from './components/Chatbot';
-import { AdminDashboard } from './components/AdminDashboard';
-import { ProfileDashboard } from './components/Profile';
-import PrivacyPolicy from './components/PrivacyPolicy';
-import TermsOfService from './components/TermsOfService';
 import ScrollToTop from './components/ScrollToTop';
 import { motion } from 'motion/react';
+
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(module => ({ default: module.AdminDashboard })));
+const ProfileDashboard = lazy(() => import('./components/Profile').then(module => ({ default: module.ProfileDashboard })));
+const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./components/TermsOfService'));
 
 export default function App() {
   return (
@@ -19,15 +20,24 @@ export default function App() {
         <SearchProvider>
           <ScrollToTop />
           <Layout>
-            <Routes>
-              <Route path="/" element={<CalendarView />} />
-              <Route path="/privacy" element={<PrivacyPolicy />} />
-              <Route path="/terms" element={<TermsOfService />} />
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/profile" element={<ProfileDashboard />} />
-              <Route path="/:date" element={<CalendarView />} />
-              <Route path="/:date/:slug" element={<CalendarView />} />
-            </Routes>
+            <Suspense fallback={
+              <div className="min-h-[60vh] flex items-center justify-center bg-slate-50">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-slate-400 font-bold tracking-tight text-sm uppercase">Loading Quest...</span>
+                </div>
+              </div>
+            }>
+              <Routes>
+                <Route path="/" element={<CalendarView />} />
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/profile" element={<ProfileDashboard />} />
+                <Route path="/:date" element={<CalendarView />} />
+                <Route path="/:date/:slug" element={<CalendarView />} />
+              </Routes>
+            </Suspense>
             <Chatbot />
           </Layout>
         </SearchProvider>
