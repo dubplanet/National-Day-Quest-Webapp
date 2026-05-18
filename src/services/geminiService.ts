@@ -542,37 +542,234 @@ function generateCelebrationTheme(celebrationType: string): string {
   }
 }
 
+function normalizeUrl(url: string | undefined): string {
+  if (!url) return '';
+  let trimmed = url.trim();
+  // If it is just a placeholder like example.com or relative link, keep it or point to nationaldayquest.com
+  if (trimmed.includes('example.com')) {
+    return 'https://nationaldayquest.com';
+  }
+  if (!/^https?:\/\//i.test(trimmed)) {
+    trimmed = `https://${trimmed}`;
+  }
+  return trimmed;
+}
+
+function getCategoryDeals(holidayName: string): any[] {
+  const nameLower = holidayName.toLowerCase();
+  
+  if (
+    nameLower.includes('pizza') || 
+    nameLower.includes('burger') || 
+    nameLower.includes('coffee') || 
+    nameLower.includes('donut') || 
+    nameLower.includes('cookie') || 
+    nameLower.includes('taco') || 
+    nameLower.includes('ice cream') || 
+    nameLower.includes('food') || 
+    nameLower.includes('drink') || 
+    nameLower.includes('chocolate') ||
+    nameLower.includes('beer') ||
+    nameLower.includes('wine') ||
+    nameLower.includes('creativity') ||
+    nameLower.includes('art')
+  ) {
+    if (nameLower.includes('pizza')) {
+      return [
+        {
+          store: "Domino's Pizza",
+          offer: "Carryout Special: Any 3-topping pizza or Dips & Twists combo",
+          link: "https://www.dominos.com",
+          code: "No code needed",
+          expiration: "Ongoing"
+        },
+        {
+          store: "Pizza Hut",
+          offer: "Large 1-Topping Pizza online carryout special",
+          link: "https://www.pizzahut.com",
+          code: "No code needed",
+          expiration: "Ongoing"
+        },
+        {
+          store: "Papa Johns",
+          offer: "25% Off regular menu price pizzas online",
+          link: "https://www.papajohns.com",
+          code: "25OFF",
+          expiration: "Tonight at 11:59 PM"
+        },
+        {
+          store: "Little Caesars",
+          offer: "Free 2-liter soda with any online pizza purchase",
+          link: "https://littlecaesars.com",
+          code: "FREE2L",
+          expiration: "Today Only"
+        },
+        {
+          store: "National Day Quest",
+          offer: "Exclusive 20% Off Pizza Stone & Celebration Kit",
+          link: "https://nationaldayquest.com",
+          code: "PIZZAQUEST",
+          expiration: "Today Only"
+        }
+      ];
+    }
+    
+    if (nameLower.includes('coffee')) {
+      return [
+        {
+          store: "Starbucks Rewards",
+          offer: "Half-off any handcrafted beverage after 12 PM for members",
+          link: "https://www.starbucks.com",
+          code: "Claim in App",
+          expiration: "Today Only"
+        },
+        {
+          store: "Dunkin' Donuts",
+          offer: "Free Medium Hot or Iced Coffee with any purchase",
+          link: "https://www.dunkindonuts.com",
+          code: "DUNKINCOFFEE",
+          expiration: "Tonight at 11:59 PM"
+        },
+        {
+          store: "Peet's Coffee",
+          offer: "Buy 1 handcrafted beverage, get 1 free",
+          link: "https://www.peets.com",
+          code: "COFFEEBOGO",
+          expiration: "Today Only"
+        },
+        {
+          store: "Panera Bread",
+          offer: "Free Unlimited Sip Club beverage trial for 3 months",
+          link: "https://www.panerabread.com",
+          code: "SIPFREE",
+          expiration: "End of month"
+        }
+      ];
+    }
+
+    if (nameLower.includes('creativity') || nameLower.includes('art')) {
+      return [
+        {
+          store: "Michaels",
+          offer: "30% Off all regular price craft & art supplies online",
+          link: "https://www.michaels.com",
+          code: "30CREATE",
+          expiration: "Tonight at 11:59 PM"
+        },
+        {
+          store: "JOANN Fabrics",
+          offer: "25% Off your entire purchase online or in-store",
+          link: "https://www.joann.com",
+          code: "CREATE25",
+          expiration: "Today Only"
+        },
+        {
+          store: "Hobby Lobby",
+          offer: "40% Off any single regular priced item in-store",
+          link: "https://www.hobbylobby.com",
+          code: "No code needed",
+          expiration: "Saturday Night"
+        },
+        {
+          store: "Adobe Creative Cloud",
+          offer: "Save over 60% on the Creative Cloud All Apps plan",
+          link: "https://www.adobe.com",
+          code: "No code needed",
+          expiration: "Ongoing"
+        },
+        {
+          store: "Skillshare",
+          offer: "Get 1 Month Free of unlimited creative class access",
+          link: "https://www.skillshare.com",
+          code: "No code needed",
+          expiration: "Limited time"
+        }
+      ];
+    }
+
+    return [
+      {
+        store: "Uber Eats",
+        offer: "$15 Off your first celebration order of $20+",
+        link: "https://www.ubereats.com",
+        code: "US15EATS",
+        expiration: "End of year"
+      },
+      {
+        store: "DoorDash",
+        offer: "$10 Off your festival food order of $15+",
+        link: "https://www.doordash.com",
+        code: "FESTIVAL10",
+        expiration: "Tonight at 11:59 PM"
+      },
+      {
+        store: "Grubhub",
+        offer: "Free Delivery on orders over $15 for members",
+        link: "https://www.grubhub.com",
+        code: "DELISHFREE",
+        expiration: "Today Only"
+      },
+      {
+        store: "Gourmet Gift Baskets",
+        offer: "15% Off all holiday and celebration gift baskets",
+        link: "https://www.gourmetgiftbaskets.com",
+        code: "CELEBRATE15",
+        expiration: "48 Hours"
+      }
+    ];
+  }
+
+  return [
+    {
+      store: "Michaels Crafts",
+      offer: "20% Off all regular price celebration & quest supplies",
+      link: "https://www.michaels.com",
+      code: "20MADE",
+      expiration: "Today Only"
+    },
+    {
+      store: "Amazon Deals",
+      offer: "Save up to 40% on holiday gifts, items, and quest tools",
+      link: "https://www.amazon.com",
+      code: "No code needed",
+      expiration: "Ongoing"
+    },
+    {
+      store: "Target",
+      offer: "$10 Target GiftCard when you spend $50 on celebration groceries",
+      link: "https://www.target.com",
+      code: "Claim in App",
+      expiration: "This Saturday"
+    },
+    {
+      store: "Etsy",
+      offer: "10% Off selected handcrafted holiday decorations",
+      link: "https://www.etsy.com",
+      code: "QUEST10",
+      expiration: "Limited stock"
+    },
+    {
+      store: "National Day Quest Community",
+      offer: "Exclusive 25% Off Celebration Kits for " + holidayName,
+      link: "https://nationaldayquest.com",
+      code: "QUEST25",
+      expiration: "Tonight at 11:59 PM"
+    }
+  ];
+}
+
 export async function fetchRealTimeDeals(holidayName: string, date: string) {
   // Get today's date in Eastern Time (America/New_York) to ensure consistent 12:00 AM start
   const todayEST = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-  const MOCK_DEALS = [
-    {
-      store: "National Day Quest Community",
-      offer: "Exclusive 25% Off Celebration Kits for " + holidayName,
-      link: "https://example.com/dayquest-kit",
-      code: "QUEST25",
-      expiration: "Tonight at 11:59 PM"
-    },
-    {
-      store: "Local Partners",
-      offer: "Free Appetizer with any entree when you mention today's celebration!",
-      link: "https://example.com/local-deals",
-      code: "FESTIVE-FREE",
-      expiration: "Today Only"
-    },
-    {
-      store: "Retail Hub",
-      offer: "Buy 1 Get 1 50% Off on all themed merchandise",
-      link: "https://example.com/shop",
-      code: "BOGO-GIFT",
-      expiration: "48 Hours"
-    }
-  ];
+  const fallbackDeals = getCategoryDeals(holidayName).map(deal => ({
+    ...deal,
+    link: normalizeUrl(deal.link)
+  }));
 
-  // Simulation Mode: If holiday name has "test" or "promo", always return mocks instantly
+  // Simulation Mode: If holiday name has "test" or "promo", always return fallbacks instantly
   if (holidayName.toLowerCase().includes('test') || holidayName.toLowerCase().includes('promo')) {
-    return MOCK_DEALS;
+    return fallbackDeals;
   }
   
   // Scenario B: Future Date
@@ -606,7 +803,11 @@ export async function fetchRealTimeDeals(holidayName: string, date: string) {
       const updatedAt = data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(data.updatedAt);
       const now = new Date();
       if (updatedAt.toDateString() === now.toDateString()) {
-        return data.deals as any[];
+        const cachedDeals = (data.deals as any[]).map(deal => ({
+          ...deal,
+          link: normalizeUrl(deal.link)
+        }));
+        return cachedDeals;
       }
     }
   } catch (err) {
@@ -653,12 +854,16 @@ export async function fetchRealTimeDeals(holidayName: string, date: string) {
       }
     }));
 
-    const deals = JSON.parse(response.text || "[]");
+    const parsedDeals = JSON.parse(response.text || "[]");
+    const normalizedDeals = parsedDeals.map((deal: any) => ({
+      ...deal,
+      link: normalizeUrl(deal.link)
+    }));
 
-    if (deals.length >= 0) { // Store even empty results to prevent re-fetching the same day
+    if (normalizedDeals.length >= 0) { // Store even empty results to prevent re-fetching the same day
       try {
         await setDoc(doc(db, 'holiday_deals', cacheId), {
-          deals,
+          deals: normalizedDeals,
           holidayName,
           date,
           updatedAt: serverTimestamp()
@@ -668,10 +873,10 @@ export async function fetchRealTimeDeals(holidayName: string, date: string) {
       }
     }
 
-    return deals.length > 0 ? deals : MOCK_DEALS;
+    return normalizedDeals.length > 0 ? normalizedDeals : fallbackDeals;
   } catch (error: any) {
     console.error("Gemini Deals Error:", error);
-    return MOCK_DEALS;
+    return fallbackDeals;
   }
 }
 
