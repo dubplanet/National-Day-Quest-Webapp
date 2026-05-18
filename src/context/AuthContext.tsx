@@ -257,7 +257,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [localGuestActive]);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.role === 'admin', signInAsLocalGuest, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.role === 'admin' || user?.email?.toLowerCase() === 'hparsonsmoney@gmail.com', signInAsLocalGuest, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );
