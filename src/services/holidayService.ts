@@ -47,6 +47,35 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
     }
   });
 
+  // Fetch manual overrides for the active month
+  let overrides: Holiday[] = [];
+  try {
+    const startStr = `${yearStr}-${monthStr}-01`;
+    const endStr = `${yearStr}-${monthStr}-31`;
+    const qOverrides = query(
+      collection(db, 'holidays'),
+      where('date', '>=', startStr),
+      where('date', '<=', endStr)
+    );
+    const overridesSnap = await getDocs(qOverrides);
+    overrides = overridesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Holiday));
+  } catch (err) {
+    console.error("Error fetching manual overrides:", err);
+  }
+
+  const applyOverrides = (list: Holiday[]) => {
+    const result = [...list];
+    overrides.forEach(ov => {
+      const idx = result.findIndex(h => h.name.toLowerCase() === ov.name.toLowerCase() && h.date === ov.date);
+      if (idx !== -1) {
+        result[idx] = { ...result[idx], ...ov };
+      } else {
+        result.push(ov);
+      }
+    });
+    return result;
+  };
+
   // 2. Try Shared Global Cache (Pre-fetched AI Holidays)
   if (!forceRefresh) {
     try {
@@ -69,7 +98,7 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
             merged.push(aiH);
           }
         });
-        return merged;
+        return applyOverrides(merged);
       }
     } catch (err) {
       console.warn("Shared cache read error:", err);
@@ -80,5 +109,5 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
   // This will populate the cache for the NEXT load/other users
   fetchHolidaysForMonth(month, year).catch(err => console.error("AI Enrichment Error:", err));
 
-  return localHolidays;
+  return applyOverrides(localHolidays);
 }

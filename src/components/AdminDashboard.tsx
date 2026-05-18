@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 export const AdminDashboard: React.FC = () => {
   const [allPosts, setAllPosts] = useState<Post[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [manualHolidays, setManualHolidays] = useState<Holiday[]>([]);
   const { isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState<'content' | 'users' | 'holidays' | 'moderation'>('moderation');
 
@@ -36,9 +37,15 @@ export const AdminDashboard: React.FC = () => {
       setUsers(snap.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile)));
     }, (err) => handleFirestoreError(err, OperationType.LIST, 'users'));
 
+    const qHolidays = query(collection(db, 'holidays'), limit(100));
+    const unsubHolidays = onSnapshot(qHolidays, (snap) => {
+      setManualHolidays(snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Holiday)));
+    }, (err) => handleFirestoreError(err, OperationType.LIST, 'holidays'));
+
     return () => {
       unsubPosts();
       unsubUsers();
+      unsubHolidays();
     };
   }, [isAdmin]);
 
@@ -48,6 +55,15 @@ export const AdminDashboard: React.FC = () => {
       await deleteDoc(doc(db, 'posts', postId));
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (!confirm('Are you sure you want to delete this user\'s profile? This action cannot be undone.')) return;
+    try {
+      await deleteDoc(doc(db, 'users', userId));
+    } catch (err) {
+      console.error("Error deleting user profile:", err);
     }
   };
 
@@ -64,6 +80,15 @@ export const AdminDashboard: React.FC = () => {
       await updateDoc(doc(db, 'posts', postId), { status });
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleDeleteOverride = async (holidayId: string) => {
+    if (!confirm('Are you sure you want to delete this manual holiday override?')) return;
+    try {
+      await deleteDoc(doc(db, 'holidays', holidayId));
+    } catch (err) {
+      console.error("Error deleting holiday override:", err);
     }
   };
 
@@ -331,12 +356,21 @@ export const AdminDashboard: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-10 py-6 text-right">
-                        <button 
-                          onClick={() => handleUpdateRole(u.uid, u.role === 'admin' ? 'user' : 'admin')}
-                          className="px-4 py-2 border-2 border-slate-200 rounded-xl text-xs font-black hover:bg-slate-900 hover:text-white transition-all"
-                        >
-                          Toggle Admin
-                        </button>
+                        <div className="flex justify-end items-center gap-3">
+                          <button 
+                            onClick={() => handleUpdateRole(u.uid, u.role === 'admin' ? 'user' : 'admin')}
+                            className="px-4 py-2 border-2 border-slate-200 rounded-xl text-xs font-black hover:bg-slate-900 hover:text-white transition-all whitespace-nowrap"
+                          >
+                            Toggle Admin
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteUser(u.uid)}
+                            className="p-2.5 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl hover:bg-rose-600 hover:text-white transition-all shadow-sm flex items-center justify-center shrink-0"
+                            title="Delete User Profile"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -412,16 +446,71 @@ export const AdminDashboard: React.FC = () => {
                  </div>
                </div>
              )}
-
-             <div className="bg-indigo-50/50 p-12 rounded-4xl border-2 border-dashed border-indigo-200 text-center">
-                <div className="bg-white w-16 h-16 rounded-3xl shadow-md flex items-center justify-center mx-auto mb-6">
-                  <CalendarIcon className="text-indigo-600 w-8 h-8" />
+             {manualHolidays.length > 0 ? (
+                <div className="mt-8 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm text-left">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="border-b border-slate-100 bg-slate-50/50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                          <th className="px-8 py-5">Day Name</th>
+                          <th className="px-8 py-5">Date Override</th>
+                          <th className="px-8 py-5">Features</th>
+                          <th className="px-8 py-5 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {manualHolidays.map((h) => (
+                          <tr key={h.id} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="px-8 py-5">
+                              <div className="font-black text-slate-900 text-sm">{h.name}</div>
+                              {h.description && (
+                                <div className="text-xs text-slate-400 font-medium max-w-md line-clamp-1 mt-0.5">{h.description}</div>
+                              )}
+                            </td>
+                            <td className="px-8 py-5 text-xs font-bold text-indigo-600">{h.date}</td>
+                            <td className="px-8 py-5">
+                              <div className="flex gap-2">
+                                {h.isFoodDeal && (
+                                  <span className="bg-amber-50 text-amber-700 px-2.5 py-1 border border-amber-100 rounded-full text-[9px] font-black uppercase tracking-wider">
+                                    Food Deal
+                                  </span>
+                                )}
+                                {h.isRetailDeal && (
+                                  <span className="bg-emerald-50 text-emerald-700 px-2.5 py-1 border border-emerald-100 rounded-full text-[9px] font-black uppercase tracking-wider">
+                                    Retail Deal
+                                  </span>
+                                )}
+                                {!h.isFoodDeal && !h.isRetailDeal && (
+                                  <span className="text-slate-400 text-[10px] font-black uppercase tracking-widest bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100">Standard</span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-8 py-5 text-right">
+                              <button
+                                onClick={() => handleDeleteOverride(h.id)}
+                                className="p-2.5 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl hover:bg-rose-600 hover:text-white transition-all shadow-sm"
+                                title="Delete Override"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-                <h3 className="text-xl font-black text-slate-900">Database Overrides Active</h3>
-                <p className="text-slate-500 mt-2 max-w-sm mx-auto tracking-tight leading-relaxed">
-                  Manual holidays added here will take precedence over generated data and show up globally for all users.
-                </p>
-             </div>
+              ) : (
+                <div className="bg-indigo-50/50 p-12 rounded-4xl border-2 border-dashed border-indigo-200 text-center">
+                   <div className="bg-white w-16 h-16 rounded-3xl shadow-md flex items-center justify-center mx-auto mb-6">
+                     <CalendarIcon className="text-indigo-600 w-8 h-8" />
+                   </div>
+                   <h3 className="text-xl font-black text-slate-900">Database Overrides Active</h3>
+                   <p className="text-slate-500 mt-2 max-w-sm mx-auto tracking-tight leading-relaxed">
+                     Manual holidays added here will take precedence over generated data and show up globally for all users.
+                   </p>
+                </div>
+              )}
           </div>
         )}
       </div>

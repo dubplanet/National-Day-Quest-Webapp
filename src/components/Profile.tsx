@@ -4,7 +4,8 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, updateDoc, collection, query, where, getDocs, orderBy, arrayUnion, arrayRemove, increment, serverTimestamp } from 'firebase/firestore';
 import { Post, PersonalEvent } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles } from 'lucide-react';
+import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles, Shield } from 'lucide-react';
+import { AdminDashboard } from './AdminDashboard';
 import { CelebrationItinerary } from './CelebrationItinerary';
 import { Toast } from './Toast';
 import { ReminderModal } from './ReminderModal';
@@ -70,6 +71,7 @@ const POPULAR_CITIES = [
 
 export const ProfileDashboard: React.FC = () => {
   const { user, profile } = useAuth();
+  const isAdmin = profile?.role === 'admin' || user?.email?.toLowerCase() === 'hparsonsmoney@gmail.com';
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [hobbies, setHobbies] = useState<string[]>([]);
@@ -85,6 +87,7 @@ export const ProfileDashboard: React.FC = () => {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showTrophyModal, setShowTrophyModal] = useState(false);
   const [showLevelUpCelebration, setShowLevelUpCelebration] = useState(false);
+  const [showAdminModal, setShowAdminModal] = useState(false);
 
   // Personal Events state
   const [showEventModal, setShowEventModal] = useState(false);
@@ -455,14 +458,24 @@ export const ProfileDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex justify-center mb-8">
+      <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mb-8 w-full max-w-2xl mx-auto px-4">
         <button 
           onClick={() => setShowSettingsModal(true)}
-          className="w-full max-w-md h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group"
+          className={`w-full ${isAdmin ? 'sm:w-1/2' : 'max-w-md'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
         >
           <User className="w-5 h-5 text-indigo-500 group-hover:scale-110 transition-transform" />
           Edit Profile
         </button>
+
+        {isAdmin && (
+          <button 
+            onClick={() => setShowAdminModal(true)}
+            className="w-full sm:w-1/2 h-16 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-[2rem] flex items-center justify-center gap-4 font-black text-sm uppercase tracking-[0.2em] hover:shadow-lg hover:shadow-emerald-500/20 transition-all border-none group"
+          >
+            <Shield className="w-5 h-5 text-emerald-200 group-hover:scale-110 group-hover:rotate-12 transition-transform" />
+            Admin Portal
+          </button>
+        )}
       </div>
 
       <AdminSection />
@@ -1243,6 +1256,51 @@ export const ProfileDashboard: React.FC = () => {
                 >
                   {isSaving ? 'Updating...' : 'Save Changes'}
                 </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Admin Portal Modal */}
+      <AnimatePresence>
+        {showAdminModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowAdminModal(false)}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              className="relative bg-slate-50 w-full max-w-6xl h-[90vh] overflow-hidden rounded-[2.5rem] border-4 border-white shadow-2xl flex flex-col z-10"
+            >
+              {/* Modal Header */}
+              <div className="flex justify-between items-center px-8 py-5 bg-white border-b border-slate-100 flex-shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                    <Shield className="w-5 h-5 animate-pulse" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-black text-slate-900 tracking-tight uppercase">Platform Administration</h2>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Master Control Interface</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowAdminModal(false)}
+                  className="p-3 bg-slate-50 hover:bg-slate-100 text-slate-500 hover:text-slate-900 rounded-2xl transition-all"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Body / Scrollable Content */}
+              <div className="flex-1 overflow-y-auto p-8">
+                <AdminDashboard />
               </div>
             </motion.div>
           </div>
