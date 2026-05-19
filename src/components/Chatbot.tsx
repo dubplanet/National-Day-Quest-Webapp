@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageCircle, X, Send, Sparkles, MapPin, Smile, Database, Cpu, Terminal } from 'lucide-react';
+import { MessageCircle, X, Send, Sparkles, MapPin, Smile, Cpu, Terminal } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getOracleResponse } from '../services/geminiService';
 import { getHolidays } from '../services/holidayService';
@@ -112,7 +112,6 @@ export const Chatbot: React.FC = () => {
 
   const quickActions = [
     { label: "Today's Quest", icon: Sparkles, query: "What are the quests for today?" },
-    { label: "Scan Deals", icon: Database, query: "Where can I find today's deals?" },
     { label: "Surprise Me", icon: Smile, query: "Give me a random fun national day fact!" },
   ];
 
