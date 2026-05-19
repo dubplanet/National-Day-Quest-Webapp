@@ -7,14 +7,14 @@ import { Holiday } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
 import { motion, AnimatePresence } from 'motion/react';
-import { HolidayDetail } from './HolidayDetail';
+const HolidayDetail = React.lazy(() => import('./HolidayDetail').then(module => ({ default: module.HolidayDetail })));
 import { HolidayLogo } from './HolidayLogo';
 import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
 import { formatDateObjToMMDDYYYY, formatToMMDDYYYY, triggerConfetti, getTimeRemaining, getLocalTimeRemaining } from '../lib/utils';
 import { signInWithGoogle } from '../lib/firebase';
 import { claimHolidayReward, checkRewardStatus } from '../services/xpService';
-import { DailyTrivia } from './DailyTrivia';
+const DailyTrivia = React.lazy(() => import('./DailyTrivia').then(module => ({ default: module.DailyTrivia })));
 
 const MotionLink = motion(Link);
 
@@ -456,10 +456,12 @@ export const CalendarView: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 py-4 md:py-8 space-y-6 md:space-y-8">
       <AnimatePresence>
         {selectedHoliday && (
-          <HolidayDetail 
-            holiday={selectedHoliday} 
-            onClose={handleCloseDetail} 
-          />
+          <React.Suspense fallback={null}>
+            <HolidayDetail 
+              holiday={selectedHoliday} 
+              onClose={handleCloseDetail} 
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
@@ -794,7 +796,9 @@ export const CalendarView: React.FC = () => {
       </div>
 
       {/* Daily Trivia Quest Widget */}
-      <DailyTrivia />
+      <React.Suspense fallback={null}>
+        <DailyTrivia />
+      </React.Suspense>
     </div>
   );
 };

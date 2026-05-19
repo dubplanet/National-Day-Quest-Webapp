@@ -27,7 +27,9 @@ export default defineConfig(({mode}) => {
               if (id.includes('motion') || id.includes('framer-motion')) {
                 return 'vendor-motion';
               }
-              return 'vendor-libs';
+              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router') || id.includes('scheduler')) {
+                return 'vendor-react';
+              }
             }
           }
         }

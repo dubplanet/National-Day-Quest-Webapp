@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SearchProvider } from './context/SearchContext';
 import { Layout } from './components/Layout';
-import { CalendarView } from './components/Calendar';
+const CalendarView = lazy(() => import('./components/Calendar').then(module => ({ default: module.CalendarView })));
 
 import ScrollToTop from './components/ScrollToTop';
 import { motion } from 'motion/react';
