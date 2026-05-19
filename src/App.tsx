@@ -4,7 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { SearchProvider } from './context/SearchContext';
 import { Layout } from './components/Layout';
 import { CalendarView } from './components/Calendar';
-import { Chatbot } from './components/Chatbot';
+
 import ScrollToTop from './components/ScrollToTop';
 import { motion } from 'motion/react';
 
@@ -13,6 +13,7 @@ const ProfileDashboard = lazy(() => import('./components/Profile').then(module =
 const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./components/TermsOfService'));
 const NotFound = lazy(() => import('./components/NotFound'));
+const Chatbot = lazy(() => import('./components/Chatbot').then(module => ({ default: module.Chatbot })));
 
 export default function App() {
   return (
@@ -40,7 +41,9 @@ export default function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
-            <Chatbot />
+            <Suspense fallback={null}>
+              <Chatbot />
+            </Suspense>
           </Layout>
         </SearchProvider>
       </AuthProvider>

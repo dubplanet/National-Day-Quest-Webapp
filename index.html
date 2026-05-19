@@ -1,18 +1,43 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZFFDVFY9M4"></script>
+    <!-- Google Tag & AdSense Deferred Loader -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+      (function() {
+        var deferredScriptsInjected = false;
+        function injectDeferredScripts() {
+          if (deferredScriptsInjected) return;
+          deferredScriptsInjected = true;
+          
+          // Google Tag (gtag.js)
+          var gTagScript = document.createElement('script');
+          gTagScript.async = true;
+          gTagScript.src = "https://www.googletagmanager.com/gtag/js?id=G-ZFFDVFY9M4";
+          document.head.appendChild(gTagScript);
+          
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function() { window.dataLayer.push(arguments); };
+          window.gtag('js', new Date());
+          window.gtag('config', 'G-ZFFDVFY9M4');
 
-      gtag('config', 'G-ZFFDVFY9M4');
+          // Google AdSense
+          var adsenseScript = document.createElement('script');
+          adsenseScript.async = true;
+          adsenseScript.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7944168692021452";
+          adsenseScript.crossOrigin = "anonymous";
+          document.head.appendChild(adsenseScript);
+        }
+
+        // Delay until after the page is loaded (wait 3.5 seconds)
+        if (document.readyState === 'complete') {
+          setTimeout(injectDeferredScripts, 3500);
+        } else {
+          window.addEventListener('load', function() {
+            setTimeout(injectDeferredScripts, 3500);
+          });
+        }
+      })();
     </script>
-    <!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7944168692021452"
-         crossorigin="anonymous"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>National Day Quest | Celebrate Every Day</title>

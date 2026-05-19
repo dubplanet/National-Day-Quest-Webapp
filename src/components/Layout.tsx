@@ -6,7 +6,6 @@ import { useSearch } from '../context/SearchContext';
 import { signInWithGoogle, signInAsGuest, logout, auth } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Key, UserPlus } from 'lucide-react';
-import CookieBanner from './CookieBanner';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { checkTodayReminders, markAsSent, subscribeToUserReminders } from '../services/reminderService';
 import { Toast } from './Toast';
@@ -14,9 +13,11 @@ import { getHolidays } from '../services/holidayService';
 import { getCategoryColor, getDailyThemeColor, triggerConfetti } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
 import { THEMES, getCoins } from '../services/coinService';
-import { CoinShop } from './CoinShop';
-import { StreakRescueModal } from './StreakRescueModal';
 import { MagneticButton } from './MagneticButton';
+
+const CookieBanner = React.lazy(() => import('./CookieBanner'));
+const CoinShop = React.lazy(() => import('./CoinShop').then(module => ({ default: module.CoinShop })));
+const StreakRescueModal = React.lazy(() => import('./StreakRescueModal').then(module => ({ default: module.StreakRescueModal })));
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, isAdmin, signInAsLocalGuest } = useAuth();
@@ -319,7 +320,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           )}
         </AnimatePresence>
 
-        <CookieBanner />
+        <React.Suspense fallback={null}>
+          <CookieBanner />
+        </React.Suspense>
       <nav className={`sticky top-0 z-50 backdrop-blur-md pt-4 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/40 border-b border-slate-800/40' : 'bg-[#f0f2f5]/80'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-20 items-center">
@@ -661,7 +664,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               >
                 <X className="w-4 h-4" />
               </button>
-              <CoinShop onClose={() => setShowCoinShop(false)} />
+              <React.Suspense fallback={null}>
+                <CoinShop onClose={() => setShowCoinShop(false)} />
+              </React.Suspense>
             </motion.div>
           </div>
         )}
@@ -670,11 +675,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Streak Rescue Pop-up Intercept */}
       <AnimatePresence>
         {profile?.brokenStreakCount && profile.brokenStreakCount > 1 && (
-          <StreakRescueModal
-            brokenStreakCount={profile.brokenStreakCount}
-            onClose={() => {}}
-            onOpenCoinShop={() => setShowCoinShop(true)}
-          />
+          <React.Suspense fallback={null}>
+            <StreakRescueModal
+              brokenStreakCount={profile.brokenStreakCount}
+              onClose={() => {}}
+              onOpenCoinShop={() => setShowCoinShop(true)}
+            />
+          </React.Suspense>
         )}
       </AnimatePresence>
 
