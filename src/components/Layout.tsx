@@ -13,6 +13,10 @@ import { Toast } from './Toast';
 import { getHolidays } from '../services/holidayService';
 import { getCategoryColor, getDailyThemeColor, triggerConfetti } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
+import { THEMES, getCoins } from '../services/coinService';
+import { CoinShop } from './CoinShop';
+import { StreakRescueModal } from './StreakRescueModal';
+import { MagneticButton } from './MagneticButton';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, isAdmin, signInAsLocalGuest } = useAuth();
@@ -29,14 +33,23 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [activeToast, setActiveToast] = React.useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [themeColor, setThemeColor] = React.useState(getDailyThemeColor());
   const [xpAnimation, setXpAnimation] = React.useState<{ amount: number; id: number } | null>(null);
+  const [showCoinShop, setShowCoinShop] = React.useState(false);
 
   React.useLayoutEffect(() => {
     // Set initial theme variable instantly on load
     document.documentElement.style.setProperty('--primary-theme', themeColor);
   }, [themeColor]);
 
-  // Midnight flip logic
+  // Midnight flip & active theme listener logic
   React.useEffect(() => {
+    if (profile?.activeTheme && profile.activeTheme !== 'default') {
+      const selected = THEMES.find(t => t.id === profile.activeTheme);
+      if (selected) {
+        setThemeColor(selected.primaryColor);
+        return;
+      }
+    }
+
     const updateTheme = () => {
       const newColor = getDailyThemeColor();
       if (newColor !== themeColor) {
@@ -45,10 +58,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     };
 
     const interval = setInterval(updateTheme, 1000); // Check every second for precision
+    updateTheme();
     return () => clearInterval(interval);
-  }, [themeColor]);
+  }, [profile?.activeTheme, themeColor]);
 
   React.useEffect(() => {
+    // Remove static H1 once React hydration is complete to prevent multiple H1 issues
+    const staticH1 = document.getElementById('static-seo-h1');
+    if (staticH1) {
+      staticH1.remove();
+    }
+
     // Initial sync of theme - title is managed by Calendar component for SEO
     const ogTitle = document.querySelector('meta[property="og:title"]');
     if (ogTitle) ogTitle.setAttribute('content', 'National Day Quest');
@@ -239,8 +259,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     ...(user ? [{ name: 'My Quests', path: '/profile', icon: User }] : []),
   ];
 
+  const currentTheme = THEMES.find(t => t.id === (profile?.activeTheme || 'default')) || THEMES[0];
+
   return (
-    <div className="min-h-screen flex flex-col font-sans relative overflow-hidden bg-[#f8fafc]">
+    <div className={`min-h-screen flex flex-col font-sans relative overflow-hidden transition-colors duration-500 ${currentTheme.bgClass} ${currentTheme.textClass}`}>
       {/* Ambient 3D Background Elements */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex justify-between">
         {/* Left Floating Element */}
@@ -298,7 +320,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </AnimatePresence>
 
         <CookieBanner />
-      <nav className="sticky top-0 z-50 bg-[#f0f2f5]/80 backdrop-blur-md pt-4">
+      <nav className={`sticky top-0 z-50 backdrop-blur-md pt-4 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/40 border-b border-slate-800/40' : 'bg-[#f0f2f5]/80'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-20 items-center">
             <div className="flex items-center gap-3 font-sans shrink-0">
@@ -313,16 +335,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     <source type="image/webp" media="(max-width: 480px)" srcSet="/logo_transparent_mobile.webp" />
                     <source type="image/webp" srcSet="/logo_transparent.webp" />
                     <img 
-                      src="/logo_transparent.png" 
+                      src="/logo_transparent_mobile.webp" 
                       alt="National Day Quest Logo" 
                       className="w-12 h-12 object-contain"
+                      width="48"
+                      height="48"
                       fetchPriority="high"
                     />
                   </picture>
                 <div className="flex flex-col justify-center leading-tight font-black uppercase tracking-tighter">
-                  <span className="text-[12px] sm:text-[13px] text-slate-900">National</span>
-                  <span className="text-[12px] sm:text-[13px] text-slate-900">Day</span>
-                  <span className="text-[12px] sm:text-[13px] text-slate-900">Quest</span>
+                  <span className={`text-[12px] sm:text-[13px] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>National</span>
+                  <span className={`text-[12px] sm:text-[13px] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>Day</span>
+                  <span className={`text-[12px] sm:text-[13px] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>Quest</span>
                 </div>
               </Link>
             </div>
@@ -335,7 +359,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
                     location.pathname === item.path 
                       ? 'text-white shadow-md' 
-                      : 'text-slate-900 hover:bg-white hover:shadow-sm'
+                      : (profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-300 hover:bg-white/5 hover:text-white' : 'text-slate-900 hover:bg-white hover:shadow-sm')
                   }`}
                   style={location.pathname === item.path ? { backgroundColor: 'var(--primary-theme)' } : {}}
                 >
@@ -346,18 +370,32 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+              {/* Keep the coin/shop balance button logic hidden from users as requested */}
+              {/*
+              {user && (
+                <MagneticButton
+                  onClick={() => setShowCoinShop(true)}
+                  className="bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-500 rounded-full px-4 py-2 flex items-center gap-1.5 transition-all font-black font-mono text-xs active:scale-95 shadow-sm shrink-0"
+                  title="Open Oasis Shop"
+                >
+                  <span>🪙</span>
+                  <span>{getCoins(profile)}</span>
+                </MagneticButton>
+              )}
+              */}
               {user ? (
-                <div className="flex items-center bg-white rounded-full border border-slate-200 shadow-sm hover:shadow-md transition-all divide-x divide-slate-100 overflow-hidden min-w-[200px] sm:min-w-[240px]">
+                <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-[200px] sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
                   <Link 
                     to="/profile" 
-                    className="flex-grow flex items-center gap-4 pl-4 pr-6 py-2 hover:bg-slate-50 transition-colors group"
+                    className="flex-grow flex items-center gap-4 pl-4 pr-6 py-2 transition-colors group animate-fade-in"
                     aria-label="View Profile"
                   >
                     <div className="relative">
                       <img
-                        src={user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || user.email || 'Guest'}&background=FFB800&color=fff`}
+                        src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || user.displayName || user.email || 'Guest')}&background=FFB800&color=fff`}
                         alt="Profile"
                         className="w-10 h-10 rounded-full border border-slate-100 shadow-sm object-cover"
+                        referrerPolicy="no-referrer"
                       />
                       <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
                         <span className="text-[10px] font-black text-white leading-none mt-0.5">
@@ -366,30 +404,30 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       </div>
                     </div>
                     <div className="hidden sm:flex flex-col items-start leading-none gap-1.5">
-                      <span className="text-[11px] font-black text-slate-900 uppercase tracking-tight">{user.isAnonymous ? 'Guest' : (profile?.displayName?.split(' ')[0] || 'Adventurer')}</span>
+                      <span className={`text-[11px] font-black uppercase tracking-tight ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>{user.isAnonymous ? 'Guest' : (profile?.displayName?.split(' ')[0] || 'Adventurer')}</span>
                       <div className="flex items-center gap-1 bg-gradient-to-r from-amber-400/20 to-amber-500/10 px-2 py-0.5 rounded border border-amber-200/50">
                         <Flame className="w-3 h-3 text-amber-500" />
-                        <span className="text-[9px] font-black text-amber-700 uppercase tracking-[0.1em]">{getProfileTitle(profile?.level || 1)}</span>
+                        <span className={`text-[9px] font-black uppercase tracking-[0.1em] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-amber-450' : 'text-amber-700'}`}>{getProfileTitle(profile?.level || 1)}</span>
                       </div>
                     </div>
                   </Link>
-                  <button
+                  <MagneticButton
                     onClick={logout}
-                    className="px-5 py-1 self-stretch flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all"
+                    className="px-5 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-rose-500 hover:bg-rose-50 transition-all"
                     title="Logout"
                   >
                     <LogOut className="w-4 h-4" />
-                  </button>
+                  </MagneticButton>
                 </div>
               ) : (
                 <div className="relative">
-                  <button
+                  <MagneticButton
                     onClick={() => setShowSignInOptions(!showSignInOptions)}
                     className="bg-slate-900 text-white px-10 py-3 rounded-full text-sm font-black uppercase tracking-widest hover:bg-[var(--primary-theme)] transition-all shadow-lg hover:shadow-[var(--primary-theme)]/20 flex items-center gap-3 min-w-[160px] justify-center"
                   >
                     <LogIn className="w-4 h-4" />
                     Sign In
-                  </button>
+                  </MagneticButton>
 
                   <AnimatePresence>
                     {showSignInOptions && (
@@ -399,7 +437,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         className="absolute right-0 mt-3 w-56 bg-white rounded-3xl shadow-2xl border border-slate-100 p-2 z-[60]"
                       >
-                        <button
+                        <MagneticButton
                           onClick={handleGoogleSignIn}
                           disabled={authLoading}
                           className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 disabled:opacity-50"
@@ -408,8 +446,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                             <span className="text-lg font-black text-blue-500">G</span>
                           </div>
                           Google Login
-                        </button>
-                        <button
+                        </MagneticButton>
+                        <MagneticButton
                           onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(false); }}
                           className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
                         >
@@ -417,8 +455,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                             <Mail className="w-4 h-4 text-white" />
                           </div>
                           Email Login
-                        </button>
-                        <button
+                        </MagneticButton>
+                        <MagneticButton
                           onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(true); }}
                           className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
                         >
@@ -426,8 +464,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                             <UserPlus className="w-4 h-4 text-white" />
                           </div>
                           Create Account
-                        </button>
-                        <button
+                        </MagneticButton>
+                        <MagneticButton
                           onClick={handleGuestSignIn}
                           disabled={authLoading}
                           className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1 border-t border-slate-100/60 pt-3"
@@ -436,7 +474,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                             <Sparkles className="w-4 h-4 text-white animate-pulse" />
                           </div>
                           Continue as Guest
-                        </button>
+                        </MagneticButton>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -537,13 +575,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   </p>
                 )}
 
-                <button
+                <MagneticButton
                   type="submit"
                   disabled={authLoading}
                   className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50"
                 >
                   {authLoading ? 'Please wait...' : (isSignUp ? 'Create Account' : 'Sign In')}
-                </button>
+                </MagneticButton>
               </form>
 
               <p className="mt-8 text-center text-sm font-black text-slate-900">
@@ -574,25 +612,27 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </AnimatePresence>
       </main>
 
-      <footer className="bg-[#f0f2f5] py-16 mt-20">
+      <footer className={`py-16 mt-20 transition-colors duration-500 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-t border-slate-900 text-slate-300' : 'bg-[#f0f2f5] text-slate-900'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="flex justify-center items-center gap-3 mb-6">
             <picture className="w-8 h-8 object-contain">
               <source type="image/avif" srcSet="/logo_transparent_mobile.avif" />
               <source type="image/webp" srcSet="/logo_transparent_mobile.webp" />
               <img 
-                src="/logo_transparent.png" 
+                src="/logo_transparent_mobile.webp" 
                 alt="National Day Quest Logo" 
                 className="w-8 h-8 object-contain"
+                width="32"
+                height="32"
                 loading="lazy"
               />
             </picture>
-            <span className="text-2xl font-black text-slate-900">National Day Quest</span>
+            <span className={`text-2xl font-black ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>National Day Quest</span>
           </div>
           <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>
-          <div className="flex justify-center gap-12 text-sm text-slate-400 font-semibold uppercase tracking-widest">
-            <Link to="/privacy" className="hover:text-indigo-600 transition-colors">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-indigo-600 transition-colors">Terms of Service</Link>
+          <div className="flex justify-center gap-12 text-sm font-semibold uppercase tracking-widest">
+            <Link to="/privacy" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Privacy Policy</Link>
+            <Link to="/terms" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Terms of Service</Link>
           </div>
           <div className="mt-12 pt-8 border-t border-slate-200">
             <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed for Quests.</p>
@@ -603,6 +643,41 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </div>
       </footer>
+
+      {/* Coin Shop Modal Overlay */}
+      <AnimatePresence>
+        {showCoinShop && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-4xl h-[85vh] shadow-2xl overflow-hidden relative"
+            >
+              <button
+                onClick={() => setShowCoinShop(false)}
+                className="absolute top-6 right-6 p-2 text-slate-400 hover:text-white bg-slate-950 rounded-full border border-slate-800/80 z-[120] transition-colors"
+                aria-label="Close Shop"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <CoinShop onClose={() => setShowCoinShop(false)} />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Streak Rescue Pop-up Intercept */}
+      <AnimatePresence>
+        {profile?.brokenStreakCount && profile.brokenStreakCount > 1 && (
+          <StreakRescueModal
+            brokenStreakCount={profile.brokenStreakCount}
+            onClose={() => {}}
+            onOpenCoinShop={() => setShowCoinShop(true)}
+          />
+        )}
+      </AnimatePresence>
+
       </div>
     </div>
   );

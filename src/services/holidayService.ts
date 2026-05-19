@@ -91,11 +91,11 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
           id: h.id || `cache-${h.date}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
         }));
         
-        // Merge AI holidays with local ones, preferring local for duplicates by name+date
-        const merged = [...localHolidays];
-        aiHolidays.forEach(aiH => {
-          if (!merged.some(m => m.name.toLowerCase() === aiH.name.toLowerCase() && m.date === aiH.date)) {
-            merged.push(aiH);
+        // Merge: Prefer AI-enriched holidays (which contain rich descriptions, deals, itineraries, categories) over local registry placeholders
+        const merged: Holiday[] = [...aiHolidays];
+        localHolidays.forEach(localH => {
+          if (!merged.some(m => m.name.toLowerCase() === localH.name.toLowerCase() && m.date === localH.date)) {
+            merged.push(localH);
           }
         });
         return applyOverrides(merged);

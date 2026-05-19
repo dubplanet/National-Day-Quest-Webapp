@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://nationaldayquest.com/sitemap.xml
+LLM-txt: https://nationaldayquest.com/llms.txt
+LLM-full-txt: https://nationaldayquest.com/llms-full.txt

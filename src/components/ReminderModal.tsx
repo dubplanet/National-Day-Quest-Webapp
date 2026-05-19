@@ -44,14 +44,14 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
         className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
       />
-      
+
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -63,7 +63,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
           <div className="text-center py-12">
             <h3 className="text-xl font-black text-slate-900 mb-4 uppercase">Passed Event</h3>
             <p className="text-slate-500 font-bold mb-8">This celebration has already passed for this year. You can only set reminders for future dates!</p>
-            <button 
+            <button
               onClick={onClose}
               className="px-8 py-4 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-widest"
             >
@@ -84,7 +84,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
               <div className="p-3 bg-indigo-50 rounded-2xl">
                 <BellRing className="w-6 h-6 text-indigo-600" />
               </div>
-              <button 
+              <button
                 onClick={onClose}
                 className="p-2 hover:bg-slate-100 rounded-xl transition-colors"
                 aria-label="Close Reminder Modal"
@@ -109,11 +109,10 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
                     <button
                       key={opt.val}
                       onClick={() => setDaysBefore(opt.val)}
-                      className={`py-3 px-4 rounded-xl border-2 font-black text-sm transition-all ${
-                        daysBefore === opt.val 
-                        ? 'border-indigo-600 bg-indigo-50 text-indigo-600' 
-                        : 'border-slate-100 text-slate-500 hover:border-slate-200'
-                      }`}
+                      className={`py-3 px-4 rounded-xl border-2 font-black text-sm transition-all ${daysBefore === opt.val
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
+                          : 'border-slate-100 text-slate-500 hover:border-slate-200'
+                        }`}
                     >
                       {opt.label}
                     </button>
@@ -126,22 +125,20 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => setType('in-app')}
-                    className={`flex flex-col items-center gap-2 py-4 px-4 rounded-xl border-2 font-black text-sm transition-all ${
-                      type === 'in-app' 
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-600' 
-                      : 'border-slate-100 text-slate-500 hover:border-slate-200'
-                    }`}
+                    className={`flex flex-col items-center gap-2 py-4 px-4 rounded-xl border-2 font-black text-sm transition-all ${type === 'in-app'
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
+                        : 'border-slate-100 text-slate-500 hover:border-slate-200'
+                      }`}
                   >
                     <Bell className="w-5 h-5" />
                     In-App Alert
                   </button>
                   <button
                     onClick={() => setType('email')}
-                    className={`flex flex-col items-center gap-2 py-4 px-4 rounded-xl border-2 font-black text-sm transition-all ${
-                      type === 'email' 
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-600' 
-                      : 'border-slate-100 text-slate-500 hover:border-slate-200'
-                    }`}
+                    className={`flex flex-col items-center gap-2 py-4 px-4 rounded-xl border-2 font-black text-sm transition-all ${type === 'email'
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
+                        : 'border-slate-100 text-slate-500 hover:border-slate-200'
+                      }`}
                   >
                     <Mail className="w-5 h-5" />
                     Email Alert

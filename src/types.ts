@@ -31,6 +31,13 @@ export interface UserProfile {
   personalEvents?: PersonalEvent[];
   createdAt: any;
   updatedAt: any;
+  coins?: number;
+  activeAvatar?: string;
+  unlockedAvatars?: string[];
+  activeTheme?: string;
+  unlockedThemes?: string[];
+  xpBoostExpiresAt?: string | null;
+  brokenStreakCount?: number | null;
 }
 
 export interface PersonalEvent {

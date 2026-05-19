@@ -8,6 +8,7 @@ import { Heart, MessageSquare, Camera, Plus, Image as ImageIcon, X, Sparkles } f
 import { format } from 'date-fns';
 import { getHolidays } from '../services/holidayService';
 import { addXP, XP_REWARDS } from '../services/xpService';
+import { MagneticButton } from './MagneticButton';
 
 export const CommunityHub: React.FC = () => {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -87,13 +88,13 @@ export const CommunityHub: React.FC = () => {
           <p className="text-slate-500 mt-2 text-lg">Share your celebration journey with the National Day Quest family.</p>
         </div>
         {user && (
-          <button
+          <MagneticButton
             onClick={() => setIsModalOpen(true)}
             className="flex items-center gap-3 bg-indigo-600 text-white px-8 py-4 rounded-2xl font-bold hover:shadow-xl hover:-translate-y-0.5 transition-all w-full md:w-auto justify-center"
           >
             <Plus className="w-5 h-5" />
             Post a Moment
-          </button>
+          </MagneticButton>
         )}
       </div>
 
@@ -229,13 +230,13 @@ export const CommunityHub: React.FC = () => {
                   />
                 </div>
 
-                <button
+                <MagneticButton
                   onClick={handleCreatePost}
                   disabled={isSubmitting || !caption || !imageUrl}
                   className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50 disabled:translate-y-0"
                 >
                   {isSubmitting ? 'Posting...' : 'Post Celebration'}
-                </button>
+                </MagneticButton>
               </div>
             </motion.div>
           </>

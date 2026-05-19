@@ -12,6 +12,7 @@ import { ReminderModal } from './ReminderModal';
 import { getUserReminders, deleteReminder, Reminder, subscribeToUserReminders } from '../services/reminderService';
 import { addXP, XP_REWARDS, getXPForLevel, getProfileTitle } from '../services/xpService';
 import { AchievementGallery } from './AchievementGallery';
+
 import { formatToMMDDYYYY, triggerConfetti } from '../lib/utils';
 import { MiniCalendar } from './MiniCalendar';
 import { format } from 'date-fns';
@@ -101,7 +102,7 @@ export const ProfileDashboard: React.FC = () => {
     setCity(profile.originCity || profile.location?.city || '');
     setDisplayName(profile.displayName || '');
     setBirthday(profile.birthday || '');
-    
+
     // Fetch user posts
     const fetchPosts = async () => {
       const q = query(
@@ -129,7 +130,7 @@ export const ProfileDashboard: React.FC = () => {
   // Level up celebration logic
   useEffect(() => {
     if (!profile || !user) return;
-    
+
     const currentLevel = profile.level || 1;
     const lastCelebrated = profile.lastCelebratedLevel || 0;
 
@@ -138,7 +139,7 @@ export const ProfileDashboard: React.FC = () => {
         // Trigger confetti
         triggerConfetti();
         setShowLevelUpCelebration(true);
-        
+
         // Update last celebrated level in Firestore
         try {
           await updateDoc(doc(db, 'users', user.uid), {
@@ -151,7 +152,7 @@ export const ProfileDashboard: React.FC = () => {
         // Hide celebration overlay after 5 seconds
         setTimeout(() => setShowLevelUpCelebration(false), 5000);
       };
-      
+
       celebrate();
     }
   }, [profile?.level, profile?.lastCelebratedLevel, user?.uid]);
@@ -292,7 +293,7 @@ export const ProfileDashboard: React.FC = () => {
   const handleShare = async (platform: string) => {
     const text = `I'm on a mission with National Day Quest! Join me and track every celebration.`;
     const url = window.location.origin;
-    
+
     let shareUrl = '';
     switch (platform) {
       case 'twitter':
@@ -313,7 +314,7 @@ export const ProfileDashboard: React.FC = () => {
         setTimeout(() => setShowShareModal(false), 500);
         return;
     }
-    
+
     if (shareUrl) {
       window.open(shareUrl, '_blank');
       if (user) {
@@ -332,11 +333,11 @@ export const ProfileDashboard: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 py-8">
       <AnimatePresence>
         {toast && (
-          <Toast 
-            message={toast.message} 
-            type={toast.type} 
-            onClose={() => setToast(null)} 
-            />
+          <Toast
+            message={toast.message}
+            type={toast.type}
+            onClose={() => setToast(null)}
+          />
         )}
       </AnimatePresence>
 
@@ -360,8 +361,8 @@ export const ProfileDashboard: React.FC = () => {
               <h2 className="text-6xl font-black uppercase tracking-tighter mb-2">Level Up!</h2>
               <div className="text-2xl font-bold uppercase tracking-[0.3em] opacity-80 mb-6">You reached Level {profile?.level}</div>
               <div className="flex justify-center gap-4">
-                 <PartyPopper className="w-8 h-8" />
-                 <PartyPopper className="w-8 h-8 flip-x" />
+                <PartyPopper className="w-8 h-8" />
+                <PartyPopper className="w-8 h-8 flip-x" />
               </div>
             </motion.div>
           </motion.div>
@@ -375,9 +376,10 @@ export const ProfileDashboard: React.FC = () => {
             {/* Avatar Section */}
             <div className="relative flex-shrink-0 group">
               <img 
-                src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'C')}&background=FFB800&color=fff&size=150`} 
+                src={user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || 'C')}&background=FFB800&color=fff&size=150`} 
                 className="w-14 h-14 md:w-20 md:h-20 rounded-2xl border-2 border-[#FFB800] object-cover bg-slate-800 shadow-[0_0_20px_rgba(255,184,0,0.25)] transition-transform group-hover:scale-105" 
                 alt="Profile"
+                referrerPolicy="no-referrer"
               />
               <div className="absolute -bottom-1.5 -right-1.5 bg-[#FFB800] text-[#0A192F] w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs border-2 border-[#0A192F] overflow-hidden shadow-lg">
                 <AnimatePresence mode="wait">
@@ -394,7 +396,7 @@ export const ProfileDashboard: React.FC = () => {
                 </AnimatePresence>
               </div>
             </div>
-            
+
             {/* XP & Status Section */}
             <div className="flex-grow min-w-0">
               <div className="flex items-center gap-3 mb-2">
@@ -417,11 +419,11 @@ export const ProfileDashboard: React.FC = () => {
                   </AnimatePresence>
                 </div>
               </div>
-              
+
               {/* Progress Bar Container */}
               <div className="w-full">
                 <div className="relative w-full h-2 bg-white/5 rounded-full overflow-hidden mb-2">
-                  <motion.div 
+                  <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${xpProgress}%` }}
                     transition={{ duration: 1.5, ease: "circOut" }}
@@ -444,7 +446,7 @@ export const ProfileDashboard: React.FC = () => {
               { icon: '🔥', val: profile?.stats?.streak || 0, label: 'STREAK' },
               { icon: '🤝', val: profile?.stats?.alliances || 0, label: 'ALLIES' },
               { icon: '📢', val: profile?.stats?.shares || 0, label: 'SHARES' },
-              { icon: '🔔', val: reminders.length, label: 'REMINDERS' }
+              { icon: '🔔', val: profile?.stats?.reminders || 0, label: 'REMINDERS' }
             ].map((stat, i) => (
               <div key={`stat-${i}`} className="flex items-center gap-1.5 md:gap-3">
                 <span className="text-sm md:text-lg">{stat.icon}</span>
@@ -459,7 +461,7 @@ export const ProfileDashboard: React.FC = () => {
       </div>
 
       <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mb-8 w-full max-w-2xl mx-auto px-4">
-        <button 
+        <button
           onClick={() => setShowSettingsModal(true)}
           className={`w-full ${isAdmin ? 'sm:w-1/2' : 'max-w-md'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
         >
@@ -468,7 +470,7 @@ export const ProfileDashboard: React.FC = () => {
         </button>
 
         {isAdmin && (
-          <button 
+          <button
             onClick={() => setShowAdminModal(true)}
             className="w-full sm:w-1/2 h-16 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-[2rem] flex items-center justify-center gap-4 font-black text-sm uppercase tracking-[0.2em] hover:shadow-lg hover:shadow-emerald-500/20 transition-all border-none group"
           >
@@ -483,25 +485,25 @@ export const ProfileDashboard: React.FC = () => {
       <div className="space-y-12 mt-12">
         {/* 2. Add Event Container - Directly below with shared rounded corners approach if possible or just flush */}
         <div className="bento-card p-8 bg-white border-2 border-slate-900/5 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden group rounded-t-none">
-           <div className="absolute top-0 right-0 w-32 h-32 bg-red-400/5 blur-3xl rounded-full translate-x-16 -translate-y-16" />
-           <div className="flex items-center gap-5 relative z-10">
-             <div className="w-16 h-16 bg-red-500 rounded-3xl flex items-center justify-center text-white shadow-lg shadow-red-500/20">
-               <Calendar className="w-8 h-8" />
-             </div>
-             <div>
-               <h3 className="text-2xl font-black text-slate-900 leading-tight uppercase tracking-tight font-sans">Add a Celebration</h3>
-               <p className="text-sm text-slate-500 font-bold uppercase tracking-wide">Birthdays, anniversaries, or unique quests.</p>
-             </div>
-           </div>
-           <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto relative z-10">
-              <button 
-                onClick={() => setShowEventModal(true)}
-                className="h-[56px] px-10 bg-red-500 text-white rounded-full font-black text-xs uppercase tracking-widest shadow-lg shadow-red-500/20 hover:-translate-y-1 hover:brightness-110 transition-all flex items-center justify-center gap-3 active:scale-95"
-              >
-                <Plus className="w-5 h-5" />
-                <span>Add Event</span>
-              </button>
-           </div>
+          <div className="absolute top-0 right-0 w-32 h-32 bg-red-400/5 blur-3xl rounded-full translate-x-16 -translate-y-16" />
+          <div className="flex items-center gap-5 relative z-10">
+            <div className="w-16 h-16 bg-red-500 rounded-3xl flex items-center justify-center text-white shadow-lg shadow-red-500/20">
+              <Calendar className="w-8 h-8" />
+            </div>
+            <div>
+              <h3 className="text-2xl font-black text-slate-900 leading-tight uppercase tracking-tight font-sans">Add a Celebration</h3>
+              <p className="text-sm text-slate-500 font-bold uppercase tracking-wide">Birthdays, anniversaries, or unique quests.</p>
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto relative z-10">
+            <button
+              onClick={() => setShowEventModal(true)}
+              className="h-[56px] px-10 bg-red-500 text-white rounded-full font-black text-xs uppercase tracking-widest shadow-lg shadow-red-500/20 hover:-translate-y-1 hover:brightness-110 transition-all flex items-center justify-center gap-3 active:scale-95"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Add Event</span>
+            </button>
+          </div>
         </div>
 
         {/* 3. Personal Calendar */}
@@ -514,18 +516,18 @@ export const ProfileDashboard: React.FC = () => {
               Your Exclusive Celebration Timeline
             </p>
           </div>
-          
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Calendar Column (Left - 4/12) */}
             <div className="lg:col-span-4 space-y-6">
-              <MiniCalendar 
-                personalEvents={profile?.personalEvents || []} 
-                onDayClick={handleDayClick} 
+              <MiniCalendar
+                personalEvents={profile?.personalEvents || []}
+                onDayClick={handleDayClick}
                 selectedDate={selectedCalendarDate}
               />
 
             </div>
-            
+
             {/* List Column (Right - 8/12) */}
             <div className="lg:col-span-8 space-y-8">
               <div className="space-y-2 border-l-4 border-rose-500 pl-6">
@@ -554,18 +556,18 @@ export const ProfileDashboard: React.FC = () => {
                           <div>
                             <h4 className="text-sm font-black text-slate-900 group-hover:text-rose-500 transition-colors uppercase tracking-tight leading-tight">{event.name}</h4>
                             <p className="text-rose-500 font-bold text-[10px] uppercase tracking-wider mt-1 flex items-center gap-2">
-                               Personal Celebration • {event.type}
+                              Personal Celebration • {event.type}
                             </p>
                           </div>
 
                           <div className="flex items-center gap-3">
-                            <button 
+                            <button
                               onClick={() => setSelectedEventForReminder(event)}
                               className="px-5 py-2.5 bg-rose-500 text-white rounded-xl font-black text-[10px] uppercase tracking-widest transition-all shrink-0 shadow-lg shadow-rose-500/20 hover:brightness-110 active:scale-95"
                             >
                               Set Reminder
                             </button>
-                            <button 
+                            <button
                               onClick={() => setEditingEvent(event)}
                               className="p-2 text-slate-300 hover:text-slate-900 transition-colors"
                             >
@@ -608,14 +610,14 @@ export const ProfileDashboard: React.FC = () => {
                 Celebrations
               </h2>
             </div>
-            
+
             <div className="bento-card pt-4 px-4 pb-2 md:pt-6 md:px-6 md:pb-3 bg-white border-2 border-slate-900/5 min-h-[300px]">
               <div className="space-y-2">
                 {(() => {
                   const currentYear = new Date().getFullYear().toString();
                   const todayStr = format(new Date(), 'yyyy-MM-dd');
                   const seenNames = new Set<string>();
-                  
+
                   const celebrations = (profile?.personalEvents || [])
                     .filter(e => {
                       if (!e.date.startsWith(currentYear) || e.date < todayStr) return false;
@@ -637,8 +639,8 @@ export const ProfileDashboard: React.FC = () => {
                   }
 
                   return celebrations.map((item) => (
-                    <div 
-                      key={item.id} 
+                    <div
+                      key={item.id}
                       className="flex items-center justify-between p-3 rounded-2xl transition-all border border-transparent hover:bg-slate-50 hover:border-slate-100 group"
                     >
                       <div className="flex items-center gap-3">
@@ -652,16 +654,16 @@ export const ProfileDashboard: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      
+
                       <div className="flex items-center gap-1">
-                        <button 
-                          onClick={() => setEditingEvent(item)} 
+                        <button
+                          onClick={() => setEditingEvent(item)}
                           className="p-2 text-slate-300 hover:text-slate-900 transition-colors"
                         >
                           <Share2 className="w-4 h-4 rotate-90" />
                         </button>
-                        <button 
-                          onClick={() => handleDeleteEvent(item)} 
+                        <button
+                          onClick={() => handleDeleteEvent(item)}
                           className="p-2 text-slate-300 hover:text-rose-500 transition-colors"
                         >
                           <X className="w-4 h-4" />
@@ -682,7 +684,7 @@ export const ProfileDashboard: React.FC = () => {
                 Active Reminders
               </h2>
             </div>
-            
+
             <div className="bento-card p-4 md:p-6 bg-white border-2 border-slate-900/5 min-h-[300px]">
               <div className="space-y-2">
                 {(() => {
@@ -708,8 +710,8 @@ export const ProfileDashboard: React.FC = () => {
                   }
 
                   return sortedReminders.map((item) => (
-                    <div 
-                      key={item.id} 
+                    <div
+                      key={item.id}
                       className="flex items-center justify-between p-3 rounded-2xl transition-all border border-transparent hover:bg-slate-50 hover:border-slate-100 group"
                     >
                       <div className="flex items-center gap-3">
@@ -723,9 +725,9 @@ export const ProfileDashboard: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      
+
                       <div className="flex items-center gap-2">
-                        <button 
+                        <button
                           onClick={() => handleDeleteReminder(item.id)}
                           className="p-2 text-slate-300 hover:text-rose-500 transition-colors"
                           title="Delete Reminder"
@@ -745,7 +747,7 @@ export const ProfileDashboard: React.FC = () => {
 
         <div className="bento-card p-4 sm:p-5 md:p-6 bg-white border-2 border-slate-900/5 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--primary-theme)]/5 blur-[120px] rounded-full -translate-y-1/2 translate-x-1/2" />
-          
+
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-5 relative z-10">
             <div>
               <h2 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5 uppercase">
@@ -755,7 +757,7 @@ export const ProfileDashboard: React.FC = () => {
               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">From Rookie to Master status</p>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-3">
-              <button 
+              <button
                 onClick={() => setShowTrophyModal(true)}
                 className="bg-yellow-400 text-white px-5 py-2.5 rounded-[1.25rem] flex items-center gap-2 shadow-xl shadow-yellow-400/20 hover:brightness-110 active:scale-95 transition-all font-black text-[9px] uppercase tracking-widest"
               >
@@ -768,9 +770,9 @@ export const ProfileDashboard: React.FC = () => {
           {/* Roadmap Timeline */}
           <div className="relative mb-6 px-4">
             <div className="absolute top-1/2 left-0 w-full h-1 bg-slate-100 -translate-y-1/2" />
-            <div 
-              className="absolute top-1/2 left-0 h-1 bg-[var(--primary-theme)] -translate-y-1/2 transition-all duration-1000 shadow-[0_0_15px_rgba(255,184,0,0.5)]" 
-              style={{ width: `${Math.min(100, ((profile?.level || 1) / 50) * 100)}%` }} 
+            <div
+              className="absolute top-1/2 left-0 h-1 bg-[var(--primary-theme)] -translate-y-1/2 transition-all duration-1000 shadow-[0_0_15px_rgba(255,184,0,0.5)]"
+              style={{ width: `${Math.min(100, ((profile?.level || 1) / 50) * 100)}%` }}
             />
 
             <div className="flex justify-between items-center relative z-10">
@@ -782,11 +784,10 @@ export const ProfileDashboard: React.FC = () => {
                 { lvl: 50, label: 'MASTER', icon: '👑' }
               ].map((milestone) => (
                 <div key={milestone.lvl} className="flex flex-col items-center">
-                  <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-sm sm:text-lg shadow-lg transition-all duration-500 ${
-                    (profile?.level || 1) >= milestone.lvl 
-                      ? 'bg-[var(--primary-theme)] text-white scale-110' 
+                  <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-sm sm:text-lg shadow-lg transition-all duration-500 ${(profile?.level || 1) >= milestone.lvl
+                      ? 'bg-[var(--primary-theme)] text-white scale-110'
                       : 'bg-white border-2 border-slate-100 text-slate-300'
-                  }`}>
+                    }`}>
                     {milestone.icon}
                   </div>
                   <div className="mt-1.5 text-center">
@@ -845,11 +846,10 @@ export const ProfileDashboard: React.FC = () => {
                   color: 'from-rose-500/10 to-red-500/10 text-rose-600 border-rose-500/10'
                 }
               ].map((item, idx) => (
-                <div 
-                  key={idx} 
-                  className={`p-2.5 rounded-2xl bg-gradient-to-br ${item.color} border flex flex-col justify-between hover:scale-[1.02] hover:shadow-lg transition-all duration-300 group ${
-                    idx === 4 ? 'col-span-2 md:col-span-1' : ''
-                  }`}
+                <div
+                  key={idx}
+                  className={`p-2.5 rounded-2xl bg-gradient-to-br ${item.color} border flex flex-col justify-between hover:scale-[1.02] hover:shadow-lg transition-all duration-300 group ${idx === 4 ? 'col-span-2 md:col-span-1' : ''
+                    }`}
                 >
                   <div className="flex flex-col h-full justify-between">
                     <div>
@@ -882,7 +882,7 @@ export const ProfileDashboard: React.FC = () => {
               className="bg-white rounded-[4rem] shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col relative"
             >
               <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-yellow-400 via-orange-500 to-yellow-600" />
-              <button 
+              <button
                 onClick={() => setShowTrophyModal(false)}
                 className="absolute top-8 right-8 z-50 p-3 bg-white/80 backdrop-blur shadow-sm hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
                 title="Close Gallery"
@@ -895,7 +895,7 @@ export const ProfileDashboard: React.FC = () => {
               </div>
 
               <div className="p-8 bg-slate-50 border-t border-slate-100 flex justify-center">
-                <button 
+                <button
                   onClick={() => setShowTrophyModal(false)}
                   className="px-12 py-5 bg-slate-900 text-white rounded-[2rem] font-black text-xs uppercase tracking-widest hover:brightness-110 active:scale-95 transition-all shadow-xl"
                 >
@@ -918,13 +918,13 @@ export const ProfileDashboard: React.FC = () => {
               className="bg-white p-10 lg:p-12 rounded-[3.5rem] shadow-2xl w-full max-w-sm relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-[var(--primary-theme)]" />
-              <button 
+              <button
                 onClick={() => setShowShareModal(false)}
                 className="absolute top-8 right-8 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
               >
                 <X className="w-6 h-6" />
               </button>
-              
+
               <div className="text-center mb-8">
                 <div className="w-16 h-16 bg-yellow-400/10 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Share2 className="w-8 h-8 text-yellow-500" />
@@ -932,23 +932,23 @@ export const ProfileDashboard: React.FC = () => {
                 <h3 className="text-2xl font-black text-slate-900 uppercase">Spread the Joy</h3>
                 <p className="text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">Gain +25 XP per share</p>
               </div>
-              
+
               <div className="grid grid-cols-2 gap-4">
-                <button 
+                <button
                   onClick={() => handleShare('twitter')}
                   className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-slate-900 transition-all group"
                 >
                   <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white font-black text-lg group-hover:scale-110 transition-transform">X</div>
                   <span className="text-[10px] font-black uppercase tracking-widest">Twitter</span>
                 </button>
-                <button 
+                <button
                   onClick={() => handleShare('facebook')}
                   className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-[#1877F2] transition-all group"
                 >
                   <div className="w-10 h-10 bg-[#1877F2] rounded-xl flex items-center justify-center text-white font-black text-lg group-hover:scale-110 transition-transform">f</div>
                   <span className="text-[10px] font-black uppercase tracking-widest">Facebook</span>
                 </button>
-                <button 
+                <button
                   onClick={() => handleShare('whatsapp')}
                   className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-[#25D366] transition-all group"
                 >
@@ -957,7 +957,7 @@ export const ProfileDashboard: React.FC = () => {
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-widest">WhatsApp</span>
                 </button>
-                <button 
+                <button
                   onClick={() => handleShare('copy')}
                   className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-indigo-500 transition-all group"
                 >
@@ -983,16 +983,16 @@ export const ProfileDashboard: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white p-5 sm:p-8 md:p-10 rounded-[2rem] sm:rounded-[3.5rem] shadow-2xl w-full max-w-xl relative overflow-y-auto max-h-[92vh] sm:max-h-[90vh] my-auto scrollbar-none"
+              className="bg-white p-6 sm:p-10 md:p-12 rounded-[2rem] sm:rounded-[3.5rem] shadow-2xl w-full max-w-2xl relative overflow-y-auto overflow-x-hidden max-h-[92vh] sm:max-h-[90vh] my-auto scrollbar-none"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-indigo-600" />
-              <button 
+              <button
                 onClick={() => setShowSettingsModal(false)}
                 className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
               >
                 <X className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
-              
+
               <div className="mb-6 sm:mb-8">
                 <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-3">
                   <User className="w-6 h-6 sm:w-8 sm:h-8 text-indigo-600" />
@@ -1000,12 +1000,12 @@ export const ProfileDashboard: React.FC = () => {
                 </h3>
                 <p className="text-[10px] sm:text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">Personalize your quest identity</p>
               </div>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 <div className="space-y-4 sm:space-y-5">
                   <div>
                     <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">Display Name</label>
-                    <input 
+                    <input
                       value={displayName}
                       onChange={e => setDisplayName(e.target.value)}
                       className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
@@ -1015,13 +1015,13 @@ export const ProfileDashboard: React.FC = () => {
 
                   <div className="relative">
                     <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">City / Origin</label>
-                    <input 
+                    <input
                       value={city}
                       onChange={e => {
                         const val = e.target.value;
                         setCity(val);
                         if (val.trim().length >= 2) {
-                          const filtered = POPULAR_CITIES.filter(c => 
+                          const filtered = POPULAR_CITIES.filter(c =>
                             c.toLowerCase().includes(val.toLowerCase())
                           ).slice(0, 5);
                           setCitySuggestions(filtered);
@@ -1033,7 +1033,7 @@ export const ProfileDashboard: React.FC = () => {
                       }}
                       onFocus={() => {
                         if (city.trim().length >= 2) {
-                          const filtered = POPULAR_CITIES.filter(c => 
+                          const filtered = POPULAR_CITIES.filter(c =>
                             c.toLowerCase().includes(city.toLowerCase())
                           ).slice(0, 5);
                           setCitySuggestions(filtered);
@@ -1076,7 +1076,7 @@ export const ProfileDashboard: React.FC = () => {
 
                   <div>
                     <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">Birthday</label>
-                    <input 
+                    <input
                       type="date"
                       value={birthday}
                       onChange={e => setBirthday(e.target.value)}
@@ -1101,14 +1101,14 @@ export const ProfileDashboard: React.FC = () => {
                       )}
                     </div>
                     <div className="flex gap-2">
-                      <input 
+                      <input
                         value={newHobby}
                         onChange={e => setNewHobby(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && addHobby()}
-                        className="flex-grow bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                        className="flex-grow min-w-0 bg-slate-50 border-2 border-slate-100 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-xs font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                         placeholder="Add hobby..."
                       />
-                      <button 
+                      <button
                         onClick={addHobby}
                         className="bg-indigo-600 text-white p-3 sm:p-4 rounded-2xl hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-600/20 flex items-center justify-center"
                       >
@@ -1120,18 +1120,18 @@ export const ProfileDashboard: React.FC = () => {
               </div>
 
               <div className="mt-6 sm:mt-8 md:mt-10 flex gap-3 sm:gap-4">
-                <button 
+                <button
                   onClick={() => setShowSettingsModal(false)}
                   className="flex-1 py-3.5 sm:py-4.5 bg-slate-100 text-slate-500 rounded-2xl sm:rounded-3xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest hover:bg-slate-200 transition-all active:scale-95"
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   onClick={handleSaveProfile}
                   disabled={isSaving}
                   className="flex-[2] py-3.5 sm:py-4.5 bg-indigo-600 text-white rounded-2xl sm:rounded-3xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest shadow-xl shadow-indigo-600/20 hover:brightness-110 transition-all active:scale-95 disabled:opacity-50"
                 >
-                  {isSaving ? 'Synchronizing...' : 'Save Profile Changes'}
+                  {isSaving ? 'Synchronizing...' : 'Save Profile'}
                 </button>
               </div>
             </motion.div>
@@ -1150,34 +1150,34 @@ export const ProfileDashboard: React.FC = () => {
             >
               <button onClick={() => setShowEventModal(false)} className="absolute top-8 right-8 text-slate-400 hover:text-slate-900"><X /></button>
               <h3 className="text-2xl font-black text-slate-900 mb-8">Add Celebration</h3>
-              
+
               <div className="space-y-6">
                 <div>
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Event Name</label>
-                  <input 
+                  <input
                     value={newEvent.name}
-                    onChange={e => setNewEvent({...newEvent, name: e.target.value})}
+                    onChange={e => setNewEvent({ ...newEvent, name: e.target.value })}
                     placeholder="E.g. Mom's 60th Birthday"
                     className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Date</label>
-                  <input 
+                  <input
                     type="date"
                     value={newEvent.date}
-                    onChange={e => setNewEvent({...newEvent, date: e.target.value})}
+                    onChange={e => setNewEvent({ ...newEvent, date: e.target.value })}
                     className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
                   />
                 </div>
 
                 <div className="flex items-center gap-3 bg-slate-50 p-4 rounded-2xl">
-                  <input 
+                  <input
                     type="checkbox"
                     id="isRecurring"
                     checked={newEvent.isRecurring}
-                    onChange={e => setNewEvent({...newEvent, isRecurring: e.target.checked})}
+                    onChange={e => setNewEvent({ ...newEvent, isRecurring: e.target.checked })}
                     className="w-5 h-5 rounded border-slate-300 text-rose-500 focus:ring-rose-500"
                   />
                   <label htmlFor="isRecurring" className="text-xs font-black text-slate-700 uppercase tracking-wider cursor-pointer">
@@ -1185,7 +1185,7 @@ export const ProfileDashboard: React.FC = () => {
                   </label>
                 </div>
 
-                <button 
+                <button
                   onClick={handleAddEvent}
                   disabled={isSaving}
                   className="w-full py-5 bg-rose-500 text-white rounded-2xl font-black shadow-xl shadow-rose-500/20 hover:-translate-y-1 transition-all disabled:opacity-50"
@@ -1201,7 +1201,7 @@ export const ProfileDashboard: React.FC = () => {
       {/* Reminder Modal for Personal Events */}
       <AnimatePresence>
         {selectedEventForReminder && (
-          <ReminderModal 
+          <ReminderModal
             holiday={{
               id: selectedEventForReminder.id,
               name: selectedEventForReminder.name,
@@ -1227,29 +1227,29 @@ export const ProfileDashboard: React.FC = () => {
             >
               <button onClick={() => setEditingEvent(null)} className="absolute top-8 right-8 text-slate-400 hover:text-slate-900"><X /></button>
               <h3 className="text-2xl font-black text-slate-900 mb-8">Edit Celebration</h3>
-              
+
               <div className="space-y-6">
                 <div>
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Event Name</label>
-                  <input 
+                  <input
                     value={editingEvent.name}
-                    onChange={e => setEditingEvent({...editingEvent, name: e.target.value})}
+                    onChange={e => setEditingEvent({ ...editingEvent, name: e.target.value })}
                     placeholder="E.g. Mom's 60th Birthday"
                     className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
                   />
                 </div>
-                
+
                 <div>
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Date</label>
-                  <input 
+                  <input
                     type="date"
                     value={editingEvent.date}
-                    onChange={e => setEditingEvent({...editingEvent, date: e.target.value})}
+                    onChange={e => setEditingEvent({ ...editingEvent, date: e.target.value })}
                     className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-rose-500 transition-all font-bold"
                   />
                 </div>
 
-                <button 
+                <button
                   onClick={handleUpdateEvent}
                   disabled={isSaving}
                   className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black shadow-xl shadow-indigo-600/20 hover:-translate-y-1 transition-all disabled:opacity-50"

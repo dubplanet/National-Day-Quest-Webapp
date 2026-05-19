@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 - Quest Not Found | National Day Quest</title>
+  <link rel="icon" type="image/png" href="/logo_transparent.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-theme: #4f46e5;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    /* Background Blobs */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      opacity: 0.15;
+      z-index: 0;
+    }
+    .blob-1 {
+      top: 15%;
+      left: -10%;
+      width: 40vw;
+      height: 40vw;
+      background-color: #8b5cf6;
+      animation: float1 15s infinite ease-in-out;
+    }
+    .blob-2 {
+      bottom: 10%;
+      right: -10%;
+      width: 35vw;
+      height: 35vw;
+      background-color: #10b981;
+      animation: float2 20s infinite ease-in-out;
+    }
+    @keyframes float1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, 60px) scale(1.1); }
+    }
+    @keyframes float2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-30px, -50px) scale(1.15); }
+    }
+    
+    /* Container Card */
+    .card {
+      background-color: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      border-radius: 2.5rem;
+      padding: 4rem 3rem;
+      width: 100%;
+      max-w: 640px;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+      z-index: 10;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    /* Logo / Icon */
+    .logo-container {
+      margin-bottom: 2rem;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      padding: 1.5rem;
+      border-radius: 2rem;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-container img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      background-color: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 1.5rem;
+    }
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: #0f172a;
+      text-transform: uppercase;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+    p {
+      color: #64748b;
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 2.5rem;
+      max-w: 420px;
+      font-weight: 500;
+    }
+    
+    /* Button */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0f172a;
+      color: white;
+      text-decoration: none;
+      padding: 1.25rem 2.5rem;
+      border-radius: 1.25rem;
+      font-size: 0.75rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      transition: all 0.2s ease;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    .btn:hover {
+      background-color: var(--primary-theme);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -3px rgba(79, 70, 229, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="card">
+    <div class="logo-container">
+      <img src="/logo_transparent.png" alt="National Day Quest Logo">
+    </div>
+    <div class="tag">404 Error</div>
+    <h1>Lost in Space?</h1>
+    <p>The page or celebration you're looking for doesn't exist, has been moved, or is temporarily unavailable.</p>
+    <a href="/" class="btn">Back to Home</a>
+  </div>
+</body>
+</html>

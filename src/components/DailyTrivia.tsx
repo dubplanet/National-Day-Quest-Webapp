@@ -54,7 +54,7 @@ export const DailyTrivia: React.FC = () => {
     if (!user || !trivia || selectedIdx === null || answered || submitting) return;
     setSubmitting(true);
     setError(null);
-    
+
     const correct = selectedIdx === trivia.correctIndex;
     setIsCorrect(correct);
 
@@ -100,7 +100,7 @@ export const DailyTrivia: React.FC = () => {
 
   return (
     <div className="w-full rounded-3xl bg-white border border-slate-200 p-5 md:p-6 text-slate-800 relative overflow-hidden shadow-sm">
-      
+
       {/* Access Control: Semi-blurred guest overlay */}
       {!user && (
         <div className="absolute inset-0 z-20 backdrop-blur-md bg-white/70 flex flex-col items-center justify-center text-center p-6 rounded-3xl">
@@ -136,7 +136,7 @@ export const DailyTrivia: React.FC = () => {
 
       {/* Inner Layout Content (blurred if guest) */}
       <div className={`${!user ? 'blur-sm select-none pointer-events-none' : ''}`}>
-        
+
         <AnimatePresence mode="wait">
           {answered ? (
             /* COMPLETED STATE: Show ONLY the sleek bottom message of the result and XP awarded */
@@ -146,16 +146,14 @@ export const DailyTrivia: React.FC = () => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.3 }}
-              className={`p-5 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left ${
-                isCorrect 
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800' 
+              className={`p-5 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left ${isCorrect
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-              }`}
+                }`}
             >
               <div className="flex flex-col sm:flex-row items-center gap-3.5">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-sm ${
-                  isCorrect ? 'bg-emerald-100 text-emerald-600' : 'bg-indigo-100 text-indigo-600'
-                }`}>
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-sm ${isCorrect ? 'bg-emerald-100 text-emerald-600' : 'bg-indigo-100 text-indigo-600'
+                  }`}>
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
@@ -188,7 +186,6 @@ export const DailyTrivia: React.FC = () => {
                   <div>
                     <h3 className="text-sm md:text-base font-black uppercase tracking-tight flex items-center gap-2 text-slate-900">
                       Daily National Trivia
-                      {trivia.isFallback && <span className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400 uppercase tracking-widest font-black">Offline</span>}
                     </h3>
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
                       Themed around: <span className="text-indigo-600 font-black">{trivia.holidayName}</span>
@@ -213,7 +210,7 @@ export const DailyTrivia: React.FC = () => {
                     <p className="uppercase tracking-wider font-black text-rose-700">Quest Submission Failed</p>
                     <p className="opacity-90 mt-0.5">{error}</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => setError(null)}
                     className="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded text-[8px] uppercase tracking-widest font-black"
                   >
@@ -232,7 +229,7 @@ export const DailyTrivia: React.FC = () => {
                 <div className="grid grid-cols-1 gap-3">
                   {trivia.options.map((option, idx) => {
                     const isSelectedOption = selectedIdx === idx;
-                    
+
                     let btnClass = "w-full text-left px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-between transition-all duration-300 group hover:border-indigo-500/40 hover:bg-indigo-50/10 hover:text-slate-900 cursor-pointer";
                     let icon = null;
 
@@ -264,11 +261,10 @@ export const DailyTrivia: React.FC = () => {
                 <button
                   disabled={selectedIdx === null || submitting}
                   onClick={handleSubmitAnswer}
-                  className={`w-full py-3.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 mt-4 cursor-pointer ${
-                    selectedIdx === null
+                  className={`w-full py-3.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 mt-4 cursor-pointer ${selectedIdx === null
                       ? 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
                       : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm hover:shadow active:scale-98'
-                  }`}
+                    }`}
                 >
                   {submitting ? 'Locking Answer...' : 'Submit Answer'}
                 </button>
@@ -278,7 +274,7 @@ export const DailyTrivia: React.FC = () => {
         </AnimatePresence>
 
       </div>
-      
+
       {/* Subtle background glow accents */}
       <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-[80px] pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/5 blur-[80px] pointer-events-none" />

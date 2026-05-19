@@ -18,9 +18,10 @@ export const HolidayLogo: React.FC<HolidayLogoProps> = ({
   
   const baseLogoPath = logoPath.replace('.png', '');
   const avifMobile = `${baseLogoPath}_mobile.avif`;
-  const avifDesktop = `${baseLogoPath}.avif`;
+  const avifDesktop = size === 'sm' ? `${baseLogoPath}_mobile.avif` : `${baseLogoPath}.avif`;
   const webpMobile = `${baseLogoPath}_mobile.webp`;
-  const webpDesktop = `${baseLogoPath}.webp`;
+  const webpDesktop = size === 'sm' ? `${baseLogoPath}_mobile.webp` : `${baseLogoPath}.webp`;
+  const dimension = size === 'lg' ? 64 : 40;
 
   return (
     <div className={`${sizeClasses} bg-white border border-slate-100 flex items-center justify-center p-0.5 overflow-hidden flex-shrink-0 shadow-sm group-hover:scale-105 transition-transform duration-300`}>
@@ -30,10 +31,12 @@ export const HolidayLogo: React.FC<HolidayLogoProps> = ({
         <source type="image/webp" media="(max-width: 480px)" srcSet={webpMobile} />
         <source type="image/webp" srcSet={webpDesktop} />
         <img 
-          src={logoPath} 
+          src={size === 'sm' ? `${baseLogoPath}_mobile.webp` : logoPath} 
           alt="National Day Quest" 
           className="w-full h-full object-cover rounded-[inherit]"
-          fetchPriority="high"
+          width={dimension}
+          height={dimension}
+          fetchPriority={size === 'lg' ? 'high' : 'low'}
         />
       </picture>
     </div>

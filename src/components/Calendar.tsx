@@ -203,8 +203,29 @@ export const CalendarView: React.FC = () => {
       });
     });
 
+    // Search in floatingHolidays (Floating Dates like Mother's/Father's Day)
+    const currentYear = currentDate.getFullYear();
+    const yearFloating = floatingHolidays[currentYear] || floatingHolidays[2026] || [];
+    yearFloating.forEach(fh => {
+      const mm = (fh.month + 1).toString().padStart(2, '0');
+      const dd = fh.dayOfMonth.toString().padStart(2, '0');
+      const mmDd = `${mm}-${dd}`;
+      const isDateMatch = targetMmDd ? mmDd === targetMmDd : false;
+
+      if (fh.name.toLowerCase().includes(query) || isDateMatch) {
+        results.push({
+          id: `search-floating-${currentYear}-${mmDd}-${fh.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+          name: fh.name,
+          date: `${currentYear}-${mmDd}`,
+          description: `${fh.name} is a special celebration observed on ${mm}/${dd} in ${currentYear}.`,
+          categories: ['National Day', 'Holiday'],
+          type: 'national'
+        } as Holiday);
+      }
+    });
+
     return results.slice(0, 50); // Limit results
-  }, [searchQuery]);
+  }, [searchQuery, currentDate]);
 
   const selectedHoliday = React.useMemo(() => {
     // If slug is present in URL, try to find the holiday on the selected day
@@ -295,7 +316,7 @@ export const CalendarView: React.FC = () => {
       metaDesc.setAttribute('name', 'description');
       document.head.appendChild(metaDesc);
     }
-    const description = `Discover today's national holidays and special events for ${formattedDate}. Join the daily quest and celebrate with us!`;
+    const description = `Discover today's national holidays, special events, and fun history for ${formattedDate}. Join our interactive daily quest, test your trivia knowledge, and earn badges as you celebrate with us!`;
     metaDesc.setAttribute('content', description);
 
     // Remove existing Schema script if any
@@ -306,6 +327,21 @@ export const CalendarView: React.FC = () => {
     const schemaData = {
       "@context": "https://schema.org",
       "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://nationaldayquest.com/#app",
+          "name": "National Day Quest",
+          "url": "https://nationaldayquest.com/",
+          "applicationCategory": "EducationalGame, CalendarApplication",
+          "operatingSystem": "All",
+          "description": "An interactive, gamified portal designed to answer the daily search question 'what national day is today?'. Users explore daily national days, solve dynamic trivia quests, upload celebration journals, and earn unique achievement badges.",
+          "browserRequirements": "Requires JavaScript. Requires HTML5.",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          }
+        },
         {
           "@type": "SpecialAnnouncement",
           "name": seoTitle,
@@ -320,7 +356,7 @@ export const CalendarView: React.FC = () => {
             "name": "What national day is today?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": `${formattedDate} is ${todayHolidays.map(h => h.name).join(', ')}.`
+              "text": `${formattedDate} is ${todayHolidays.map(h => h.name).join(', ')}. Complete interactive daily quests and trivia to celebrate!`
             }
           }]
         },
@@ -328,18 +364,49 @@ export const CalendarView: React.FC = () => {
           "@type": "SpeakableSpecification",
           "cssSelector": [".featured-quest-name", ".quest-date"]
         },
-        ...selectedHolidays.map(h => ({
-          "@type": "Event",
-          "name": h.name,
-          "startDate": h.date,
-          "description": h.description,
-          "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
-          "eventStatus": "https://schema.org/EventScheduled",
-          "location": {
-            "@type": "VirtualLocation",
-            "url": window.location.href
-          }
-        }))
+        ...selectedHolidays.map(h => {
+          const holidaySlug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const holidayUrl = `${window.location.origin}/what-national-day-is-today-${formattedDate}/${holidaySlug}`;
+          return {
+            "@type": "Event",
+            "@id": `${holidayUrl}#event`,
+            "name": h.name,
+            "startDate": h.date,
+            "endDate": h.date,
+            "description": `${h.description || `Celebrate ${h.name} on ${formattedDate}!`}. Take part in our interactive gaming quest and post photo updates to earn XP!`,
+            "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+            "eventStatus": "https://schema.org/EventScheduled",
+            "location": {
+              "@type": "VirtualLocation",
+              "url": holidayUrl
+            },
+            "about": {
+              "@type": "Thing",
+              "name": "National Celebration"
+            }
+          };
+        }),
+        ...selectedHolidays.map(h => {
+          const holidaySlug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const holidayUrl = `${window.location.origin}/what-national-day-is-today-${formattedDate}/${holidaySlug}`;
+          return {
+            "@type": "PlayGameAction",
+            "agent": {
+              "@type": "Person",
+              "name": "User"
+            },
+            "object": {
+              "@type": "Event",
+              "@id": `${holidayUrl}#event`
+            },
+            "instrument": {
+              "@type": "WebApplication",
+              "@id": "https://nationaldayquest.com/#app"
+            },
+            "name": `Solve trivia quest and celebrate ${h.name}`,
+            "description": `An educational game challenge checking user celebration and trivia knowledge for ${h.name}.`
+          };
+        })
       ]
     };
 

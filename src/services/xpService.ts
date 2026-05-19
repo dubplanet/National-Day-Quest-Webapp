@@ -26,6 +26,11 @@ export function getProfileTitle(level: number): string {
   return 'ROOKIE';
 }
 
+export function isBoosterActive(xpBoostExpiresAt?: string | null): boolean {
+  if (!xpBoostExpiresAt) return false;
+  return new Date(xpBoostExpiresAt) > new Date();
+}
+
 export async function addXP(userId: string, amount: number, statToIncrement?: keyof NonNullable<UserProfile['stats']>) {
   if (userId.startsWith('guest_')) {
     const key = `local_guest_profile_${userId}`;
@@ -33,7 +38,9 @@ export async function addXP(userId: string, amount: number, statToIncrement?: ke
     if (saved) {
       const data = JSON.parse(saved) as UserProfile;
       const currentXP = data.xp || 0;
-      const newXP = currentXP + amount;
+      const isBoost = isBoosterActive(data.xpBoostExpiresAt);
+      const xpToAdd = isBoost ? amount * 2 : amount;
+      const newXP = currentXP + xpToAdd;
       const newLevel = calculateLevel(newXP);
       
       const newProfile = {
@@ -53,7 +60,7 @@ export async function addXP(userId: string, amount: number, statToIncrement?: ke
       localStorage.setItem(key, JSON.stringify(newProfile));
       window.dispatchEvent(new Event('local_profile_updated'));
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: xpToAdd } }));
       }
       return { xp: newXP, level: newLevel };
     }
@@ -66,11 +73,13 @@ export async function addXP(userId: string, amount: number, statToIncrement?: ke
   if (userSnap.exists()) {
     const data = userSnap.data();
     const currentXP = data.xp || 0;
-    const newXP = currentXP + amount;
+    const isBoost = isBoosterActive(data.xpBoostExpiresAt);
+    const xpToAdd = isBoost ? amount * 2 : amount;
+    const newXP = currentXP + xpToAdd;
     const newLevel = calculateLevel(newXP);
     
     const updatePayload: any = {
-      xp: increment(amount),
+      xp: increment(xpToAdd),
       level: newLevel,
       updatedAt: serverTimestamp()
     };
@@ -81,7 +90,7 @@ export async function addXP(userId: string, amount: number, statToIncrement?: ke
     
     await updateDoc(userRef, updatePayload);
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+      window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: xpToAdd } }));
     }
     
     return { xp: newXP, level: newLevel };
@@ -114,7 +123,9 @@ export async function claimHolidayReward(
     const saved = localStorage.getItem(key);
     if (saved) {
       const data = JSON.parse(saved) as UserProfile;
-      const currentXP = (data.xp || 0) + amount;
+      const isBoost = isBoosterActive(data.xpBoostExpiresAt);
+      const xpToAdd = isBoost ? amount * 2 : amount;
+      const currentXP = (data.xp || 0) + xpToAdd;
       const newLevel = calculateLevel(currentXP);
       
       const newProfile = {
@@ -139,13 +150,13 @@ export async function claimHolidayReward(
         userId,
         holidayId,
         actionType,
-        xpAwarded: amount,
+        xpAwarded: xpToAdd,
         createdAt: new Date()
       }));
       
       window.dispatchEvent(new Event('local_profile_updated'));
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: xpToAdd } }));
       }
       return { xp: currentXP, level: newLevel, alreadyClaimed: false };
     }
@@ -165,11 +176,14 @@ export async function claimHolidayReward(
       const userSnap = await transaction.get(userRef);
       if (!userSnap.exists()) throw new Error("User not found");
 
-      const currentXP = (userSnap.data().xp || 0) + amount;
+      const userData = userSnap.data();
+      const isBoost = isBoosterActive(userData.xpBoostExpiresAt);
+      const xpToAdd = isBoost ? amount * 2 : amount;
+      const currentXP = (userData.xp || 0) + xpToAdd;
       const newLevel = calculateLevel(currentXP);
       
       const updatePayload: any = {
-        xp: increment(amount),
+        xp: increment(xpToAdd),
         level: newLevel,
         updatedAt: serverTimestamp()
       };
@@ -184,13 +198,13 @@ export async function claimHolidayReward(
         userId,
         holidayId,
         actionType,
-        xpAwarded: amount,
+        xpAwarded: xpToAdd,
         createdAt: serverTimestamp()
       });
 
       transaction.update(userRef, updatePayload);
 
-      return { xp: currentXP, level: newLevel, alreadyClaimed: false };
+      return { xp: currentXP, level: newLevel, alreadyClaimed: false, xpAwarded: xpToAdd };
     });
 
     if (result && !result.alreadyClaimed && typeof window !== 'undefined') {
@@ -270,7 +284,9 @@ export async function submitDailyTrivia(
     const saved = localStorage.getItem(key);
     if (saved) {
       const data = JSON.parse(saved) as UserProfile;
-      const currentXP = (data.xp || 0) + amount;
+      const isBoost = isBoosterActive(data.xpBoostExpiresAt);
+      const xpToAdd = isBoost ? amount * 2 : amount;
+      const currentXP = (data.xp || 0) + xpToAdd;
       const newLevel = calculateLevel(currentXP);
       
       const newProfile = {
@@ -295,15 +311,15 @@ export async function submitDailyTrivia(
         date: dateStr,
         actionType: 'trivia',
         isCorrect,
-        xpAwarded: amount,
+        xpAwarded: xpToAdd,
         createdAt: new Date()
       }));
       
       window.dispatchEvent(new Event('local_profile_updated'));
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount } }));
+        window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: xpToAdd } }));
       }
-      return { xp: currentXP, level: newLevel, xpAwarded: amount, alreadyClaimed: false };
+      return { xp: currentXP, level: newLevel, xpAwarded: xpToAdd, alreadyClaimed: false };
     }
     return { alreadyClaimed: false };
   }
@@ -321,11 +337,14 @@ export async function submitDailyTrivia(
       const userSnap = await transaction.get(userRef);
       if (!userSnap.exists()) throw new Error("User not found");
 
-      const currentXP = (userSnap.data().xp || 0) + amount;
+      const userData = userSnap.data();
+      const isBoost = isBoosterActive(userData.xpBoostExpiresAt);
+      const xpToAdd = isBoost ? amount * 2 : amount;
+      const currentXP = (userData.xp || 0) + xpToAdd;
       const newLevel = calculateLevel(currentXP);
 
       const updatePayload: any = {
-        xp: increment(amount),
+        xp: increment(xpToAdd),
         level: newLevel,
         updatedAt: serverTimestamp(),
         'stats.triviaAnswers': increment(1)
@@ -340,13 +359,13 @@ export async function submitDailyTrivia(
         date: dateStr,
         actionType: 'trivia',
         isCorrect,
-        xpAwarded: amount,
+        xpAwarded: xpToAdd,
         createdAt: serverTimestamp()
       });
 
       transaction.update(userRef, updatePayload);
 
-      return { xp: currentXP, level: newLevel, xpAwarded: amount, alreadyClaimed: false };
+      return { xp: currentXP, level: newLevel, xpAwarded: xpToAdd, alreadyClaimed: false };
     });
 
     if (result && !result.alreadyClaimed && typeof window !== 'undefined') {

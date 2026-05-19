@@ -1,0 +1,2 @@
+# National Day Quest Ads.txt
+# This file is used to authorize ad networks to sell ad inventory on nationaldayquest.com

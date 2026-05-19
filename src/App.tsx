@@ -12,6 +12,7 @@ const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(mod
 const ProfileDashboard = lazy(() => import('./components/Profile').then(module => ({ default: module.ProfileDashboard })));
 const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./components/TermsOfService'));
+const NotFound = lazy(() => import('./components/NotFound'));
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
                 <Route path="/profile" element={<ProfileDashboard />} />
                 <Route path="/:date" element={<CalendarView />} />
                 <Route path="/:date/:slug" element={<CalendarView />} />
+                <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
             <Chatbot />

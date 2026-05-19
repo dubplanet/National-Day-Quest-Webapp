@@ -80,6 +80,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
       createdAt: new Date() as any,
       updatedAt: new Date() as any,
+      coins: 100,
+      activeAvatar: 'explorer_scout',
+      unlockedAvatars: ['explorer_scout', 'celebration_seeker', 'holiday_chef'],
+      activeTheme: 'default',
+      unlockedThemes: ['default'],
+      xpBoostExpiresAt: null,
     };
     
     localStorage.setItem(`local_guest_profile_${guestUid}`, JSON.stringify(guestProfile));
@@ -118,6 +124,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (existingProfile.lastLoginDate === yesterday) {
             newStreak += 1;
           } else {
+            if (existingProfile.lastLoginDate && newStreak > 1) {
+              existingProfile.brokenStreakCount = newStreak;
+            }
             newStreak = 1;
           }
           
@@ -183,22 +192,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (existingProfile.lastLoginDate !== today) {
               const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
               let newStreak = existingProfile.stats?.streak || 0;
+              let brokenCount: number | null = null;
               
               if (existingProfile.lastLoginDate === yesterday) {
                 newStreak += 1;
               } else {
+                if (existingProfile.lastLoginDate && newStreak > 1) {
+                  brokenCount = newStreak;
+                }
                 newStreak = 1;
               }
 
               try {
                 const newLevel = calculateLevel((existingProfile.xp || 0) + XP_REWARDS.CONSISTENCY);
-                await updateDoc(profileRef, {
+                const updates: any = {
                   lastLoginDate: today,
                   'stats.streak': newStreak,
                   xp: increment(XP_REWARDS.CONSISTENCY),
                   level: newLevel,
                   updatedAt: serverTimestamp()
-                });
+                };
+                if (brokenCount !== null) {
+                  updates.brokenStreakCount = brokenCount;
+                }
+                await updateDoc(profileRef, updates);
                 if (typeof window !== 'undefined') {
                   window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: XP_REWARDS.CONSISTENCY } }));
                 }
@@ -232,6 +249,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               },
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
+              coins: 100,
+              activeAvatar: 'explorer_scout',
+              unlockedAvatars: ['explorer_scout', 'celebration_seeker', 'holiday_chef'],
+              activeTheme: 'default',
+              unlockedThemes: ['default'],
+              xpBoostExpiresAt: null,
             };
             try {
               await setDoc(profileRef, newProfile);
