@@ -20,7 +20,7 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
       const dateStr = `${yearStr}-${mmDd}`;
       names.forEach(name => {
         localHolidays.push({
-          id: `local-${yearStr}-${dateStr}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+          id: `local-${dateStr}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
           name: name,
           date: dateStr,
           description: `${name} is observed on this day.`,
@@ -37,7 +37,7 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
     if (h.month === month) {
       const dateStr = `${yearStr}-${(h.month + 1).toString().padStart(2, '0')}-${h.dayOfMonth.toString().padStart(2, '0')}`;
       localHolidays.push({
-        id: `local-${yearStr}-${dateStr}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        id: `local-${dateStr}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         name: h.name,
         date: dateStr,
         description: `${h.name} is a holiday observed in ${yearStr}.`,

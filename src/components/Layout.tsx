@@ -1,18 +1,16 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles } from 'lucide-react';
+import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
 import { signInWithGoogle, signInAsGuest, logout, auth } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Key, UserPlus } from 'lucide-react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { checkTodayReminders, markAsSent, subscribeToUserReminders } from '../services/reminderService';
+import { checkTodayReminders, markAsSent } from '../services/reminderService';
 import { Toast } from './Toast';
-import { getHolidays } from '../services/holidayService';
-import { getCategoryColor, getDailyThemeColor, triggerConfetti } from '../lib/utils';
+import { getDailyThemeColor, triggerConfetti } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
-import { THEMES, getCoins } from '../services/coinService';
+import { THEMES } from '../services/coinService';
 import { MagneticButton } from './MagneticButton';
 
 const CookieBanner = React.lazy(() => import('./CookieBanner'));

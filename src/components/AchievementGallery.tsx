@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Badge, checkAchievements } from '../services/badgeService';
+import { checkAchievements } from '../services/badgeService';
 import { UserProfile } from '../types';
 import { Trophy, Lock } from 'lucide-react';
 

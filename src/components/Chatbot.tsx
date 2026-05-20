@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageCircle, X, Send, Sparkles, MapPin, Smile, Cpu, Terminal } from 'lucide-react';
+import { MessageCircle, X, Send, Sparkles, Smile } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getOracleResponse } from '../services/geminiService';
 import { getHolidays } from '../services/holidayService';

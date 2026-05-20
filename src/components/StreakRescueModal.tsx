@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Flame, Coins, ShieldAlert, Check, Loader2, X, AlertTriangle } from 'lucide-react';
+import { Flame, Coins, Loader2, X, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { repairStreak, dismissStreakRescue } from '../services/coinService';
 import { triggerConfetti } from '../lib/utils';

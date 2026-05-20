@@ -49,6 +49,47 @@ export const CelebrationCardGenerator: React.FC<CelebrationCardGeneratorProps> =
     }
   };
 
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+
+  const shareCard = async () => {
+    if (!generatedImage) return;
+    setShareFeedback(null);
+    try {
+      const response = await fetch(generatedImage);
+      const blob = await response.blob();
+      const file = new File([blob], `celebration-${celebrationType.toLowerCase()}.png`, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Celebration Card for ${recipient}`,
+          text: `Check out this 3D Celebration Card generated for ${recipient}!`,
+        });
+      } else if (navigator.share) {
+        await navigator.share({
+          title: `Celebration Card for ${recipient}`,
+          text: `Check out this 3D Celebration Card generated for ${recipient}!`,
+          url: window.location.origin
+        });
+      } else {
+        await navigator.clipboard.writeText(generatedImage);
+        setShareFeedback("Copied to Clipboard!");
+        setTimeout(() => setShareFeedback(null), 3000);
+      }
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        console.error("Error sharing card:", err);
+        try {
+          await navigator.clipboard.writeText(generatedImage);
+          setShareFeedback("Copied to Clipboard!");
+          setTimeout(() => setShareFeedback(null), 3000);
+        } catch (clipErr) {
+          console.error("Clipboard copy failed:", clipErr);
+        }
+      }
+    }
+  };
+
   const downloadImage = () => {
     if (!generatedImage) return;
     const link = document.createElement('a');
@@ -218,11 +259,14 @@ export const CelebrationCardGenerator: React.FC<CelebrationCardGeneratorProps> =
                     <button 
                       onClick={downloadImage}
                       className="p-3 bg-white text-slate-900 rounded-xl hover:scale-110 transition-transform"
+                      title="Download Image"
                     >
                       <Download className="w-5 h-5" />
                     </button>
                     <button 
+                      onClick={shareCard}
                       className="p-3 bg-white text-slate-900 rounded-xl hover:scale-110 transition-transform"
+                      title="Share Card"
                     >
                       <Share2 className="w-5 h-5" />
                     </button>
@@ -230,12 +274,25 @@ export const CelebrationCardGenerator: React.FC<CelebrationCardGeneratorProps> =
                 </div>
               </div>
 
+              {shareFeedback && (
+                <div className="text-center text-xs font-black text-emerald-500 uppercase tracking-widest animate-pulse">
+                  {shareFeedback}
+                </div>
+              )}
+
               <div className="flex gap-4">
                 <button
                   onClick={() => setGeneratedImage(null)}
                   className="flex-grow h-14 bg-slate-100 text-slate-900 rounded-2xl font-black uppercase tracking-widest hover:bg-slate-200 transition-colors"
                 >
                   Create Another
+                </button>
+                <button
+                  onClick={shareCard}
+                  className="flex-grow h-14 bg-indigo-650 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-indigo-700 transition-all flex items-center justify-center gap-2"
+                >
+                  <Share2 className="w-5 h-5" />
+                  <span>Share Card</span>
                 </button>
               </div>
             </motion.div>
