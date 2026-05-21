@@ -9,7 +9,7 @@ import { isToday, parseISO } from "date-fns";
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // Models
-const TEXT_MODEL = "gemini-3-flash-preview";
+const TEXT_MODEL = "gemini-2.5-flash";
 const IMAGE_MODEL = "gemini-2.5-flash-image";
 
 export async function validateQuestStatus(selectedDate: string) {
@@ -643,11 +643,17 @@ function normalizeUrl(url: string | undefined): string {
 
 
 
-export async function fetchRealTimeDeals(holidayName: string, date: string) {
+export async function fetchRealTimeDeals(
+  holidayName: string,
+  date: string,
+  categories: string[] = [],
+  isFoodDeal = false,
+  isRetailDeal = false
+) {
   // Get today's date in Eastern Time (America/New_York) to ensure consistent 12:00 AM start
   const todayEST = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-  const fallbackDeals = getCategoryDeals(holidayName).map(deal => ({
+  const fallbackDeals = getCategoryDeals(holidayName, categories, isFoodDeal, isRetailDeal).map(deal => ({
     ...deal,
     link: normalizeUrl(deal.link)
   }));
@@ -657,8 +663,11 @@ export async function fetchRealTimeDeals(holidayName: string, date: string) {
     return fallbackDeals;
   }
 
+  // Bypassed in development/local environment for easier testing of different days' routes/states
+  const isDev = process.env.NODE_ENV !== 'production' || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
+
   // Scenario B: Future Date
-  if (date > todayEST) {
+  if (!isDev && date > todayEST) {
     return [{
       store: "🕵️‍♂️ Deal Hunters",
       offer: `The deal hunters are still scouting! Real-time discounts for ${holidayName} are released exactly on ${date}. Save this date and check back to grab your exclusive offers!`,
@@ -668,7 +677,7 @@ export async function fetchRealTimeDeals(holidayName: string, date: string) {
   }
 
   // Scenario C: Past Date
-  if (date < todayEST) {
+  if (!isDev && date < todayEST) {
     return [{
       store: "⏰ Past Event",
       offer: `The celebration for ${holidayName} on ${date} has concluded. Real-time deals are only active on the day of the event. Check the calendar for upcoming holidays!`,
@@ -706,6 +715,7 @@ REQUIRED OUTPUT SIZE:
 - Generate exactly 10 to 12 highly specific, relevant deals. Do not return only 4 or 5 deals.
 
 THEMATIC RELEVANCE IS MANDATORY:
+- You are a deal-generation API. You MUST tie the deal directly to the primary theme of the provided event. For example, if the event is about fitness, do not suggest fast food delivery; suggest gym gear or healthy meal prep. Avoid generic terms like 'celebratory' or 'celebration supplies' unless the event is explicitly a party holiday.
 - Every single deal MUST be directly relevant to the theme of "${holidayName}".
 - For example, if it is a food holiday, search for deals at relevant restaurants, diners, and specialty food merchants.
 - If it is a nature, gardening, or outdoor holiday, search for deals at REI, Home Depot, nurseries, or eco-friendly brands.

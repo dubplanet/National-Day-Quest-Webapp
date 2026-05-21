@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake } from 'lucide-react';
+import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check } from 'lucide-react';
 import { isToday, parseISO, differenceInHours, startOfDay } from 'date-fns';
 import { Holiday } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -39,6 +39,9 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const [shareXClaimed, setShareXClaimed] = useState(false);
   const [shareFbClaimed, setShareFbClaimed] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
+  const [copiedEntire, setCopiedEntire] = useState(false);
+  const [copiedDescription, setCopiedDescription] = useState(false);
+  const [copiedHistory, setCopiedHistory] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,7 +82,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           setFetchingDeals(true);
         }
         try {
-          const deals = await fetchRealTimeDeals(holiday.name, holiday.date);
+          const deals = await fetchRealTimeDeals(holiday.name, holiday.date, holiday.categories, holiday.isFoodDeal, holiday.isRetailDeal);
           if (active) {
             setRealTimeDeals(deals);
             setDealsFetched(true);
@@ -111,6 +114,9 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
 
   useEffect(() => {
+    const isFutureHoliday = getTimeRemaining(holiday.date).total > 0;
+    if (!isFutureHoliday) return;
+
     const timer = setInterval(() => {
       setTimeLeft(getTimeRemaining(holiday.date));
     }, 1000);
@@ -354,9 +360,58 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     }
   };
 
+  const handleCopyEntireDetails = async () => {
+    const cleanDescription = holiday.description.replace(/Tap details to learn more!/gi, '').trim();
+    let textToCopy = `🎉 ${holiday.name} (${formatToMMDDYYYY(holiday.date)})\n`;
+    textToCopy += `Category: ${holiday.category}\n\n`;
+    textToCopy += `Description:\n${cleanDescription}\n\n`;
+    
+    if (holidayHistory) {
+      // Clean HTML tags and parse markdown formatting if any
+      textToCopy += `Statistical & Historical Archive:\n${holidayHistory.replace(/<[^>]*>/g, '')}\n\n`;
+    }
+    
+    if (realTimeDeals && realTimeDeals.length > 0) {
+      textToCopy += `Active Deals:\n`;
+      realTimeDeals.forEach((deal) => {
+        textToCopy += `- [${deal.store}] ${deal.offer}${deal.code && deal.code !== 'No code needed' ? ` (Code: ${deal.code})` : ''}\n`;
+      });
+    }
+    
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopiedEntire(true);
+      setToast({ message: 'Entire details copied to clipboard!', type: 'success', duration: 1500 });
+      setTimeout(() => setCopiedEntire(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy text:', err);
+      setToast({ message: 'Failed to copy text', type: 'error', duration: 1500 });
+    }
+  };
 
+  const handleCopyDescription = async () => {
+    const cleanDescription = holiday.description.replace(/Tap details to learn more!/gi, '').trim();
+    try {
+      await navigator.clipboard.writeText(cleanDescription);
+      setCopiedDescription(true);
+      setToast({ message: 'Description copied!', type: 'success', duration: 1500 });
+      setTimeout(() => setCopiedDescription(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy description:', err);
+    }
+  };
 
-
+  const handleCopyHistory = async () => {
+    if (!holidayHistory) return;
+    try {
+      await navigator.clipboard.writeText(holidayHistory);
+      setCopiedHistory(true);
+      setToast({ message: 'History copied!', type: 'success', duration: 1500 });
+      setTimeout(() => setCopiedHistory(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy history:', err);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 lg:p-8 bg-slate-900/60 backdrop-blur-sm">
@@ -402,16 +457,44 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest">{formatToMMDDYYYY(holiday.date)}</span>
                 </div>
                 <h1 className="text-2xl md:text-3xl font-black text-slate-900 leading-tight uppercase tracking-tight">{holiday.name}</h1>
-                <p className="text-slate-700 mt-3 leading-relaxed font-bold text-base md:text-lg">
-                  {holiday.description.replace(/Tap details to learn more!/gi, '').trim()}
-                </p>
+                <div className="flex items-start justify-between gap-4 mt-3">
+                  <p className="text-slate-700 leading-relaxed font-bold text-base md:text-lg flex-grow">
+                    {holiday.description.replace(/Tap details to learn more!/gi, '').trim()}
+                  </p>
+                  <button
+                    onClick={handleCopyDescription}
+                    className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
+                    title="Copy description text"
+                  >
+                    {copiedDescription ? (
+                      <Check className="w-4 h-4 text-emerald-500" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Scholarly Historical Archive Section (Lore) */}
               <div className="bg-slate-50 rounded-[2.5rem] p-6 md:p-8 border border-slate-100 shadow-sm relative overflow-hidden">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-1 h-5 bg-slate-900 rounded-full" />
-                  <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">Statistical & Historical Archive</h2>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-1 h-5 bg-slate-900 rounded-full" />
+                    <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">Statistical & Historical Archive</h2>
+                  </div>
+                  {holidayHistory && !loadingHistory && (
+                    <button
+                      onClick={handleCopyHistory}
+                      className="p-2 hover:bg-slate-200 rounded-xl text-slate-500 hover:text-slate-700 transition-all cursor-pointer animate-none hover:scale-105 active:scale-95"
+                      title="Copy historical archive text"
+                    >
+                      {copiedHistory ? (
+                        <Check className="w-4 h-4 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+                  )}
                 </div>
 
                 <div className={`prose prose-slate max-w-none transition-all duration-500 overflow-hidden relative ${!isHistoryExpanded ? 'max-h-[120px]' : 'max-h-[2000px]'}`}>
@@ -541,6 +624,21 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                       +50
                     </div>
                   )}
+                </MagneticButton>
+
+                <MagneticButton
+                  onClick={handleCopyEntireDetails}
+                  className={`h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] relative group overflow-hidden ${copiedEntire
+                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
+                    : 'bg-white border-2 border-slate-100 text-slate-900 hover:bg-slate-50'
+                    }`}
+                >
+                  {copiedEntire ? (
+                    <Check className="w-4 h-4 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-4 h-4 text-slate-500 group-hover:text-slate-900 transition-colors" />
+                  )}
+                  <span>{copiedEntire ? 'Details Copied' : 'Copy Details'}</span>
                 </MagneticButton>
               </div>
 

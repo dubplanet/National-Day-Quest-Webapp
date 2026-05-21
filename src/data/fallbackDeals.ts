@@ -1,5 +1,38 @@
-export function getCategoryDeals(holidayName: string): any[] {
-  const nameLower = holidayName.toLowerCase();
+export function getCategoryDeals(
+  holidayName: string,
+  categories: string[] = [],
+  isFoodDeal = false,
+  isRetailDeal = false
+): any[] {
+  const catsLower = categories.map(c => c.toLowerCase());
+  let extraKeywords = "";
+  for (const cat of categories) {
+    const c = cat.toLowerCase();
+    if (c === "food" || c === "beverages" || c === "drinks" || c === "dining") {
+      extraKeywords += " burger fast food restaurant";
+    } else if (c === "activity" || c === "fitness" || c === "sports") {
+      extraKeywords += " fitness sport gym active running";
+    } else if (c === "learning" || c === "education" || c === "science" || c === "technology") {
+      extraKeywords += " tech science technology education learning book";
+    } else if (c === "social" || c === "family" || c === "relationship") {
+      extraKeywords += " family friend social love community";
+    } else if (c === "creative" || c === "art" || c === "crafts") {
+      extraKeywords += " art crafts creativity design";
+    } else if (c === "shopping" || c === "retail") {
+      extraKeywords += " shopping fashion retail store";
+    } else if (c === "travel" || c === "adventure") {
+      extraKeywords += " travel trip vacation adventure";
+    }
+  }
+
+  if (isFoodDeal) {
+    extraKeywords += " burger fast food restaurant";
+  }
+  if (isRetailDeal) {
+    extraKeywords += " shopping fashion retail store";
+  }
+
+  const nameLower = (holidayName + " " + categories.join(" ") + extraKeywords).toLowerCase();
 
   // 1. Pizza & Italian Food
   if (
@@ -986,55 +1019,91 @@ export function getCategoryDeals(holidayName: string): any[] {
   }
 
   // 14. DEFAULT / General Celebration (Rich fallback)
+  const isFoodRelated = isFoodDeal || catsLower.includes('food') || catsLower.includes('dining') || catsLower.includes('restaurant') || catsLower.includes('restaurants');
+
+  if (isFoodRelated) {
+    return [
+      {
+        store: "Uber Eats",
+        offer: "$15 Off your first local gourmet dinner order of $20+",
+        link: "https://www.ubereats.com",
+        code: "US15EATS",
+        expiration: "End of year"
+      },
+      {
+        store: "DoorDash",
+        offer: "$10 Off your celebratory food or snack delivery order of $15+",
+        link: "https://www.doordash.com",
+        code: "FESTIVAL10",
+        expiration: "Tonight at 11:59 PM"
+      },
+      {
+        store: "Grubhub",
+        offer: "Free food delivery on orders over $15 for Grubhub+ members",
+        link: "https://www.grubhub.com",
+        code: "DELISHFREE",
+        expiration: "Today Only"
+      },
+      {
+        store: "Target",
+        offer: "Save 10% on celebration supplies, snacks, and decorations",
+        link: "https://www.target.com",
+        code: "Claim in App",
+        expiration: "This Saturday"
+      },
+      {
+        store: "Amazon Deals",
+        offer: "Save up to 40% on daily celebration gifts and quest supplies",
+        link: "https://www.amazon.com",
+        code: "No code needed",
+        expiration: "Ongoing"
+      },
+      {
+        store: "Etsy",
+        offer: "10% Off selected handcrafted decorations and celebration sets",
+        link: "https://www.etsy.com",
+        code: "QUEST10",
+        expiration: "Limited time"
+      },
+      {
+        store: "Gourmet Gift Baskets",
+        offer: "15% Off all premium holiday and celebration gift baskets",
+        link: "https://www.gourmetgiftbaskets.com",
+        code: "CELEBRATE15",
+        expiration: "48 Hours"
+      },
+      {
+        store: "National Day Quest",
+        offer: "25% Off Deluxe Quest Kits (includes badges, stickers, and maps)",
+        link: "https://nationaldayquest.com",
+        code: "QUEST25",
+        expiration: "Today Only"
+      }
+    ];
+  }
+
+  // Non-food default / General celebration (No food delivery apps)
   return [
     {
-      store: "Uber Eats",
-      offer: "$15 Off your first local gourmet dinner order of $20+",
-      link: "https://www.ubereats.com",
-      code: "US15EATS",
-      expiration: "End of year"
-    },
-    {
-      store: "DoorDash",
-      offer: "$10 Off your celebratory food or snack delivery order of $15+",
-      link: "https://www.doordash.com",
-      code: "FESTIVAL10",
-      expiration: "Tonight at 11:59 PM"
-    },
-    {
-      store: "Grubhub",
-      offer: "Free food delivery on orders over $15 for Grubhub+ members",
-      link: "https://www.grubhub.com",
-      code: "DELISHFREE",
-      expiration: "Today Only"
-    },
-    {
       store: "Target",
-      offer: "Save 10% on celebration supplies, snacks, and decorations",
+      offer: "Save 10% on celebration supplies, decorations, and party essentials",
       link: "https://www.target.com",
       code: "Claim in App",
       expiration: "This Saturday"
     },
     {
       store: "Amazon Deals",
-      offer: "Save up to 40% on daily celebration gifts and quest supplies",
+      offer: "Save up to 40% on daily celebration gifts, stationery, and quest gear",
       link: "https://www.amazon.com",
       code: "No code needed",
       expiration: "Ongoing"
     },
     {
       store: "Etsy",
-      offer: "10% Off selected handcrafted decorations and celebration sets",
+      offer: "10% Off selected handcrafted custom gifts, decorations, and celebration sets",
       link: "https://www.etsy.com",
       code: "QUEST10",
       expiration: "Limited time"
-    },
-    {
-      store: "Gourmet Gift Baskets",
-      offer: "15% Off all premium holiday and celebration gift baskets",
-      link: "https://www.gourmetgiftbaskets.com",
-      code: "CELEBRATE15",
-      expiration: "48 Hours"
     },
     {
       store: "National Day Quest",
@@ -1042,6 +1111,34 @@ export function getCategoryDeals(holidayName: string): any[] {
       link: "https://nationaldayquest.com",
       code: "QUEST25",
       expiration: "Today Only"
+    },
+    {
+      store: "Best Buy",
+      offer: "Special discounts on daily electronics and tech celebration gear",
+      link: "https://www.bestbuy.com",
+      code: "No code needed",
+      expiration: "This Saturday"
+    },
+    {
+      store: "Macy's",
+      offer: "Save 15% on style, accessories, and home goods for your celebration",
+      link: "https://www.macys.com",
+      code: "MACY15",
+      expiration: "Limited time"
+    },
+    {
+      store: "Walmart",
+      offer: "Save on home goods, outdoor gear, and everyday celebration essentials",
+      link: "https://www.walmart.com",
+      code: "No code needed",
+      expiration: "Ongoing"
+    },
+    {
+      store: "CVS Pharmacy",
+      offer: "Save 20% on photo prints and custom celebration card orders",
+      link: "https://www.cvs.com",
+      code: "20PRINT",
+      expiration: "This Saturday"
     }
   ];
 }
