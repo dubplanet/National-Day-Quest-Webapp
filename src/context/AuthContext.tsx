@@ -124,9 +124,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (existingProfile.lastLoginDate === yesterday) {
             newStreak += 1;
           } else {
-            if (existingProfile.lastLoginDate && newStreak > 1) {
-              existingProfile.brokenStreakCount = newStreak;
-            }
             newStreak = 1;
           }
           
@@ -192,14 +189,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (existingProfile.lastLoginDate !== today) {
               const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
               let newStreak = existingProfile.stats?.streak || 0;
-              let brokenCount: number | null = null;
               
               if (existingProfile.lastLoginDate === yesterday) {
                 newStreak += 1;
               } else {
-                if (existingProfile.lastLoginDate && newStreak > 1) {
-                  brokenCount = newStreak;
-                }
                 newStreak = 1;
               }
 
@@ -212,9 +205,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   level: newLevel,
                   updatedAt: serverTimestamp()
                 };
-                if (brokenCount !== null) {
-                  updates.brokenStreakCount = brokenCount;
-                }
                 await updateDoc(profileRef, updates);
                 if (typeof window !== 'undefined') {
                   window.dispatchEvent(new CustomEvent('xp_rewarded', { detail: { amount: XP_REWARDS.CONSISTENCY } }));

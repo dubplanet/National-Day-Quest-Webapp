@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
-import { signInWithGoogle, signInAsGuest, logout, auth } from '../lib/firebase';
+import { signInWithGoogle, logout, auth } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { checkTodayReminders, markAsSent } from '../services/reminderService';
@@ -15,10 +15,9 @@ import { MagneticButton } from './MagneticButton';
 
 const CookieBanner = React.lazy(() => import('./CookieBanner'));
 const CoinShop = React.lazy(() => import('./CoinShop').then(module => ({ default: module.CoinShop })));
-const StreakRescueModal = React.lazy(() => import('./StreakRescueModal').then(module => ({ default: module.StreakRescueModal })));
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, profile, isAdmin, signInAsLocalGuest } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const { searchQuery, setSearchQuery } = useSearch();
   const location = useLocation();
   const [showSignInOptions, setShowSignInOptions] = React.useState(false);
@@ -180,30 +179,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     }
   };
 
-  const handleGuestSignIn = async () => {
-    if (authLoading) return;
-    setAuthLoading(true);
-    setAuthError('');
-    try {
-      await signInAsGuest();
-      setShowSignInOptions(false);
-    } catch (err: any) {
-      console.warn('Firebase guest sign-in failed, falling back to Local Guest Mode:', err);
-      try {
-        signInAsLocalGuest();
-        setShowSignInOptions(false);
-        setActiveToast({
-          message: 'Welcome to Local Guest Mode!',
-          type: 'success'
-        });
-      } catch (fallbackErr: any) {
-        setAuthError(fallbackErr.message || 'Guest login failed');
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -228,24 +203,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       setPassword('');
       setDisplayName('');
     } catch (err: any) {
-      if (err.message && (err.message.includes('operation-not-allowed') || err.message.includes('admin-restricted-operation'))) {
-        console.warn('Firebase Auth is restricted. Automatically redirecting to Local Guest Mode...', err);
-        try {
-          signInAsLocalGuest();
-          setShowEmailModal(false);
-          setShowSignInOptions(false);
-          setEmail('');
-          setPassword('');
-          setDisplayName('');
-          setActiveToast({
-            message: 'Firebase Auth is restricted. Logged in as Local Guest!',
-            type: 'success'
-          });
-          return;
-        } catch (fallbackErr: any) {
-          setAuthError('Local Guest Mode failed to load.');
-        }
-      }
       setAuthError(err.message || 'Authentication failed');
     } finally {
       setAuthLoading(false);
@@ -466,16 +423,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                           </div>
                           Create Account
                         </MagneticButton>
-                        <MagneticButton
-                          onClick={handleGuestSignIn}
-                          disabled={authLoading}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1 border-t border-slate-100/60 pt-3"
-                        >
-                          <div className="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shadow-sm">
-                            <Sparkles className="w-4 h-4 text-white animate-pulse" />
-                          </div>
-                          Continue as Guest
-                        </MagneticButton>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -670,18 +617,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
       </AnimatePresence>
 
-      {/* Streak Rescue Pop-up Intercept */}
-      <AnimatePresence>
-        {profile?.brokenStreakCount && profile.brokenStreakCount > 1 && (
-          <React.Suspense fallback={null}>
-            <StreakRescueModal
-              brokenStreakCount={profile.brokenStreakCount}
-              onClose={() => {}}
-              onOpenCoinShop={() => setShowCoinShop(true)}
-            />
-          </React.Suspense>
-        )}
-      </AnimatePresence>
 
       </div>
     </div>

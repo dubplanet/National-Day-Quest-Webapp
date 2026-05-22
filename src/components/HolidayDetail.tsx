@@ -21,7 +21,7 @@ interface HolidayDetailProps {
 }
 
 export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }) => {
-  const { user, profile, signInAsLocalGuest } = useAuth();
+  const { user, profile } = useAuth();
   const [holidayFacts, setHolidayFacts] = useState<string>('');
   const [holidayHistory, setHolidayHistory] = useState<string>('');
   const [loadingAi, setLoadingAi] = useState(false);
@@ -212,13 +212,24 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   }, [holiday.id, user?.uid]);
 
   const handleShare = async (platform: string) => {
-    let activeUser = user;
-    if (!activeUser) {
+    if (platform === 'copy') {
+      const baseUrl = window.location.origin;
+      const dateStr = holiday.date;
+      const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const url = `${baseUrl}/${dateStr}/${slug}`;
       try {
-        activeUser = await signInAsLocalGuest();
-      } catch (err) {
-        console.error("Local guest login failed:", err);
+        await navigator.clipboard.writeText(url);
+      } catch (clipErr) {
+        console.warn('Clipboard write blocked or failed:', clipErr);
       }
+      setToast({ message: 'Link copied to clipboard!', type: 'success', duration: 1500 });
+      return;
+    }
+
+    if (!user) {
+      window.dispatchEvent(new CustomEvent('open_auth_modal'));
+      setToast({ message: 'Please sign in to earn XP rewards!', type: 'error', duration: 3000 });
+      return;
     }
 
     const text = `Celebrating ${holiday.name} today! check it out on National Day Quest.`;
@@ -245,19 +256,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       case 'whatsapp':
         shareUrl = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
         break;
-      case 'copy':
-        try {
-          await navigator.clipboard.writeText(url);
-        } catch (clipErr) {
-          console.warn('Clipboard write blocked or failed:', clipErr);
-        }
-        setToast({ message: 'Link copied to clipboard!', type: 'success', duration: 1500 });
-        return;
     }
 
     if (shareUrl) {
       window.open(shareUrl, '_blank');
-      if (activeUser?.uid && actionType && !isClaimed) {
+      if (user.uid && actionType && !isClaimed) {
         if (!activeToday) {
           if (isFuture) {
             setToast({ message: getFutureWaitMessage(), type: 'error', duration: 1500 });
@@ -267,7 +270,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           return;
         }
 
-        const result = await claimHolidayReward(activeUser.uid, holiday.id, holiday.date, actionType);
+        const result = await claimHolidayReward(user.uid, holiday.id, holiday.date, actionType);
         if ('status' in result && result.status === 'NOT_ACTIVE') {
           setToast({ message: 'Quest not active yet!', type: 'error', duration: 1500 });
           return;
@@ -286,13 +289,10 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   };
 
   const handleAllianceClick = async () => {
-    let activeUser = user;
-    if (!activeUser) {
-      try {
-        activeUser = await signInAsLocalGuest();
-      } catch (err) {
-        console.error("Local guest login failed:", err);
-      }
+    if (!user) {
+      window.dispatchEvent(new CustomEvent('open_auth_modal'));
+      setToast({ message: 'Please sign in to join the alliance!', type: 'error', duration: 3000 });
+      return;
     }
 
     if (allianceClaimed) {
@@ -306,7 +306,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     const url = `${baseUrl}/${dateStr}/${slug}`;
 
     const handleSuccess = async () => {
-      if (activeUser?.uid) {
+      if (user.uid) {
         if (!activeToday) {
           if (isFuture) {
             setToast({ message: getFutureWaitMessage(), type: 'error', duration: 1500 });
@@ -317,7 +317,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           return;
         }
 
-        const result = await claimHolidayReward(activeUser.uid, holiday.id, holiday.date, 'alliance');
+        const result = await claimHolidayReward(user.uid, holiday.id, holiday.date, 'alliance');
         if ('status' in result && result.status === 'NOT_ACTIVE') {
           setToast({ message: 'Quest not active yet!', type: 'error', duration: 1500 });
           return;
