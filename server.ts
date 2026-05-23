@@ -1,9 +1,12 @@
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
+import fs from "fs";
 import admin from "firebase-admin";
 import { format, addDays } from "date-fns";
 import dotenv from "dotenv";
+import { nationalRegistry } from "./src/data/nationalRegistry";
+import { floatingHolidays } from "./src/data/floatingHolidays";
 
 dotenv.config();
 
@@ -202,9 +205,196 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    // Serve static assets, but do not serve index.html automatically on root request
+    app.use(express.static(distPath, { index: false }));
+    
+    app.get('*', async (req, res) => {
+      try {
+        const filePath = path.join(distPath, 'index.html');
+        if (!fs.existsSync(filePath)) {
+          return res.status(404).send("index.html not found");
+        }
+        
+        let html = fs.readFileSync(filePath, 'utf8');
+        
+        // Parse url path to check if it matches holiday or date hub patterns
+        const urlPath = req.path;
+        let targetDate = "";
+        let targetSlug = "";
+        
+        // Matches: /what-national-day-is-today-YYYY-MM-DD or /YYYY-MM-DD
+        const hubRegex = /^\/(?:what-national-day-is-today-)?(\d{4}-\d{2}-\d{2})\/?$/i;
+        // Matches: /what-national-day-is-today-YYYY-MM-DD/holiday-slug or /YYYY-MM-DD/holiday-slug
+        const holidayRegex = /^\/(?:what-national-day-is-today-)?(\d{4}-\d{2}-\d{2})\/([a-z0-9-]+)\/?$/i;
+        
+        const hubMatch = urlPath.match(hubRegex);
+        const holidayMatch = urlPath.match(holidayRegex);
+        
+        if (hubMatch) {
+          targetDate = hubMatch[1];
+        } else if (holidayMatch) {
+          targetDate = holidayMatch[1];
+          targetSlug = holidayMatch[2];
+        }
+        
+        if (targetDate) {
+          const [year, monthStr, dayStr] = targetDate.split("-");
+          const monthInt = parseInt(monthStr, 10) - 1;
+          const dayInt = parseInt(dayStr, 10);
+          
+          let title = `What national day is today? ${monthStr}/${dayStr}/${year}`;
+          let description = `Discover today's national holidays, special events, and fun history for ${monthStr}/${dayStr}/${year}. Join our interactive daily quest, test your trivia knowledge, and earn badges!`;
+          const pageUrl = `https://nationaldayquest.com${urlPath}`;
+          let schemaData: any = null;
+          
+          let holidaysForDay: any[] = [];
+          
+          // Load enriched calendar details from Firestore
+          try {
+            const cacheId = `calendar-${year}-${monthStr}`;
+            const firestore = getDb();
+            const cacheDoc = await firestore.collection("holiday_calendars").doc(cacheId).get();
+            if (cacheDoc.exists) {
+              const data = cacheDoc.data();
+              const allHolidays = data?.holidays || [];
+              holidaysForDay = allHolidays.filter((h: any) => h.date === targetDate);
+            }
+          } catch (dbErr) {
+            console.warn("Firestore calendar fetch failed, using local registries:", dbErr);
+          }
+          
+          // Fallback to local registries
+          if (holidaysForDay.length === 0) {
+            const mmDd = `${monthStr}-${dayStr}`;
+            if (nationalRegistry[mmDd]) {
+              nationalRegistry[mmDd].forEach(name => {
+                holidaysForDay.push({
+                  name,
+                  date: targetDate,
+                  categories: ["National Day"],
+                  description: `${name} is observed on ${monthStr}/${dayStr} every year.`
+                });
+              });
+            }
+            const yearFloats = floatingHolidays[parseInt(year, 10)] || [];
+            yearFloats.forEach(h => {
+              if (h.month === monthInt && h.dayOfMonth === dayInt) {
+                holidaysForDay.push({
+                  name: h.name,
+                  date: targetDate,
+                  categories: ["Holiday"],
+                  description: `${h.name} is a holiday observed in ${year}.`
+                });
+              }
+            });
+          }
+          
+          if (targetSlug) {
+            // Find specific holiday matching slug
+            const holiday = holidaysForDay.find(h => {
+              const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+              return slug === targetSlug;
+            });
+            
+            if (holiday) {
+              title = `${holiday.name} | ${monthStr}/${dayStr}/${year} | National Day Quest`;
+              description = holiday.description || `Celebrate ${holiday.name} on ${monthStr}/${dayStr}/${year}. Complete daily trivia, explore live discounts, and form alliances to earn XP!`;
+              
+              schemaData = {
+                "@context": "https://schema.org",
+                "@graph": [
+                  {
+                    "@type": "WebApplication",
+                    "@id": "https://nationaldayquest.com/#app",
+                    "name": "National Day Quest",
+                    "url": "https://nationaldayquest.com/",
+                    "applicationCategory": "EducationalGame, CalendarApplication",
+                    "operatingSystem": "All",
+                    "offers": {
+                      "@type": "Offer",
+                      "price": "0",
+                      "priceCurrency": "USD"
+                    }
+                  },
+                  {
+                    "@type": "Event",
+                    "@id": `${pageUrl}#event`,
+                    "name": holiday.name,
+                    "startDate": targetDate,
+                    "endDate": targetDate,
+                    "description": description,
+                    "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+                    "eventStatus": "https://schema.org/EventScheduled",
+                    "location": {
+                      "@type": "VirtualLocation",
+                      "url": pageUrl
+                    },
+                    "about": {
+                      "@type": "Thing",
+                      "name": "National Celebration"
+                    }
+                  }
+                ]
+              };
+            }
+          } else {
+            // Date Hub URL
+            const holidayNames = holidaysForDay.map(h => h.name).join(", ");
+            if (holidayNames) {
+              description = `What national day is today? ${monthStr}/${dayStr}/${year} is: ${holidayNames}. Discover daily trivia, scan active deals, and join the quest!`;
+            }
+            
+            schemaData = {
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "WebApplication",
+                  "@id": "https://nationaldayquest.com/#app",
+                  "name": "National Day Quest",
+                  "url": "https://nationaldayquest.com/",
+                  "applicationCategory": "EducationalGame, CalendarApplication",
+                  "operatingSystem": "All",
+                  "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD"
+                  }
+                },
+                {
+                  "@type": "FAQPage",
+                  "mainEntity": [{
+                    "@type": "Question",
+                    "name": "What national day is today?",
+                    "acceptedAnswer": {
+                      "@type": "Answer",
+                      "text": `${monthStr}/${dayStr}/${year} is ${holidayNames || 'not populated yet'}. Join the quest to solve trivia and claim discounts!`
+                    }
+                  }]
+                }
+              ]
+            };
+          }
+          
+          // Inject updated metadata into HTML string
+          html = html.replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`);
+          html = html.replace(/<meta name="description" content="[^"]*"/i, `<meta name="description" content="${description}"`);
+          html = html.replace(/<meta property="og:title" content="[^"]*"/i, `<meta property="og:title" content="${title}"`);
+          html = html.replace(/<meta property="og:description" content="[^"]*"/i, `<meta property="og:description" content="${description}"`);
+          html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
+          html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${title}"`);
+          html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${description}"`);
+          
+          if (schemaData) {
+            const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
+            html = html.replace('</head>', `${schemaTag}\n</head>`);
+          }
+        }
+        
+        res.send(html);
+      } catch (err) {
+        console.error("Error generating dynamic tags in wildcard route:", err);
+        res.sendFile(path.join(distPath, 'index.html'));
+      }
     });
   }
 

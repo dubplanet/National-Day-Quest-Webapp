@@ -134,7 +134,8 @@ export const CalendarView: React.FC = () => {
   // Sync state with URL params
   useEffect(() => {
     if (dateParam) {
-      const parsedDate = parseISO(dateParam);
+      const cleanDateParam = dateParam.replace("what-national-day-is-today-", "");
+      const parsedDate = parseISO(cleanDateParam);
       if (isValid(parsedDate)) {
         setSelectedDay(parsedDate);
         if (!isSameMonth(parsedDate, currentDate)) {
