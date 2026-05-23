@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { getCategoryDeals } from '../data/fallbackDeals';
+// Fallback deals import removed to avoid dynamic client-side generation conflicts
 
 import { getProfileTitle } from './xpService';
 import { isToday, parseISO } from "date-fns";
@@ -650,23 +650,33 @@ export async function fetchRealTimeDeals(
   isFoodDeal = false,
   isRetailDeal = false
 ) {
-  // Get today's date in Eastern Time (America/New_York) to ensure consistent 12:00 AM start
+  // Get today's date in Eastern Time (America/New_York) to ensure consistent comparison
   const todayEST = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-  const fallbackDeals = getCategoryDeals(holidayName, categories, isFoodDeal, isRetailDeal).map(deal => ({
-    ...deal,
-    link: normalizeUrl(deal.link)
-  }));
+  const cacheId = `deal-${holidayName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${date}`;
 
-  // Simulation Mode: If holiday name has "test" or "promo", always return fallbacks instantly
-  if (holidayName.toLowerCase().includes('test') || holidayName.toLowerCase().includes('promo')) {
-    return fallbackDeals;
+  // Try to retrieve the cached deals document from Firestore
+  try {
+    const cacheRef = doc(db, 'holiday_deals', cacheId);
+    const cachedSnap = await getDoc(cacheRef);
+    if (cachedSnap.exists()) {
+      const data = cachedSnap.data();
+      const cachedDeals = (data.deals || []).map((deal: any) => ({
+        ...deal,
+        link: normalizeUrl(deal.link)
+      }));
+      if (cachedDeals.length > 0) {
+        return cachedDeals;
+      }
+    }
+  } catch (err) {
+    console.warn("Cache read error:", err);
   }
 
   // Bypassed in development/local environment for easier testing of different days' routes/states
   const isDev = process.env.NODE_ENV !== 'production' || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
 
-  // Scenario B: Future Date
+  // Scenario B: Future Date (if cache is missing)
   if (!isDev && date > todayEST) {
     return [{
       store: "🕵️‍♂️ Deal Hunters",
@@ -676,7 +686,7 @@ export async function fetchRealTimeDeals(
     }];
   }
 
-  // Scenario C: Past Date
+  // Scenario C: Past Date (if cache is missing)
   if (!isDev && date < todayEST) {
     return [{
       store: "⏰ Past Event",
@@ -686,99 +696,13 @@ export async function fetchRealTimeDeals(
     }];
   }
 
-  const cacheId = `deal-${holidayName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${date}`;
-
-  try {
-    const cacheRef = doc(db, 'holiday_deals', cacheId);
-    const cachedSnap = await getDoc(cacheRef);
-    if (cachedSnap.exists()) {
-      const data = cachedSnap.data();
-      // Only use cache if it was updated today (to keep deals fresh)
-      const updatedAt = data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(data.updatedAt);
-      const now = new Date();
-      if (updatedAt.toDateString() === now.toDateString()) {
-        const cachedDeals = (data.deals as any[]).map(deal => ({
-          ...deal,
-          link: normalizeUrl(deal.link)
-        }));
-        return cachedDeals;
-      }
-    }
-  } catch (err) {
-    console.warn("Cache read error:", err);
-  }
-
-  const prompt = `You are a high-performance Real-Time Deals & Discounts Research Engine for National Day Quest (nationaldayquest.com).
-Your task is to perform a deep research search to find, verify, and return the absolute best deals, promotions, specials, and freebies for the holiday "${holidayName}" (date: ${date}).
-
-REQUIRED OUTPUT SIZE:
-- Generate exactly 10 to 12 highly specific, relevant deals. Do not return only 4 or 5 deals.
-
-THEMATIC RELEVANCE IS MANDATORY:
-- You are a deal-generation API. You MUST tie the deal directly to the primary theme of the provided event. For example, if the event is about fitness, do not suggest fast food delivery; suggest gym gear or healthy meal prep. Avoid generic terms like 'celebratory' or 'celebration supplies' unless the event is explicitly a party holiday.
-- Every single deal MUST be directly relevant to the theme of "${holidayName}".
-- For example, if it is a food holiday, search for deals at relevant restaurants, diners, and specialty food merchants.
-- If it is a nature, gardening, or outdoor holiday, search for deals at REI, Home Depot, nurseries, or eco-friendly brands.
-- If it is a creative, craft, or learning holiday, search for deals at craft stores, online course platforms, software, or art supplies.
-- NEVER return generic, unrelated ads (like a crafts coupon for a science day, or a pizza coupon for a wildlife day).
-
-DATA FORMAT REQUIREMENT:
-- For each deal, you MUST provide:
-  * store: The real brand or merchant name.
-  * offer: A descriptive, exciting title of the deal/discount (e.g., "BOGO Pizza", "20% Off all activewear").
-  * link: A direct HTTP/HTTPS URL to the merchant's promotion page or official site.
-  * code: The active coupon/promo code (e.g. "FREESHIP", "BOGO") or "No code needed".
-  * expiration: Specific expiration details (e.g., "Expires tonight at 11:59 PM", "Valid all week").
-  
-Return your response strictly as a JSON array of objects conforming to the schema. Do not wrap in markdown code blocks.`;
-
-  try {
-    const response = await withRetry(() => ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              store: { type: Type.STRING },
-              offer: { type: Type.STRING },
-              link: { type: Type.STRING },
-              code: { type: Type.STRING },
-              expiration: { type: Type.STRING }
-            },
-            required: ["store", "offer"]
-          }
-        }
-      }
-    }));
-
-    const parsedDeals = JSON.parse(response.text || "[]");
-    const normalizedDeals = parsedDeals.map((deal: any) => ({
-      ...deal,
-      link: normalizeUrl(deal.link)
-    }));
-
-    if (normalizedDeals.length >= 0) { // Store even empty results to prevent re-fetching the same day
-      try {
-        await setDoc(doc(db, 'holiday_deals', cacheId), {
-          deals: normalizedDeals,
-          holidayName,
-          date,
-          updatedAt: serverTimestamp()
-        });
-      } catch (err) {
-        console.warn("Cache write error:", err);
-      }
-    }
-
-    return normalizedDeals.length > 0 ? normalizedDeals : fallbackDeals;
-  } catch (error: any) {
-    console.error("Gemini Deals Error:", error);
-    return fallbackDeals;
-  }
+  // Default Fallback: Today's date or Dev mode - deals are currently not generated/synced yet
+  return [{
+    store: "🕵️‍♂️ Deal Hunters",
+    offer: `We are scanning for active discounts for this holiday. Check back shortly!`,
+    isPlaceholder: true,
+    expiration: "Scouting..."
+  }];
 }
 
 export async function generateTriviaQuestion(holiday: string, dateStr: string) {

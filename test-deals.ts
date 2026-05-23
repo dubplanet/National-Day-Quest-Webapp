@@ -40,6 +40,16 @@ async function testCase(name: string, holidayName: string, date: string, categor
 }
 
 async function runTests() {
+  // Test Case 0: Today's Holiday (should hit Firestore cache)
+  await testCase(
+    "Today's Solitaire Day (Firestore hit)",
+    "National Solitaire Day",
+    "2026-05-22",
+    ["Activity"],
+    false,
+    false
+  );
+
   // Test Case 1: National Pizza Day (Food Category)
   await testCase(
     "Pizza Day", 

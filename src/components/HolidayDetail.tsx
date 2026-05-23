@@ -53,9 +53,25 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       if (cachedDealsStr) {
         try {
           const parsed = JSON.parse(cachedDealsStr);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          let deals = [];
+          let isFresh = false;
+
+          if (Array.isArray(parsed)) {
+            // Old format doesn't have metadata, force eviction so fresh Kimi deals are fetched
+            localStorage.removeItem(`ndq_deals_${holiday.id}`);
+          } else if (parsed && parsed.deals && parsed.date === holiday.date) {
+            // New format - check if it was cached today
+            const cachedDate = new Date(parsed.timestamp).toDateString();
+            const todayDate = new Date().toDateString();
+            if (cachedDate === todayDate) {
+              deals = parsed.deals;
+              isFresh = true;
+            }
+          }
+
+          if (isFresh && deals.length > 0) {
             if (active) {
-              setRealTimeDeals(parsed);
+              setRealTimeDeals(deals);
               setDealsFetched(true);
             }
             return;
@@ -86,7 +102,12 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           if (active) {
             setRealTimeDeals(deals);
             setDealsFetched(true);
-            localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify(deals));
+            // Save in localStorage with metadata and current date/timestamp
+            localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify({
+              deals,
+              date: holiday.date,
+              timestamp: Date.now()
+            }));
           }
         } catch (err) {
           console.error("Error fetching deals automatically:", err);
@@ -720,60 +741,69 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                               key={idx}
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
-                              whileHover={{ y: -5, scale: 1.02 }}
+                              whileHover={!deal.isPlaceholder ? { y: -5, scale: 1.02 } : undefined}
                               onMouseMove={(e) => {
+                                if (deal.isPlaceholder) return;
                                 const rect = e.currentTarget.getBoundingClientRect();
                                 const x = e.clientX - rect.left;
                                 const y = e.clientY - rect.top;
                                 e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
                                 e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
                               }}
-                              className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.1)] hover:shadow-[0_0_25px_rgba(245,158,11,0.3)] transition-all flex flex-col justify-between group relative overflow-hidden"
+                              className={`p-5 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between ${
+                                deal.isPlaceholder
+                                  ? 'bg-slate-950/40 border-slate-800/80 shadow-none col-span-full'
+                                  : 'bg-gradient-to-br from-slate-900 to-slate-800 border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.1)] hover:shadow-[0_0_25px_rgba(245,158,11,0.3)] group'
+                              }`}
                             >
                               {/* Card Glare Effect */}
-                              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-0"
-                                   style={{
-                                     background: 'radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.06), transparent 40%)'
-                                   }} />
+                              {!deal.isPlaceholder && (
+                                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-0"
+                                     style={{
+                                       background: 'radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.06), transparent 40%)'
+                                     }} />
+                              )}
 
                               <div className="relative z-10">
                                 <div className="flex justify-between items-start mb-2">
-                                  <span className="font-black text-white uppercase text-[10px] tracking-widest drop-shadow-md">{deal.store}</span>
+                                  <span className={`font-black uppercase text-[10px] tracking-widest drop-shadow-md ${deal.isPlaceholder ? 'text-slate-400' : 'text-white'}`}>{deal.store}</span>
                                   {deal.expiration && (
-                                    <span className="text-[8px] font-black text-amber-900 bg-gradient-to-r from-amber-400 to-amber-500 px-2 py-0.5 rounded-full uppercase shadow-sm">
+                                    <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase shadow-sm ${deal.isPlaceholder ? 'text-slate-300 bg-slate-800' : 'text-amber-900 bg-gradient-to-r from-amber-400 to-amber-500'}`}>
                                       {deal.expiration}
                                     </span>
                                   )}
                                 </div>
-                                <p className="font-bold text-slate-300 text-xs sm:text-sm leading-snug mb-5 group-hover:text-white transition-colors">
+                                <p className={`font-bold text-xs sm:text-sm leading-snug ${deal.isPlaceholder ? 'text-slate-400 mb-0' : 'text-slate-300 group-hover:text-white transition-colors mb-5'}`}>
                                   {deal.offer}
                                 </p>
                               </div>
-                              <div className="flex items-center gap-2 mt-auto relative z-10">
-                                <MagneticButton
-                                  onClick={() => {
-                                    triggerConfetti();
-                                    setToast({ message: 'Loot claimed successfully!', type: 'success', duration: 1500 });
-                                    window.open(link, '_blank', 'noopener,noreferrer');
-                                  }}
-                                  className="flex-grow py-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-xl text-[10px] font-black uppercase text-center tracking-widest shadow-[0_0_15px_rgba(124,58,237,0.4)] hover:shadow-[0_0_20px_rgba(124,58,237,0.6)] transition-all cursor-pointer"
-                                >
-                                  Claim Loot
-                                </MagneticButton>
-                                {deal.code && deal.code !== "No code needed" && (
+                              {!deal.isPlaceholder && (
+                                <div className="flex items-center gap-2 mt-auto relative z-10">
                                   <MagneticButton
                                     onClick={() => {
-                                      navigator.clipboard.writeText(deal.code);
-                                      setToast({ message: `Code "${deal.code}" copied!`, type: 'success', duration: 1500 });
+                                      triggerConfetti();
+                                      setToast({ message: 'Loot claimed successfully!', type: 'success', duration: 1500 });
+                                      window.open(link, '_blank', 'noopener,noreferrer');
                                     }}
-                                    className="px-4 py-3 bg-slate-950/80 border border-slate-700 hover:border-amber-400 text-amber-400 rounded-xl text-[10px] font-mono font-black transition-all flex items-center gap-1.5 active:scale-95 shadow-inner group"
-                                    title="Click to copy code"
+                                    className="flex-grow py-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-xl text-[10px] font-black uppercase text-center tracking-widest shadow-[0_0_15px_rgba(124,58,237,0.4)] hover:shadow-[0_0_20px_rgba(124,58,237,0.6)] transition-all cursor-pointer"
                                   >
-                                    {deal.code}
-                                    <Zap className="w-3 h-3 text-slate-400 group-hover:text-amber-500 transition-colors" />
+                                    Claim Loot
                                   </MagneticButton>
-                                )}
-                              </div>
+                                  {deal.code && deal.code !== "No code needed" && (
+                                    <MagneticButton
+                                      onClick={() => {
+                                        navigator.clipboard.writeText(deal.code);
+                                        setToast({ message: `Code "${deal.code}" copied!`, type: 'success', duration: 1500 });
+                                      }}
+                                      className="px-4 py-3 bg-slate-950/80 border border-slate-700 hover:border-amber-400 text-amber-400 rounded-xl text-[10px] font-mono font-black transition-all flex items-center gap-1.5 active:scale-95 shadow-inner group"
+                                      title="Click to copy code"
+                                    >
+                                      {deal.code}
+                                      <Zap className="w-3 h-3 text-slate-400 group-hover:text-amber-500 transition-colors" />
+                                    </MagneticButton>
+                                  )}
+                                </div>
+                              )}
                             </motion.div>
                           );
                         })}
