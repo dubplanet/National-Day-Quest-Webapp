@@ -124,29 +124,74 @@
   transform: rotate(45deg);
 }
 
-.agps-dropdown {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  width: 250px;
+.settings-panel {
   background-color: var(--agps-card-bg, rgba(255, 255, 255, 0.85));
   border: 1px solid var(--agps-card-border, rgba(226, 232, 240, 0.8));
   border-radius: 24px;
   box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.02);
-  z-index: 1000;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  transform-origin: top right;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  
+  /* Smooth transitions for slide/fade and dynamic resizing */
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.3s ease;
 }
 
-.agps-dropdown.hidden {
-  display: block !important;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-8px) scale(0.95);
+/* Mobile viewport: overlay/dropdown behavior */
+@media (max-width: 1279px) {
+  .settings-panel {
+    position: absolute;
+    top: 80px;
+    right: 16px;
+    width: 250px;
+    z-index: 100;
+    transform: translateY(0) scale(1);
+    transform-origin: top right;
+  }
+  
+  .settings-panel.hidden {
+    display: block !important;
+    opacity: 0;
+    width: 250px !important; /* Keep mobile width fixed during fade-out */
+    pointer-events: none;
+    transform: translateY(-8px) scale(0.95);
+  }
+}
+
+/* Desktop viewport: side-by-side flex layout pushing main card */
+@media (min-width: 1280px) {
+  .layout-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  
+  .main-content-card {
+    flex: 1;
+    min-width: 0; /* Critical for dynamic flexbox shrinking */
+    transition: flex 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .settings-panel {
+    position: relative;
+    width: 300px;
+    margin-left: 32px;
+    opacity: 1;
+    transform: none !important;
+  }
+  
+  .settings-panel.hidden {
+    display: block !important;
+    width: 0 !important;
+    margin-left: 0 !important;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    border-color: transparent !important;
+  }
 }
 
 .agps-dropdown-header {
