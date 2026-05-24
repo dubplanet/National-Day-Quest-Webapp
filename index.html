@@ -2,6 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Anti-Flash Theme Initializer -->
+    <script>
+      (function() {
+        try {
+          var theme = localStorage.getItem('agps-theme') || 'light';
+          document.documentElement.classList.add('theme-' + theme);
+        } catch (e) {}
+      })();
+    </script>
     <!-- Google Tag & AdSense Deferred Loader -->
     <script>
       (function() {

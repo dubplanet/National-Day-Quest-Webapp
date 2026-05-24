@@ -80,3 +80,221 @@
     animation: float-xp 1.5s ease-out forwards;
   }
 }
+
+/* ==========================================================================
+   AGPS Settings Dropdown & Switch Styles
+   ========================================================================== */
+.agps-settings-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.agps-trigger-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background-color: var(--agps-btn-bg, #ffffff);
+  border: 1px solid var(--agps-card-border, #e2e8f0);
+  border-radius: 9999px;
+  color: var(--agps-text, #0f172a);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agps-trigger-btn:hover {
+  background-color: var(--agps-btn-hover, #f1f5f9);
+  border-color: var(--agps-switch-active, #6366f1);
+}
+
+.agps-trigger-btn.active {
+  background-color: var(--agps-btn-hover, #f1f5f9);
+  border-color: var(--agps-switch-active, #6366f1);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+.agps-trigger-btn .agps-icon {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agps-trigger-btn.active .agps-icon {
+  transform: rotate(45deg);
+}
+
+.agps-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 250px;
+  background-color: var(--agps-card-bg, rgba(255, 255, 255, 0.85));
+  border: 1px solid var(--agps-card-border, rgba(226, 232, 240, 0.8));
+  border-radius: 24px;
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.02);
+  z-index: 1000;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transform-origin: top right;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agps-dropdown.hidden {
+  display: block !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px) scale(0.95);
+}
+
+.agps-dropdown-header {
+  padding: 16px 20px 10px 20px;
+  border-bottom: 1px solid var(--agps-card-border, rgba(226, 232, 240, 0.5));
+}
+
+.agps-dropdown-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--agps-text-secondary, #64748b);
+}
+
+.agps-dropdown-content {
+  padding: 10px 20px 16px 20px;
+}
+
+.agps-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.agps-pref-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--agps-text, #0f172a);
+  cursor: pointer;
+  user-select: none;
+}
+
+.agps-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.agps-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.agps-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--agps-switch-bg, #cbd5e1);
+  border-radius: 9999px;
+  transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agps-slider::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agps-switch input:checked + .agps-slider {
+  background-color: var(--agps-switch-active, #6366f1);
+}
+
+.agps-switch input:checked + .agps-slider::before {
+  transform: translateX(20px);
+}
+
+/* ==========================================================================
+   Global Dark Theme Overrides (.theme-dark)
+   ========================================================================== */
+html.theme-dark {
+  --agps-bg: #090d16;
+  --agps-card-bg: rgba(15, 23, 42, 0.85);
+  --agps-card-border: rgba(255, 255, 255, 0.08);
+  --agps-text: #f8fafc;
+  --agps-text-secondary: #94a3b8;
+  --agps-btn-bg: #1e293b;
+  --agps-btn-hover: #334155;
+  --agps-switch-bg: #374151;
+  --agps-switch-active: #10b981;
+}
+
+html.theme-dark body {
+  background-color: #090d16 !important;
+  color: #f8fafc !important;
+}
+
+html.theme-dark h1, 
+html.theme-dark h2, 
+html.theme-dark h3, 
+html.theme-dark h4, 
+html.theme-dark h5,
+html.theme-dark h6 {
+  color: #f8fafc !important;
+}
+
+/* Override tailwind background and borders */
+html.theme-dark .bg-white {
+  background-color: #0f172a !important; /* Slate 900 */
+}
+
+html.theme-dark .bg-slate-50 {
+  background-color: #1e293b !important; /* Slate 800 */
+}
+
+html.theme-dark .border-slate-100,
+html.theme-dark .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.theme-dark .text-slate-800,
+html.theme-dark .text-slate-900 {
+  color: #f1f5f9 !important;
+}
+
+html.theme-dark .text-slate-500,
+html.theme-dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html.theme-dark .text-\[\#001f3f\] {
+  color: #ffffff !important;
+}
+
+html.theme-dark select,
+html.theme-dark option {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+html.theme-dark select.text-slate-900 {
+  color: #ffffff !important;
+}
+
+html.theme-dark select.text-slate-400 {
+  color: #94a3b8 !important;
+}
+

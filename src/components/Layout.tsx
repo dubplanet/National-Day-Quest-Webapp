@@ -12,6 +12,7 @@ import { getDailyThemeColor, triggerConfetti } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
 import { THEMES } from '../services/coinService';
 import { MagneticButton } from './MagneticButton';
+import { SettingsDropdown } from './SettingsDropdown';
 
 const CookieBanner = React.lazy(() => import('./CookieBanner'));
 const CoinShop = React.lazy(() => import('./CoinShop').then(module => ({ default: module.CoinShop })));
@@ -341,6 +342,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </MagneticButton>
               )}
               */}
+              <SettingsDropdown />
               {user ? (
                 <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-0 sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
                   <Link 
