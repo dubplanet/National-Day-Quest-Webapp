@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus, Info, FileText, Sun, Moon } from 'lucide-react';
+import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
 import { signInWithGoogle, auth } from '../lib/firebase';
@@ -33,50 +33,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [themeColor, setThemeColor] = React.useState(getDailyThemeColor());
   const [xpAnimation, setXpAnimation] = React.useState<{ amount: number; id: number } | null>(null);
   const [showCoinShop, setShowCoinShop] = React.useState(false);
-  const [isDarkMode, setIsDarkMode] = React.useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
-
-  React.useEffect(() => {
-    const checkTheme = () => {
-      const isDark = document.documentElement.classList.contains('theme-dark');
-      setIsDarkMode(isDark);
-    };
-    checkTheme();
-
-    const handleThemeChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ isDark: boolean }>;
-      setIsDarkMode(customEvent.detail.isDark);
-    };
-
-    window.addEventListener('theme-changed', handleThemeChange);
-    window.addEventListener('storage', checkTheme);
-    
-    return () => {
-      window.removeEventListener('theme-changed', handleThemeChange);
-      window.removeEventListener('storage', checkTheme);
-    };
-  }, []);
-
-  const toggleTheme = () => {
-    const nextDark = !isDarkMode;
-    setIsDarkMode(nextDark);
-    
-    if (nextDark) {
-      document.body.classList.add('theme-dark');
-      document.body.classList.remove('theme-light');
-      document.documentElement.classList.add('theme-dark');
-      document.documentElement.classList.remove('theme-light');
-      localStorage.setItem('agps-theme', 'dark');
-    } else {
-      document.body.classList.add('theme-light');
-      document.body.classList.remove('theme-dark');
-      document.documentElement.classList.add('theme-light');
-      document.documentElement.classList.remove('theme-dark');
-      localStorage.setItem('agps-theme', 'light');
-    }
-    
-    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: nextDark } }));
-  };
 
   React.useLayoutEffect(() => {
     // Set initial theme variable instantly on load
@@ -256,10 +212,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const navItems = [
     { name: 'Quests', path: '/', icon: Calendar },
-    { name: 'About Us', path: '/about', icon: Info },
-    { name: 'Contact Us', path: '/contact', icon: Mail },
-    { name: 'Privacy Policy', path: '/privacy', icon: Shield },
-    { name: 'Terms of Service', path: '/terms', icon: FileText },
     ...(isAdmin ? [{ name: 'Admin', path: '/admin', icon: Shield }] : []),
     ...(user ? [{ name: 'My Quests', path: '/profile', icon: User }] : []),
   ];
@@ -390,19 +342,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </MagneticButton>
               )}
               */}
-              <button
-                onClick={toggleTheme}
-                className={`agps-theme-toggle p-2.5 rounded-full border transition-all shrink-0 flex items-center justify-center ${
-                  isDarkMode 
-                    ? 'bg-slate-900 border-slate-800 text-yellow-400 hover:bg-slate-800 hover:text-yellow-350' 
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                } shadow-sm`}
-                aria-label="Toggle theme"
-                title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              >
-                {isDarkMode ? <Sun className="w-5 h-5 animate-fade-in" /> : <Moon className="w-5 h-5 animate-fade-in" />}
-              </button>
-              <SettingsDropdown isOpen={isSettingsOpen} setIsOpen={setIsSettingsOpen} />
+              <SettingsDropdown />
               {user ? (
                 <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-0 sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
                   <Link 
@@ -608,86 +548,19 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
       </AnimatePresence>
 
-      <div className="flex-grow flex layout-container max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 relative items-start">
-        <main className="main-content-card flex-grow min-w-0">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname.startsWith('/admin') || location.pathname.startsWith('/profile') || location.pathname.startsWith('/privacy') || location.pathname.startsWith('/terms') ? location.pathname : 'calendar-view'}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
-        </main>
-
-        <aside className={`settings-panel ${isSettingsOpen ? 'open' : 'hidden'}`} role="menu">
-          <div className="agps-dropdown-header">
-            <h3 className="agps-dropdown-title">Display Settings</h3>
-          </div>
-          
-          <div className="agps-dropdown-content">
-            <div className="agps-pref-row" role="menuitem">
-              <label htmlFor="theme_night_mode_panel" className="agps-pref-label">Dark Mode</label>
-              <label className="agps-switch">
-                <input 
-                  type="checkbox" 
-                  id="theme_night_mode_panel" 
-                  checked={isDarkMode}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    if (checked) {
-                      document.body.classList.add('theme-dark');
-                      document.body.classList.remove('theme-light');
-                      document.documentElement.classList.add('theme-dark');
-                      document.documentElement.classList.remove('theme-light');
-                      localStorage.setItem('agps-theme', 'dark');
-                    } else {
-                      document.body.classList.add('theme-light');
-                      document.body.classList.remove('theme-dark');
-                      document.documentElement.classList.add('theme-light');
-                      document.documentElement.classList.remove('theme-dark');
-                      localStorage.setItem('agps-theme', 'light');
-                    }
-                    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: checked } }));
-                  }}
-                />
-                <span className="agps-slider"></span>
-              </label>
-            </div>
-          </div>
-
-          <div className="agps-dropdown-header border-t border-slate-100">
-            <h3 className="agps-dropdown-title">Explore & Legal</h3>
-          </div>
-          <div className="agps-links-content">
-            <ul className="agps-nav-links-list">
-              <li>
-                <Link to="/about" className="agps-nav-link" onClick={() => setIsSettingsOpen(false)}>
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="agps-nav-link" onClick={() => setIsSettingsOpen(false)}>
-                  Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy" className="agps-nav-link" onClick={() => setIsSettingsOpen(false)}>
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="agps-nav-link" onClick={() => setIsSettingsOpen(false)}>
-                  Terms of Service
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </aside>
-      </div>
+      <main className="flex-grow">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location.pathname.startsWith('/admin') || location.pathname.startsWith('/profile') || location.pathname.startsWith('/privacy') || location.pathname.startsWith('/terms') ? location.pathname : 'calendar-view'}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
+      </main>
 
       <footer className={`py-16 mt-20 transition-colors duration-500 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-t border-slate-900 text-slate-300' : 'bg-[#f0f2f5] text-slate-900'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -707,10 +580,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <span className={`text-2xl font-black ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>National Day Quest</span>
           </div>
           <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>
-          <div className="flex justify-center gap-12 text-sm font-semibold uppercase tracking-widest">
-            <Link to="/privacy" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Privacy Policy</Link>
-            <Link to="/terms" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Terms of Service</Link>
-          </div>
+          {/* Footer links removed for cleaner aesthetic */}
           <div className="mt-12 pt-8 border-t border-slate-200">
             <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed for Quests.</p>
             <div className="flex justify-center items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 opacity-60">
