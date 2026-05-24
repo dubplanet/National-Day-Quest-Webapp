@@ -298,10 +298,35 @@
 }
 
 /* ==========================================================================
-   Global Dark Theme Overrides (.theme-dark)
+   Global Dark Theme Overrides & Viewport Canvas Hardening (.theme-dark)
    ========================================================================== */
+
+/* 4. Smooth Transition for Theme Toggles */
+html,
+body,
+.min-h-screen,
+.layout-container,
+.main-content-card,
+.settings-panel,
+header,
+footer,
+nav,
+h1, h2, h3, h4, h5, h6,
+p, span, li, a {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* 1. Viewport & Canvas Level Hardening */
+html.theme-dark,
+html.theme-dark body {
+  background-color: #0b0f19 !important;
+  color: #f8fafc !important;
+  min-height: 100vh !important;
+  margin: 0;
+}
+
 html.theme-dark {
-  --agps-bg: #090d16;
+  --agps-bg: #0b0f19;
   --agps-card-bg: rgba(15, 23, 42, 0.85);
   --agps-card-border: rgba(255, 255, 255, 0.08);
   --agps-text: #f8fafc;
@@ -312,21 +337,33 @@ html.theme-dark {
   --agps-switch-active: #10b981;
 }
 
-html.theme-dark body {
-  background-color: #090d16 !important;
-  color: #f8fafc !important;
+/* 3. Typography Accessibility Safeguards */
+/* Light Mode / Default Typography Base */
+h1, h2, h3, h4, h5, h6 {
+  color: #1e293b; /* Clean dark slate */
 }
 
+/* Dark Mode Typography High-Contrast Safeguards */
 html.theme-dark h1, 
 html.theme-dark h2, 
 html.theme-dark h3, 
 html.theme-dark h4, 
 html.theme-dark h5,
 html.theme-dark h6 {
-  color: #f8fafc !important;
+  color: #ffffff !important;
 }
 
-/* Override tailwind background and borders */
+/* 2. Neutralize Default Layout Wrappers */
+/* Strip hardcoded layout backgrounds to expose body dark canvas */
+html.theme-dark #root,
+html.theme-dark .min-h-screen,
+html.theme-dark .layout-container,
+html.theme-dark .bg-\[\#f0f2f5\],
+html.theme-dark .bg-\[\#f0f2f5\]\/80 {
+  background-color: transparent !important;
+}
+
+/* Override standard components & card backgrounds */
 html.theme-dark .bg-white {
   background-color: #0f172a !important; /* Slate 900 */
 }
