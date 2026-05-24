@@ -1,6 +1,5 @@
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { generateTriviaQuestion } from './geminiService';
 import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
 
@@ -78,30 +77,7 @@ export async function getDailyTrivia(dateStr: string): Promise<TriviaQuestion> {
     console.warn("daily_trivia Firestore cache read error:", error);
   }
 
-  // 3. Trigger Gemini generation if not cached
-  console.log(`Generating daily trivia via Gemini for holiday: ${holidayName}`);
-  const trivia = await generateTriviaQuestion(holidayName, dateStr);
-
-  if (trivia) {
-    const fullTrivia: TriviaQuestion = {
-      ...trivia,
-      holidayName,
-      date: dateStr
-    };
-
-    // Cache the successful result in Firestore globally
-    try {
-      await setDoc(cacheRef, {
-        ...fullTrivia,
-        updatedAt: serverTimestamp()
-      });
-    } catch (err) {
-      console.warn("daily_trivia cache write error:", err);
-    }
-    
-    return fullTrivia;
-  }
-
-  // 4. Return robust local fallback if Gemini is rate-limited or offline
+  // 3. Return robust local fallback immediately if not cached in Firestore
+  console.log(`Cache miss for daily trivia on ${dateStr}. Serving local fallback.`);
   return getLocalTriviaFallback(dateStr, holidayName);
 }

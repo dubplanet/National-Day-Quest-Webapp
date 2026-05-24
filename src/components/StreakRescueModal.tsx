@@ -64,12 +64,15 @@ export const StreakRescueModal: React.FC<StreakRescueModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+    >
       {/* Backdrop */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
+      <div
         onClick={handleDismiss}
         className="absolute inset-0 bg-slate-950/85 backdrop-blur-md"
       />
@@ -79,6 +82,7 @@ export const StreakRescueModal: React.FC<StreakRescueModalProps> = ({
         initial={{ opacity: 0, scale: 0.9, y: 30 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.9, y: 30 }}
+        transition={{ type: "spring", damping: 25, stiffness: 350 }}
         className="relative w-full max-w-md bg-slate-900 border border-slate-800 text-slate-100 rounded-[2.5rem] shadow-2xl p-8 overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
@@ -192,6 +196,6 @@ export const StreakRescueModal: React.FC<StreakRescueModalProps> = ({
           </>
         )}
       </motion.div>
-    </div>
+    </motion.div>
   );
 };

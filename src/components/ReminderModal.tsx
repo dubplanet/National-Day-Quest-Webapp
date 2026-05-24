@@ -43,11 +43,14 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+    >
+      <div
         onClick={onClose}
         className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
       />
@@ -56,6 +59,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        transition={{ type: "spring", damping: 25, stiffness: 350 }}
         className="relative w-full max-w-md bg-white rounded-[2rem] shadow-2xl p-8 overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
@@ -164,6 +168,6 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
           </>
         )}
       </motion.div>
-    </div>
+    </motion.div>
   );
 };

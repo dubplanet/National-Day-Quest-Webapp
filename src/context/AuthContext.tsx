@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc, onSnapshot, increment } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { UserProfile } from '../types';
@@ -13,6 +13,7 @@ interface AuthContextType {
   isAdmin: boolean;
   signInAsLocalGuest: () => any;
   refreshProfile: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -22,6 +23,7 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   signInAsLocalGuest: () => null,
   refreshProfile: () => {},
+  logout: async () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -92,6 +94,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(guestProfile);
     setLocalGuestActive(true);
     return guestUserObj;
+  };
+
+  const logout = async () => {
+    try {
+      if (user?.uid && user.uid.startsWith('guest_')) {
+        localStorage.removeItem(`local_guest_profile_${user.uid}`);
+      }
+      localStorage.removeItem('local_guest_user');
+    } catch (err) {
+      console.error('Error clearing local guest storage:', err);
+    }
+
+    // Set states to null immediately to log out the UI instantly
+    setUser(null);
+    setProfile(null);
+    setLocalGuestActive(false);
+
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error('Error signing out of Firebase:', error);
+    }
   };
 
   useEffect(() => {
@@ -270,7 +294,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [localGuestActive]);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.role === 'admin' || user?.email?.toLowerCase() === 'hparsonsmoney@gmail.com', signInAsLocalGuest, refreshProfile }}>
+    <AuthContext.Provider value={{ user, profile, loading, isAdmin: profile?.role === 'admin' || user?.email?.toLowerCase() === 'hparsonsmoney@gmail.com', signInAsLocalGuest, refreshProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

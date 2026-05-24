@@ -91,12 +91,24 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
           id: h.id || `cache-${h.date}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
         }));
         
-        // Merge: Prefer AI-enriched holidays (which contain rich descriptions, deals, itineraries, categories) over local registry placeholders
-        const merged: Holiday[] = [...aiHolidays];
-        localHolidays.forEach(localH => {
-          if (!merged.some(m => m.name.toLowerCase() === localH.name.toLowerCase() && m.date === localH.date)) {
-            merged.push(localH);
+        // Merge: Use localHolidays (supplied database) as the source of truth for dates/names, and merge AI-enriched fields.
+        const merged = localHolidays.map(localH => {
+          const aiH = aiHolidays.find(m => m.name.toLowerCase() === localH.name.toLowerCase());
+          if (aiH) {
+            return {
+              ...localH,
+              description: aiH.description || localH.description,
+              categories: aiH.categories || localH.categories,
+              emoji: aiH.emoji || localH.emoji,
+              themeGradient: aiH.themeGradient || localH.themeGradient,
+              deals: aiH.deals || localH.deals,
+              isFoodDeal: aiH.isFoodDeal ?? localH.isFoodDeal,
+              isRetailDeal: aiH.isRetailDeal ?? localH.isRetailDeal,
+              isFreeEvent: aiH.isFreeEvent ?? localH.isFreeEvent,
+              isKidFriendly: aiH.isKidFriendly ?? localH.isKidFriendly
+            };
           }
+          return localH;
         });
         return applyOverrides(merged);
       }

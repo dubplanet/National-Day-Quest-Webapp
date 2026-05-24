@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check } from 'lucide-react';
-import { isToday, parseISO, differenceInHours, startOfDay } from 'date-fns';
+import { isToday, differenceInHours, startOfDay } from 'date-fns';
 import { Holiday } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { getHolidayFacts, fetchRealTimeDeals, getHolidayHistory } from '../services/geminiService';
@@ -42,6 +42,16 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const [copiedEntire, setCopiedEntire] = useState(false);
   const [copiedDescription, setCopiedDescription] = useState(false);
   const [copiedHistory, setCopiedHistory] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => {
+    return typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+  });
+  const [animationComplete, setAnimationComplete] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -53,19 +63,23 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       if (cachedDealsStr) {
         try {
           const parsed = JSON.parse(cachedDealsStr);
-          let deals = [];
+          let deals: any[] = [];
           let isFresh = false;
 
           if (Array.isArray(parsed)) {
             // Old format doesn't have metadata, force eviction so fresh Kimi deals are fetched
             localStorage.removeItem(`ndq_deals_${holiday.id}`);
           } else if (parsed && parsed.deals && parsed.date === holiday.date) {
-            // New format - check if it was cached today
+            // New format - check if it was cached today AND has real (non-placeholder) deals
             const cachedDate = new Date(parsed.timestamp).toDateString();
             const todayDate = new Date().toDateString();
-            if (cachedDate === todayDate) {
+            const hasRealDeals = Array.isArray(parsed.deals) && parsed.deals.length > 0 && !parsed.deals[0].isPlaceholder;
+            if (cachedDate === todayDate && hasRealDeals) {
               deals = parsed.deals;
               isFresh = true;
+            } else if (!hasRealDeals) {
+              // Evict stale placeholder cache so we can retry Firestore
+              localStorage.removeItem(`ndq_deals_${holiday.id}`);
             }
           }
 
@@ -102,12 +116,15 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           if (active) {
             setRealTimeDeals(deals);
             setDealsFetched(true);
-            // Save in localStorage with metadata and current date/timestamp
-            localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify({
-              deals,
-              date: holiday.date,
-              timestamp: Date.now()
-            }));
+            // Only cache real (non-placeholder) deals in localStorage
+            const hasRealDeals = deals.length > 0 && !deals[0].isPlaceholder;
+            if (hasRealDeals) {
+              localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify({
+                deals,
+                date: holiday.date,
+                timestamp: Date.now()
+              }));
+            }
           }
         } catch (err) {
           console.error("Error fetching deals automatically:", err);
@@ -145,7 +162,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   }, [holiday.date]);
 
   const isFuture = timeLeft.total > 0;
-  const questDate = parseISO(holiday.date);
+  const [y, m, d] = holiday.date.split('-').map(Number);
+  const questDate = new Date(y, m - 1, d, 0, 0, 0, 0);
   const activeToday = isToday(questDate);
   const isPast = !activeToday && !isFuture;
 
@@ -434,8 +452,87 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     }
   };
 
+  const renderPlaceholder = () => (
+    <div className="flex-grow overflow-y-auto pt-4 px-6 md:px-10 pb-10 space-y-6 animate-pulse w-full flex flex-col">
+      {/* Title & Description Skeleton */}
+      <div className="space-y-3 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="h-5 bg-slate-200 rounded-full w-24" />
+          <div className="h-4 bg-slate-200 rounded-full w-16" />
+        </div>
+        <div className="h-8 bg-slate-200 rounded-xl w-2/3" />
+        <div className="space-y-2">
+          <div className="h-4 bg-slate-200 rounded-lg w-full" />
+          <div className="h-4 bg-slate-200 rounded-lg w-5/6" />
+        </div>
+      </div>
+
+      {/* Historical Archive Skeleton */}
+      <div className="bg-slate-50 rounded-[2.5rem] p-6 md:p-8 border border-slate-100 h-[150px] flex flex-col justify-between shrink-0">
+        <div className="h-4 bg-slate-200 rounded w-1/3" />
+        <div className="space-y-2">
+          <div className="h-3 bg-slate-200 rounded w-full" />
+          <div className="h-3 bg-slate-200 rounded w-5/6" />
+          <div className="h-3 bg-slate-200 rounded w-4/5" />
+        </div>
+      </div>
+
+      {/* Buttons Row Skeleton */}
+      <div className="flex flex-wrap gap-3 py-2 shrink-0">
+        <div className="h-12 w-32 bg-slate-100 rounded-2xl" />
+        <div className="h-12 w-36 bg-slate-100 rounded-2xl" />
+        <div className="h-12 w-40 bg-slate-100 rounded-2xl" />
+      </div>
+
+      {/* Deals Skeleton */}
+      <div className="space-y-4 shrink-0">
+        <div className="h-5 bg-slate-200 rounded w-1/4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="h-36 bg-slate-100/50 rounded-2xl border border-slate-100/50" />
+          <div className="h-36 bg-slate-100/50 rounded-2xl border border-slate-100/50" />
+        </div>
+      </div>
+    </div>
+  );
+
+  const modalVariants = {
+    hidden: isMobile
+      ? { y: "100%", opacity: 1, scale: 1 }
+      : { y: 30, opacity: 0, scale: 0.95 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      scale: 1,
+      transition: {
+        type: "spring",
+        damping: 30,
+        stiffness: 300,
+        mass: 0.8
+      }
+    },
+    exit: isMobile
+      ? { 
+          y: "100%", 
+          opacity: 1, 
+          scale: 1, 
+          transition: { duration: 0.25, ease: [0.32, 0.94, 0.6, 1] } 
+        }
+      : { 
+          y: 30, 
+          opacity: 0, 
+          scale: 0.95, 
+          transition: { duration: 0.2, ease: "easeIn" } 
+        }
+  };
+
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 lg:p-8 bg-slate-900/60 backdrop-blur-sm">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.25, ease: "easeInOut" }}
+      className="fixed inset-0 z-[100] flex items-end justify-center md:items-center p-0 md:p-4 lg:p-8 bg-slate-950/75 md:backdrop-blur-sm"
+    >
       <AnimatePresence mode="wait">
         {toast && (
           <Toast
@@ -447,29 +544,57 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
         )}
       </AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.9, y: 20 }}
-        className="bg-white w-full max-w-5xl max-h-[90vh] rounded-[3rem] shadow-2xl relative overflow-hidden flex flex-col"
+        variants={modalVariants}
+        initial="hidden"
+        animate="visible"
+        exit="exit"
+        onAnimationComplete={() => {
+          setAnimationComplete(true);
+        }}
+        drag={isMobile ? "y" : false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0, bottom: 0.85 }}
+        onDragEnd={(event, info) => {
+          if (info.offset.y > 140) {
+            onClose();
+          }
+        }}
+        style={{
+          transform: isMobile ? "translateY(100%)" : "translateY(30px) scale(0.95)",
+          opacity: isMobile ? 1 : 0
+        }}
+        className="bg-white w-full max-w-5xl h-[92vh] md:h-[85vh] rounded-t-[2.5rem] md:rounded-[3rem] shadow-2xl relative overflow-hidden flex flex-col"
       >
-        {/* Minimalist Compact Header - 70% Reduction in Height */}
-        <div className="h-12 md:h-14 relative shrink-0 overflow-hidden bg-[var(--primary-theme)]">
+        {/* Close Button - Inset by 20px (top-5 right-5) relative to the modal container, fully clickable, circle styling */}
+        <button
+          onClick={onClose}
+          className="absolute top-5 right-5 p-2.5 bg-black/20 hover:bg-black/35 text-white rounded-full transition-all backdrop-blur-md z-50 group flex items-center justify-center w-10 h-10 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+          aria-label="Close Holiday Details Modal"
+        >
+          <X className="w-5 h-5 transition-transform group-hover:rotate-90 duration-200" />
+        </button>
+
+        {/* Minimalist Compact Header - Safe Area Height (h-16 md:h-20) */}
+        <div className="h-16 md:h-20 relative shrink-0 overflow-hidden bg-[var(--primary-theme)] flex flex-col justify-center">
+          {isMobile && (
+            <div className="w-12 h-1 bg-white/40 rounded-full mx-auto mt-2 relative z-50 pointer-events-none" />
+          )}
           {/* Subtle Grid Pattern */}
           <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '24px 24px' }} />
-
-          <button
-            onClick={onClose}
-            className="absolute top-2 right-4 p-1.5 bg-black/10 hover:bg-black/20 text-white rounded-xl transition-all backdrop-blur-md z-50 group"
-            aria-label="Close Holiday Details Modal"
-          >
-            <X className="w-4 h-4 md:w-5 md:h-5" />
-          </button>
         </div>
 
-        <div className="flex-grow overflow-y-auto pt-4 px-6 md:px-10 pb-10">
-          <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
-            {/* Content Column */}
-            <div className="flex-grow space-y-6">
+        {!animationComplete ? (
+          renderPlaceholder()
+        ) : (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3 }}
+            className="flex-grow overflow-y-auto pt-4 px-6 md:px-10 pb-10 flex flex-col"
+          >
+            <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
+              {/* Content Column */}
+              <div className="flex-grow space-y-6">
               <div className="mb-2">
                 <div className="flex items-center gap-3 mb-1.5">
                   <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[9px] font-black uppercase tracking-widest leading-none border border-indigo-100">
@@ -496,8 +621,9 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                 </div>
               </div>
 
-              {/* Scholarly Historical Archive Section (Lore) */}
-              <div className="bg-slate-50 rounded-[2.5rem] p-6 md:p-8 border border-slate-100 shadow-sm relative overflow-hidden">
+
+                  {/* Scholarly Historical Archive Section (Lore) */}
+                  <div className="bg-slate-50 rounded-[2.5rem] p-6 md:p-8 border border-slate-100 shadow-sm relative overflow-hidden">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-1 h-5 bg-slate-900 rounded-full" />
@@ -819,7 +945,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
+      )}
       </motion.div>
 
       {/* Itinerary Integration */}
@@ -843,11 +970,20 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       </AnimatePresence>
       <AnimatePresence>
         {showShareModal && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
+              style={{ transform: "scale(0.95)", opacity: 0 }}
+              transition={{ type: "spring", damping: 25, stiffness: 350 }}
               className="bg-white p-10 lg:p-12 rounded-[3.5rem] shadow-2xl w-full max-w-sm relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-[var(--primary-theme)]" />
@@ -898,29 +1034,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   <span className="text-[10px] font-black uppercase tracking-widest">Facebook</span>
                   {shareFbClaimed && <span className="text-[8px] font-black text-emerald-600 uppercase">Claimed</span>}
                 </button>
-                <button
-                  onClick={() => handleShare('whatsapp')}
-                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-[#25D366] transition-all group"
-                >
-                  <div className="w-10 h-10 bg-[#25D366] rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform">
-                    <MessageCircle className="w-7 h-7 fill-current" />
-                  </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest">WhatsApp</span>
-                </button>
-                <button
-                  onClick={() => handleShare('copy')}
-                  className="flex flex-col items-center gap-3 p-5 bg-slate-50 rounded-[2rem] border-2 border-transparent hover:border-indigo-500 transition-all group"
-                >
-                  <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform">
-                    <LinkIcon className="w-6 h-6" />
-                  </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest">Copy Link</span>
-                </button>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 };

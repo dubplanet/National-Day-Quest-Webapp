@@ -4,12 +4,11 @@ const path = require('path');
 
 // Initialize Firebase Admin pointing to the correct production database
 admin.initializeApp({
-  projectId: 'my-project-1491456266657',
-  databaseId: 'ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a'
+  projectId: 'my-project-1491456266657'
 });
 
-const db = admin.firestore();
-const yyyyMmDd = "2026-05-22";
+const db = admin.firestore('ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a');
+const yyyyMmDd = "2026-05-23";
 
 async function writeDeals() {
   const filePath = path.resolve(__dirname, '../scratch/today-deals.json');

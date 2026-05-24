@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, Link } from 'react-router-dom';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, setMonth as setDateMonth, setYear as setDateYear, parseISO, isValid } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, setMonth as setDateMonth, setYear as setDateYear } from 'date-fns';
 import { ChevronLeft, ChevronRight, Gift, Pizza, Sparkles, Zap, Cake, Calendar as CalendarIcon, Search, X, Check, Bell } from 'lucide-react';
 import { getHolidays } from '../services/holidayService';
 import { Holiday } from '../types';
@@ -135,11 +135,15 @@ export const CalendarView: React.FC = () => {
   useEffect(() => {
     if (dateParam) {
       const cleanDateParam = dateParam.replace("what-national-day-is-today-", "");
-      const parsedDate = parseISO(cleanDateParam);
-      if (isValid(parsedDate)) {
-        setSelectedDay(parsedDate);
-        if (!isSameMonth(parsedDate, currentDate)) {
-          setCurrentDate(parsedDate);
+      const parts = cleanDateParam.split('-');
+      if (parts.length === 3) {
+        const [y, m, d] = parts.map(Number);
+        const parsedDate = new Date(y, m - 1, d, 0, 0, 0, 0);
+        if (!isNaN(parsedDate.getTime())) {
+          setSelectedDay(parsedDate);
+          if (!isSameMonth(parsedDate, currentDate)) {
+            setCurrentDate(parsedDate);
+          }
         }
       }
     } else {
@@ -451,20 +455,21 @@ export const CalendarView: React.FC = () => {
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  const yearsList = Array.from({ length: 11 }, (_, i) => 2020 + i);
+  const yearsList = Object.keys(floatingHolidays).map(Number).sort((a, b) => a - b);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-4 md:py-8 space-y-6 md:space-y-8">
-      <AnimatePresence>
-        {selectedHoliday && (
-          <React.Suspense fallback={null}>
+      <React.Suspense fallback={null}>
+        <AnimatePresence>
+          {selectedHoliday && (
             <HolidayDetail 
+              key={`holiday-detail-${selectedHoliday.id}`}
               holiday={selectedHoliday} 
               onClose={handleCloseDetail} 
             />
-          </React.Suspense>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
+      </React.Suspense>
 
       {/* NEW Restructured Hero Section */}
       <div className="flex justify-center w-full min-h-[400px]">
@@ -693,7 +698,7 @@ export const CalendarView: React.FC = () => {
                     </div>
 
                     <Link 
-                      to={`/${format(parseISO(h.date), 'yyyy-MM-dd')}/${getSlug(h.name)}`}
+                      to={`/${h.date}/${getSlug(h.name)}`}
                       className="px-4 py-2.5 md:px-5 md:py-2.5 bg-indigo-600 text-white rounded-xl font-black text-[9px] md:text-[10px] uppercase tracking-widest transition-all shrink-0 shadow-sm hover:bg-indigo-700"
                     >
                       Details
@@ -776,7 +781,7 @@ export const CalendarView: React.FC = () => {
                            <h5 className="font-black text-sm text-slate-900 truncate uppercase tracking-tight">{h.name}</h5>
                            <p className="text-[10px] font-bold text-slate-400 mt-1">{formatToMMDDYYYY(h.date)}</p>
                            <Link 
-                             to={`/${format(parseISO(h.date), 'yyyy-MM-dd')}/${getSlug(h.name)}`}
+                             to={`/${h.date}/${getSlug(h.name)}`}
                              className="mt-3 text-[9px] font-black uppercase text-indigo-600 hover:text-indigo-800 transition-colors tracking-widest"
                            >
                              View Details →

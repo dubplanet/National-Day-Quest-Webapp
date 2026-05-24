@@ -95,11 +95,18 @@ export const CelebrationItinerary: React.FC<CelebrationItineraryProps> = ({ even
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md"
+    >
       <motion.div
         initial={{ opacity: 0, y: 50, scale: 0.9 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 50, scale: 0.9 }}
+        transition={{ type: "spring", damping: 25, stiffness: 350 }}
         className="bg-white w-full max-w-2xl max-h-[85vh] rounded-[3rem] shadow-2xl relative overflow-hidden flex flex-col"
       >
         {/* Header */}
@@ -187,6 +194,6 @@ export const CelebrationItinerary: React.FC<CelebrationItineraryProps> = ({ even
           </div>
         </div>
       </motion.div>
-    </div>
+    </motion.div>
   );
 };

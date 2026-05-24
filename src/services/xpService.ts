@@ -1,7 +1,7 @@
 import { doc, updateDoc, increment, getDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { UserProfile } from '../types';
-import { isToday, parseISO } from 'date-fns';
+import { isToday } from 'date-fns';
 
 export const XP_REWARDS = {
   ALLIANCE: 50,
@@ -104,7 +104,8 @@ export async function claimHolidayReward(
   actionType: 'alliance' | 'share_x' | 'share_facebook'
 ) {
   // Temporal Lock Check
-  const date = parseISO(holidayDate);
+  const [y, m, d] = holidayDate.split('-').map(Number);
+  const date = new Date(y, m - 1, d, 0, 0, 0, 0);
   if (!isToday(date)) {
     return { alreadyClaimed: false, status: 'NOT_ACTIVE' };
   }

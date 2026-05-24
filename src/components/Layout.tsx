@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
-import { signInWithGoogle, logout, auth } from '../lib/firebase';
+import { signInWithGoogle, auth } from '../lib/firebase';
 import { motion, AnimatePresence } from 'motion/react';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { checkTodayReminders, markAsSent } from '../services/reminderService';
@@ -17,7 +17,7 @@ const CookieBanner = React.lazy(() => import('./CookieBanner'));
 const CoinShop = React.lazy(() => import('./CoinShop').then(module => ({ default: module.CoinShop })));
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, logout } = useAuth();
   const { searchQuery, setSearchQuery } = useSearch();
   const location = useLocation();
   const [showSignInOptions, setShowSignInOptions] = React.useState(false);
@@ -342,7 +342,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               )}
               */}
               {user ? (
-                <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-[200px] sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
+                <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-0 sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
                   <Link 
                     to="/profile" 
                     className="flex-grow flex items-center gap-4 pl-4 pr-6 py-2 transition-colors group animate-fade-in"

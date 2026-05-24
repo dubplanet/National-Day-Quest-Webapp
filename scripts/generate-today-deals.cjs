@@ -10,11 +10,11 @@ if (!apiKey) {
   process.exit(1);
 }
 
-const yyyyMmDd = "2026-05-22";
+const yyyyMmDd = "2026-05-23";
 const holidays = [
-  "National Solitaire Day",
-  "National Vanilla Pudding Day",
-  "National Buy a Musical Instrument Day"
+  "National Lucky Penny Day",
+  "National Taffy Day",
+  "World Turtle Day"
 ];
 
 async function verifyAndResolveLink(url) {
