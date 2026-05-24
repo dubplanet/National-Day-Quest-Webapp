@@ -384,3 +384,77 @@ html.theme-dark .agps-theme-toggle {
 html.theme-dark .agps-theme-toggle:hover {
   background-color: #334155 !important;
 }
+
+/* ==========================================================================
+   QuestBot Chatbox Dark Mode Overrides
+   ========================================================================== */
+
+/* Main Chatbox Modal Container */
+html.theme-dark .fixed.bottom-6.right-6 .rounded-3xl.bg-white {
+  background-color: #0f172a !important; /* Slate 900 */
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Chat Messages Scrolling Area */
+html.theme-dark .fixed.bottom-6.right-6 .bg-gray-50\/50 {
+  background-color: #0b0f19 !important; /* Deep midnight bg */
+}
+
+/* Assistant Message Bubble */
+html.theme-dark .fixed.bottom-6.right-6 .rounded-tl-none.bg-white {
+  background-color: #1e293b !important; /* Slate 800 */
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Assistant Bubble Text Contrast Safeguards */
+html.theme-dark .fixed.bottom-6.right-6 .rounded-tl-none.bg-white .markdown-body {
+  color: #f8fafc !important;
+}
+html.theme-dark .fixed.bottom-6.right-6 .rounded-tl-none.bg-white .markdown-body p,
+html.theme-dark .fixed.bottom-6.right-6 .rounded-tl-none.bg-white .markdown-body li,
+html.theme-dark .fixed.bottom-6.right-6 .rounded-tl-none.bg-white .markdown-body strong,
+html.theme-dark .fixed.bottom-6.right-6 .rounded-tl-none.bg-white .markdown-body a {
+  color: #f8fafc !important;
+}
+
+/* Quick Actions Section Background */
+html.theme-dark .fixed.bottom-6.right-6 .no-scrollbar.bg-gray-50\/50 {
+  background-color: #0b0f19 !important;
+}
+
+/* Quick Action Buttons */
+html.theme-dark .fixed.bottom-6.right-6 .no-scrollbar button {
+  background-color: #1e293b !important; /* Slate 800 */
+  color: #cbd5e1 !important; /* Readable light gray */
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.theme-dark .fixed.bottom-6.right-6 .no-scrollbar button:hover {
+  border-color: #6366f1 !important;
+  color: #818cf8 !important;
+}
+
+/* Prompt Input Footer Wrapper */
+html.theme-dark .fixed.bottom-6.right-6 .border-t.bg-white {
+  background-color: #0f172a !important; /* Slate 900 */
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Prompt Input Field */
+html.theme-dark .fixed.bottom-6.right-6 input.bg-gray-50 {
+  background-color: #1e293b !important; /* Slate 800 */
+  color: #ffffff !important;
+}
+
+/* Prompt Input Placeholder Text */
+html.theme-dark .fixed.bottom-6.right-6 input.bg-gray-50::placeholder {
+  color: #64748b !important; /* Muted Slate */
+  opacity: 1 !important;
+}
+
+/* Footer Brand/Power Text */
+html.theme-dark .fixed.bottom-6.right-6 .text-gray-400 {
+  color: #64748b !important;
+}
+

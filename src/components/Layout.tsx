@@ -580,7 +580,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <span className={`text-2xl font-black ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>National Day Quest</span>
           </div>
           <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>
-          {/* Footer links removed for cleaner aesthetic */}
+          <div className="flex justify-center gap-12 text-sm font-semibold uppercase tracking-widest flex-wrap">
+            <Link to="/about" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>About Us</Link>
+            <Link to="/contact" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Contact Us</Link>
+            <Link to="/privacy" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Privacy Policy</Link>
+            <Link to="/terms" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Terms of Service</Link>
+          </div>
           <div className="mt-12 pt-8 border-t border-slate-200">
             <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed for Quests.</p>
             <div className="flex justify-center items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 opacity-60">

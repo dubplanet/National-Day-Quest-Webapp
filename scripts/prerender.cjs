@@ -428,7 +428,115 @@ Since its establishment, the observance of **${hName}** has evolved alongside ch
     current.setUTCDate(current.getUTCDate() + 1);
   }
 
+  // 4. Pre-render Standard Informational & Legal Pages
+  const staticPages = [
+    {
+      dir: 'about',
+      title: 'About Us | National Day Quest',
+      description: 'Learn about our mission at National Day Quest: connecting people globally through daily interactive quests, celebrations, and historic milestones.',
+      body: `
+        <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+          <h1 style="font-size: 32px; font-weight: 900; color: #0f172a; margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">About Us</h1>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Our Mission</h2>
+          <p style="font-size: 15px; color: #334155;">At National Day Quest, we believe that every day brings a reason to celebrate. Our mission is to connect people around the world by discovering, tracking, and celebrating unique national days, cultural observances, and fun historic milestones. We want to bring joy, learning, and curiosity into your daily routine.</p>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Gamified Discovery</h2>
+          <p style="font-size: 15px; color: #334155;">We've turned celebration into a game! Earn XP, level up your Seeker status, solve daily trivia challenges, set custom event alerts, and form alliances to earn badges. Celebration is better together, and our interactive quests are designed to be fun for all ages.</p>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Join the Alliance</h2>
+          <p style="font-size: 15px; color: #334155;">Whether you are here to scan daily deals, test your knowledge, or share celebration journals in the community, you are part of a global league of adventurers. Start exploring today and build your ultimate streak!</p>
+        </div>
+      `
+    },
+    {
+      dir: 'contact',
+      title: 'Contact Us | National Day Quest',
+      description: 'Have feedback, questions about our quests, or interest in partnership deals? Send us a message and our team will get back to you.',
+      body: `
+        <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+          <h1 style="font-size: 32px; font-weight: 900; color: #0f172a; margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">Contact Us</h1>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Get in Touch</h2>
+          <p style="font-size: 15px; color: #334155;">Have feedback, questions about our quests, or interest in partnership deals? Send us a message and our team will get back to you within 24 hours.</p>
+          <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 24px;">Email Support</h3>
+          <p style="font-size: 15px; color: #334155;"><a href="mailto:support@nationaldayquest.com" style="color: #4f46e5; text-decoration: none; font-weight: 750;">support@nationaldayquest.com</a></p>
+        </div>
+      `
+    },
+    {
+      dir: 'privacy',
+      title: 'Privacy Policy | National Day Quest',
+      description: 'Read the Privacy Policy for National Day Quest to understand how we collect, use, and safeguard your personal information.',
+      body: `
+        <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+          <h1 style="font-size: 32px; font-weight: 900; color: #0f172a; margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">Privacy Policy</h1>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Information We Collect</h2>
+          <p style="font-size: 15px; color: #334155;">We collect information you provide directly to us, such as when you create an account, participate in our community features, or contact our support team. This may include your name, email address, profile picture, and holiday preferences.</p>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">How We Use Your Data</h2>
+          <p style="font-size: 15px; color: #334155;">Your data is used to personalize your National Day Quest experience, including holiday suggestions, community interactions, and celebration reminders. We do not sell your personal information to third parties.</p>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Cookies & Tracking</h2>
+          <p style="font-size: 15px; color: #334155;">We use cookies to enhance navigation, study site usage, and assist in our marketing efforts. You can manage your cookie preferences through our cookie banner or your browser settings.</p>
+        </div>
+      `
+    },
+    {
+      dir: 'terms',
+      title: 'Terms of Service | National Day Quest',
+      description: 'Read the Terms of Service for using National Day Quest. Understand user responsibilities, governing laws, and limitations.',
+      body: `
+        <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+          <h1 style="font-size: 32px; font-weight: 900; color: #0f172a; margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">Terms of Service</h1>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Acceptance of Terms</h2>
+          <p style="font-size: 15px; color: #334155;">By accessing or using National Day Quest, you agree to be bound by these Terms of Service. If you do not agree to all of these terms, do not use the our services.</p>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">User Responsibilities</h2>
+          <p style="font-size: 15px; color: #334155;">Users are responsible for maintaining the confidentiality of their accounts and for all activities that occur under their account. You agree to use the platform for lawful celebration and community sharing purposes only.</p>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Limitation of Liability</h2>
+          <p style="font-size: 15px; color: #334155;">National Day Quest provides information about national days for entertainment purposes. We are not liable for any inaccuracies or the outcome of any celebration activities suggested by the platform.</p>
+        </div>
+      `
+    }
+  ];
 
+  for (const page of staticPages) {
+    const pageDir = path.join(distDir, page.dir);
+    fs.mkdirSync(pageDir, { recursive: true });
+    totalDirectories++;
+
+    const pageUrl = `https://nationaldayquest.com/${page.dir}`;
+
+    const schemaData = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://nationaldayquest.com/#app",
+          "name": "National Day Quest",
+          "url": "https://nationaldayquest.com/",
+          "applicationCategory": "EducationalGame, CalendarApplication",
+          "operatingSystem": "All",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          }
+        }
+      ]
+    };
+
+    let html = templateHtml;
+    html = html.replace(/<title>[^<]*<\/title>/i, `<title>${page.title}</title>`);
+    html = html.replace(/<meta name="description" content="[^"]*"/i, `<meta name="description" content="${page.description}"`);
+    html = html.replace(/<link rel="canonical" href="[^"]*"/i, `<link rel="canonical" href="${pageUrl}"`);
+    html = html.replace(/<meta property="og:title" content="[^"]*"/i, `<meta property="og:title" content="${page.title}"`);
+    html = html.replace(/<meta property="og:description" content="[^"]*"/i, `<meta property="og:description" content="${page.description}"`);
+    html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
+    html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${page.title}"`);
+    html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${page.description}"`);
+
+    const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
+    html = html.replace('</head>', `${schemaTag}\n</head>`);
+    html = html.replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
+
+    fs.writeFileSync(path.join(pageDir, 'index.html'), html, 'utf8');
+    totalFiles++;
+  }
 
   console.log(`\n🎉 Static Pre-Rendering Successful!`);
   console.log(`- Created directories: ${totalDirectories}`);

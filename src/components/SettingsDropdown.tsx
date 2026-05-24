@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Settings } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export const SettingsDropdown: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -109,6 +110,35 @@ export const SettingsDropdown: React.FC = () => {
               <span className="agps-slider"></span>
             </label>
           </div>
+        </div>
+
+        {/* Section 2: Navigation Links */}
+        <div className="agps-dropdown-header border-t border-slate-100">
+          <h3 className="agps-dropdown-title">Explore & Legal</h3>
+        </div>
+        <div className="agps-links-content">
+          <ul className="agps-nav-links-list">
+            <li>
+              <Link to="/about" className="agps-nav-link" onClick={() => setIsOpen(false)}>
+                About Us
+              </Link>
+            </li>
+            <li>
+              <Link to="/contact" className="agps-nav-link" onClick={() => setIsOpen(false)}>
+                Contact Us
+              </Link>
+            </li>
+            <li>
+              <Link to="/privacy" className="agps-nav-link" onClick={() => setIsOpen(false)}>
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link to="/terms" className="agps-nav-link" onClick={() => setIsOpen(false)}>
+                Terms of Service
+              </Link>
+            </li>
+          </ul>
         </div>
       </div>
     </div>

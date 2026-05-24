@@ -504,7 +504,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       opacity: 1,
       scale: 1,
       transition: {
-        type: "spring",
+        type: "spring" as const,
         damping: 30,
         stiffness: 300,
         mass: 0.8
@@ -515,13 +515,13 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           y: "100%", 
           opacity: 1, 
           scale: 1, 
-          transition: { duration: 0.25, ease: [0.32, 0.94, 0.6, 1] } 
+          transition: { duration: 0.25, ease: [0.32, 0.94, 0.6, 1] as const } 
         }
       : { 
           y: 30, 
           opacity: 0, 
           scale: 0.95, 
-          transition: { duration: 0.2, ease: "easeIn" } 
+          transition: { duration: 0.2, ease: "easeIn" as const } 
         }
   };
 

@@ -10,6 +10,10 @@ import { motion } from 'motion/react';
 
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(module => ({ default: module.AdminDashboard })));
 const ProfileDashboard = lazy(() => import('./components/Profile').then(module => ({ default: module.ProfileDashboard })));
+const PrivacyPolicy = lazy(() => import('./components/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./components/TermsOfService'));
+const AboutUs = lazy(() => import('./components/AboutUs'));
+const ContactUs = lazy(() => import('./components/ContactUs'));
 const NotFound = lazy(() => import('./components/NotFound'));
 const Chatbot = lazy(() => import('./components/Chatbot').then(module => ({ default: module.Chatbot })));
 
@@ -30,6 +34,10 @@ export default function App() {
             }>
               <Routes>
                 <Route path="/" element={<CalendarView />} />
+                <Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/terms" element={<TermsOfService />} />
+                <Route path="/about" element={<AboutUs />} />
+                <Route path="/contact" element={<ContactUs />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/profile" element={<ProfileDashboard />} />
                 <Route path="/:date" element={<CalendarView />} />
