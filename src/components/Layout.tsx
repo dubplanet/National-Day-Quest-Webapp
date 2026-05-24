@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus } from 'lucide-react';
+import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus, Info, FileText, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
 import { signInWithGoogle, auth } from '../lib/firebase';
@@ -33,6 +33,49 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [themeColor, setThemeColor] = React.useState(getDailyThemeColor());
   const [xpAnimation, setXpAnimation] = React.useState<{ amount: number; id: number } | null>(null);
   const [showCoinShop, setShowCoinShop] = React.useState(false);
+  const [isDarkMode, setIsDarkMode] = React.useState(false);
+
+  React.useEffect(() => {
+    const checkTheme = () => {
+      const isDark = document.documentElement.classList.contains('theme-dark');
+      setIsDarkMode(isDark);
+    };
+    checkTheme();
+
+    const handleThemeChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ isDark: boolean }>;
+      setIsDarkMode(customEvent.detail.isDark);
+    };
+
+    window.addEventListener('theme-changed', handleThemeChange);
+    window.addEventListener('storage', checkTheme);
+    
+    return () => {
+      window.removeEventListener('theme-changed', handleThemeChange);
+      window.removeEventListener('storage', checkTheme);
+    };
+  }, []);
+
+  const toggleTheme = () => {
+    const nextDark = !isDarkMode;
+    setIsDarkMode(nextDark);
+    
+    if (nextDark) {
+      document.body.classList.add('theme-dark');
+      document.body.classList.remove('theme-light');
+      document.documentElement.classList.add('theme-dark');
+      document.documentElement.classList.remove('theme-light');
+      localStorage.setItem('agps-theme', 'dark');
+    } else {
+      document.body.classList.add('theme-light');
+      document.body.classList.remove('theme-dark');
+      document.documentElement.classList.add('theme-light');
+      document.documentElement.classList.remove('theme-dark');
+      localStorage.setItem('agps-theme', 'light');
+    }
+    
+    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: nextDark } }));
+  };
 
   React.useLayoutEffect(() => {
     // Set initial theme variable instantly on load
@@ -212,6 +255,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const navItems = [
     { name: 'Quests', path: '/', icon: Calendar },
+    { name: 'About Us', path: '/about', icon: Info },
+    { name: 'Contact Us', path: '/contact', icon: Mail },
+    { name: 'Privacy Policy', path: '/privacy', icon: Shield },
+    { name: 'Terms of Service', path: '/terms', icon: FileText },
     ...(isAdmin ? [{ name: 'Admin', path: '/admin', icon: Shield }] : []),
     ...(user ? [{ name: 'My Quests', path: '/profile', icon: User }] : []),
   ];
@@ -342,6 +389,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </MagneticButton>
               )}
               */}
+              <button
+                onClick={toggleTheme}
+                className={`agps-theme-toggle p-2.5 rounded-full border transition-all shrink-0 flex items-center justify-center ${
+                  isDarkMode 
+                    ? 'bg-slate-900 border-slate-800 text-yellow-400 hover:bg-slate-800 hover:text-yellow-350' 
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                } shadow-sm`}
+                aria-label="Toggle theme"
+                title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              >
+                {isDarkMode ? <Sun className="w-5 h-5 animate-fade-in" /> : <Moon className="w-5 h-5 animate-fade-in" />}
+              </button>
               <SettingsDropdown />
               {user ? (
                 <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-0 sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
