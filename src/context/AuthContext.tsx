@@ -220,8 +220,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 newStreak = 1;
               }
 
+              const newLevel = calculateLevel((existingProfile.xp || 0) + XP_REWARDS.CONSISTENCY);
+              const updatedProfile: UserProfile = {
+                ...existingProfile,
+                lastLoginDate: today,
+                stats: {
+                  ...(existingProfile.stats || { streak: 1, alliances: 0, shares: 0, reminders: 0 }),
+                  streak: newStreak
+                },
+                xp: (existingProfile.xp || 0) + XP_REWARDS.CONSISTENCY,
+                level: newLevel
+              };
+
+              // Optimistically update profile state to avoid flashing level 1
+              setProfile(updatedProfile);
+              setLoading(false);
+
               try {
-                const newLevel = calculateLevel((existingProfile.xp || 0) + XP_REWARDS.CONSISTENCY);
                 const updates: any = {
                   lastLoginDate: today,
                   'stats.streak': newStreak,
@@ -239,8 +254,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               }
             } else {
               setProfile(existingProfile);
+              setLoading(false);
             }
-            setLoading(false);
           } else {
             // Create profile if it doesn't exist
             const today = format(new Date(), 'yyyy-MM-dd');
@@ -270,6 +285,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               unlockedThemes: ['default'],
               xpBoostExpiresAt: null,
             };
+
+            // Set the new profile state immediately so the UI doesn't see null/loading state
+            setProfile(newProfile);
+            setLoading(false);
+
             try {
               await setDoc(profileRef, newProfile);
             } catch (err) {

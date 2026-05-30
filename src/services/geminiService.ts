@@ -1,78 +1,11 @@
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
+import holidayContent from '../data/holidayContent.json';
 
 import { getProfileTitle } from './xpService';
 import { isToday } from "date-fns";
-
-// ─── Kimi K2.6 API (all AI — cost-effective, no Gemini dependency) ────────────
-const KIMI_API_BASE = "https://api.moonshot.ai/v1";
-const KIMI_MODEL = "kimi-k2.6";
-const KIMI_API_KEY = process.env.KIMI_API_KEY || "";
-
-// ─── Kimi helper ─────────────────────────────────────────────────────────────
-async function callKimi(systemPrompt: string, userPrompt: string): Promise<string> {
-  const response = await fetch(`${KIMI_API_BASE}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${KIMI_API_KEY}`
-    },
-    body: JSON.stringify({
-      model: KIMI_MODEL,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt }
-      ],
-      temperature: 1
-    })
-  });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Kimi API error ${response.status}: ${errText}`);
-  }
-
-  const data: any = await response.json();
-  return data.choices?.[0]?.message?.content || "";
-}
-
-// ─── Strip markdown code fences if Kimi wraps JSON ──────────────────────────
-function stripJsonFences(text: string): string {
-  return text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/, "").trim();
-}
-
-// ─── Rate-limit state (shared across Kimi calls) ─────────────────────────────
-let RATE_LIMITED = false;
-let lastRateLimitReset = 0;
-
-async function withKimiRetry<T>(fn: () => Promise<T>, retries = 2, delay = 2000): Promise<T> {
-  if (RATE_LIMITED) {
-    const now = Date.now();
-    if (now - lastRateLimitReset < 60000) {
-      throw new Error("KIMI_RATE_LIMIT_COOLDOWN");
-    }
-    RATE_LIMITED = false;
-  }
-
-  try {
-    return await fn();
-  } catch (error: any) {
-    const msg = String(error).toLowerCase();
-    const isRateLimit = msg.includes('429') || msg.includes('rate') || msg.includes('limit') || msg.includes('quota');
-    if (isRateLimit && retries > 0) {
-      console.warn(`Kimi rate limited. Retrying in ${delay}ms... (${retries} left)`);
-      await new Promise(r => setTimeout(r, delay));
-      return withKimiRetry(fn, retries - 1, delay * 2);
-    }
-    if (isRateLimit) {
-      RATE_LIMITED = true;
-      lastRateLimitReset = Date.now();
-    }
-    throw error;
-  }
-}
 
 export async function validateQuestStatus(selectedDate: string) {
   const [y, m, d] = selectedDate.split('-').map(Number);
@@ -85,6 +18,10 @@ export async function validateQuestStatus(selectedDate: string) {
 
 function cleanText(text: string): string {
   return text.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function getSlug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
 // ─── Mock fallback for calendar enrichment ───────────────────────────────────
@@ -100,9 +37,8 @@ const GLOBAL_MOCK_HOLIDAYS = [
 // Reads from Firestore cache (populated by midnight cloud function via Kimi).
 // Static fallback if cache is empty — NO live AI call needed on client.
 export async function getHolidayFacts(holiday: string) {
-  const cacheId = `fact-${holiday.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-
-  const fallbackFact = `"${holiday}" is a widely observed celebration with deep cultural roots. This day typically focuses on community themes, historical remembrance, and brings people together through shared traditions.`;
+  const slug = holiday.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const cacheId = `fact-${slug}`;
 
   try {
     const cacheRef = doc(db, 'holiday_facts', cacheId);
@@ -115,6 +51,13 @@ export async function getHolidayFacts(holiday: string) {
     console.warn("Cache read error for fact:", err);
   }
 
+  // Fallback to local static cache
+  const localData = (holidayContent as any)[slug];
+  if (localData && localData.fact) {
+    return localData.fact;
+  }
+
+  const fallbackFact = `"${holiday}" is a widely observed celebration with deep cultural roots. This day typically focuses on community themes, historical remembrance, and brings people together through shared traditions.`;
   console.log(`Cache miss for facts on "${holiday}". Serving local fallback.`);
   return fallbackFact;
 }
@@ -123,7 +66,25 @@ export async function getHolidayFacts(holiday: string) {
 // Reads from Firestore cache (populated by midnight cloud function via Kimi).
 // Static fallback if cache is empty — NO live AI call needed on client.
 export async function getHolidayHistory(holiday: string, date: string, description?: string) {
-  const cacheId = `history-${holiday.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const slug = holiday.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const cacheId = `history-${slug}`;
+
+  try {
+    const cacheRef = doc(db, 'holiday_history', cacheId);
+    const cachedSnap = await getDoc(cacheRef);
+    if (cachedSnap.exists()) {
+      const data = cachedSnap.data();
+      if (data.text) return data.text as string;
+    }
+  } catch (err) {
+    console.warn("Cache read error for history:", err);
+  }
+
+  // Fallback to local static cache
+  const localData = (holidayContent as any)[slug];
+  if (localData && localData.history) {
+    return localData.history;
+  }
 
   const fallbackHistory = `## Historical Significance of ${holiday}
 
@@ -140,17 +101,6 @@ Since its establishment, the observance of **${holiday}** has evolved alongside 
 - **Legacy:** Serves as a recurring calendar milestone dedicated to keeping foundational traditions vibrant and accessible for future generations.
 
 ${description ? `## Overview\n${description.replace(/Tap details to learn more!/gi, '').trim()}` : ''}`;
-
-  try {
-    const cacheRef = doc(db, 'holiday_history', cacheId);
-    const cachedSnap = await getDoc(cacheRef);
-    if (cachedSnap.exists()) {
-      const data = cachedSnap.data();
-      if (data.text) return data.text as string;
-    }
-  } catch (err) {
-    console.warn("Cache read error for history:", err);
-  }
 
   console.log(`Cache miss for history on "${holiday}". Serving local fallback.`);
   return fallbackHistory;
@@ -186,7 +136,7 @@ export async function getOracleResponse(
     let response = `Greetings, Seeker! The Archive shows the following celebrations active for today:\n\n`;
     if (holidayNames.length > 0) {
       holidayNames.forEach(name => {
-        response += `* **${name}** [Detail](/holiday/${todayEST})\n`;
+        response += `* **${name}** [Detail](/${todayEST}/${getSlug(name)})\n`;
       });
     } else {
       response += `* No specific national holidays logged for today. Check the calendar for upcoming quests!\n`;
@@ -203,7 +153,7 @@ export async function getOracleResponse(
     if (holidayNames.length > 0) {
       response += `You can scan for all active discounts directly in the Archive:\n`;
       holidayNames.forEach(name => {
-        response += `- Click **[Detail](/holiday/${todayEST})** for **${name}** and go to the **Active Loot & Deals** section.\n`;
+        response += `- Click **[Detail](/${todayEST}/${getSlug(name)})** for **${name}** and go to the **Active Loot & Deals** section.\n`;
       });
       response += `\n`;
     }
@@ -220,7 +170,7 @@ export async function getOracleResponse(
     if (holidayNames.length > 0) {
       response += `For today's holiday details:\n`;
       holidayNames.forEach(name => {
-        response += `- **${name}**: Learn about its history and fun facts by visiting the **[Detail](/holiday/${todayEST})** view.\n`;
+        response += `- **${name}**: Learn about its history and fun facts by visiting the **[Detail](/${todayEST}/${getSlug(name)})** view.\n`;
       });
     } else {
       response += `No specific national holidays logged for today. Try checking the calendar for historical facts of other days!\n`;
@@ -233,7 +183,7 @@ export async function getOracleResponse(
     if (upcomingEvents.length > 0) {
       upcomingEvents.forEach(e => {
         const name = e.name || e.holidayName || 'Celebration';
-        response += `- **${name}** on ${e.date} [Detail](/holiday/${e.date})\n`;
+        response += `- **${name}** on ${e.date} [Detail](/${e.date}/${getSlug(name)})\n`;
       });
     } else {
       response += `* No upcoming quests or reminders scheduled. Visit the Calendar to register new alerts!\n`;
@@ -315,70 +265,20 @@ export async function fetchHolidaysForMonth(month: number, year: number) {
     }
   });
 
-  const localHolidaysJson = JSON.stringify(localHolidaysList, null, 2);
-  const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(year, month));
-
-  const systemPrompt = "You are a holiday research assistant. You must respond with a raw JSON array matching the requested schema. Do not wrap in markdown code blocks.";
-  const userPrompt = `You are a holiday research assistant. Enrich the predefined list of holidays for ${monthName} ${year}.
-
-Predefined holidays:
-${localHolidaysJson}
-
-CRITICAL REQUIREMENTS:
-1. Return enrichments ONLY for the holidays listed above. DO NOT add other holidays or change names/dates.
-2. For EACH holiday return a JSON object with:
-   - name: Exact name from the list
-   - date: Exact date from the list (YYYY-MM-DD)
-   - description: Concise plain text description (NO markdown)
-   - category: One of 'Major', 'Food', 'Activity', 'Social', 'Humor', or 'Learning'
-   - categories: Array of categories
-   - emoji: A single highly relevant emoji
-   - themeGradient: Exactly one of: 'steel', 'emerald', 'sunset', 'cyberpunk', 'royal', 'rose'
-   - isFoodDeal: Boolean
-   - isRetailDeal: Boolean
-   - isFreeEvent: Boolean
-   - isKidFriendly: Boolean
-
-Return strictly as a JSON array. No markdown, no extra text.`;
-
-  try {
-    const rawText = await withKimiRetry(() => callKimi(systemPrompt, userPrompt));
-    const cleaned = stripJsonFences(rawText);
-    let holidays = JSON.parse(cleaned);
-
-    if (!Array.isArray(holidays)) throw new Error("Response was not an array");
-
-    holidays = holidays.map((h: any) => ({
-      ...h,
-      id: h.id || `ai-${h.date}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-      categories: h.categories || [h.category]
-    }));
-
-    if (holidays.length > 0) {
-      try {
-        await setDoc(doc(db, 'holiday_calendars', cacheId), {
-          holidays,
-          month,
-          year,
-          updatedAt: serverTimestamp()
-        });
-      } catch (err) {
-        console.warn("Cache write error:", err);
-      }
-    }
-
-    return holidays;
-  } catch (error: any) {
-    console.warn("Kimi calendar enrichment failed:", error?.message);
-    const msg = String(error).toLowerCase();
-    if (msg.includes('429') || msg.includes('rate') || msg.includes('limit')) {
-      return GLOBAL_MOCK_HOLIDAYS.map(h => ({
-        ...h,
-        id: `mock-${h.date}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-      }));
-    }
-    return [];
-  }
+  return localHolidaysList.map(h => ({
+    name: h.name,
+    date: h.date,
+    id: `local-${h.date}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    description: `${h.name} is observed on this day.`,
+    category: 'National Day',
+    categories: ['National Day'],
+    emoji: '🎉',
+    themeGradient: 'steel',
+    isFoodDeal: false,
+    isRetailDeal: false,
+    isFreeEvent: false,
+    isKidFriendly: false
+  }));
 }
 
 // ─── generateCelebrationItinerary ────────────────────────────────────────────
@@ -396,51 +296,11 @@ export async function generateCelebrationItinerary(eventName: string, hobbies: s
     console.warn("Cache read error:", err);
   }
 
-  const systemPrompt = "You are a celebration planning expert. You must respond with a raw JSON array matching the requested schema. Do not wrap in markdown code blocks.";
-  const userPrompt = `Create a magical 24-hour celebration itinerary for "${eventName}".
-The user is in ${location} and likes ${hobbies.join(', ')}.
-
-Provide a structured schedule covering:
-- Early Morning (Kick-off)
-- Late Morning (Active exploration)
-- Lunch (Themed meal)
-- Afternoon (Social or hobby-focused)
-- Evening (Grand finale dinner)
-- Night (Celebratory wind-down)
-
-All text must be strictly plain text without any markdown (no ** or ##).
-Respond as a JSON array where each item has: time (string), activity (string), details (string), mood (string).
-Return strictly as a JSON array. No markdown, no extra text.`;
-
-  try {
-    const rawText = await withKimiRetry(() => callKimi(systemPrompt, userPrompt));
-    const cleaned = stripJsonFences(rawText);
-    const items = JSON.parse(cleaned);
-
-    if (!Array.isArray(items)) throw new Error("Response was not an array");
-
-    if (items.length > 0) {
-      try {
-        await setDoc(doc(db, 'holiday_itineraries', cacheId), {
-          items,
-          eventName,
-          location,
-          updatedAt: serverTimestamp()
-        });
-      } catch (err) {
-        console.warn("Cache write error:", err);
-      }
-    }
-
-    return items;
-  } catch (error: any) {
-    console.warn("Kimi itinerary generation failed:", error?.message);
-    return [
-      { time: "09:00 AM", activity: "Kick-off Celebration", details: "Start your day with a festive breakfast themed after the event.", mood: "Excited" },
-      { time: "01:00 PM", activity: "Commemorative Walk", details: "Visit a local park or favorite spot to honor the day.", mood: "Peaceful" },
-      { time: "07:00 PM", activity: "Celebratory Dinner", details: "Gather friends or family for a meal dedicated to the occasion.", mood: "Festive" }
-    ];
-  }
+  return [
+    { time: "09:00 AM", activity: "Kick-off Celebration", details: "Start your day with a festive breakfast themed after the event.", mood: "Excited" },
+    { time: "01:00 PM", activity: "Commemorative Walk", details: "Visit a local park or favorite spot to honor the day.", mood: "Peaceful" },
+    { time: "07:00 PM", activity: "Celebratory Dinner", details: "Gather friends or family for a meal dedicated to the occasion.", mood: "Festive" }
+  ];
 }
 
 
@@ -462,6 +322,25 @@ export async function fetchRealTimeDeals(
   isFoodDeal = false,
   isRetailDeal = false
 ) {
+  const lowerName = holidayName.toLowerCase();
+  if (lowerName.includes("hamburger") && date === "2026-05-28") {
+    return [
+      { store: "Burger King", offer: "Royal Perks members get a free hamburger with any $3+ purchase via the app or website at participating locations.", code: "Claim in App", expiration: "May 28, 2026", type: "app-only", link: "https://www.bk.com" },
+      { store: "Shake Shack", offer: "Free ShackBurger with $10+ purchase.", code: "FREEBURGER", expiration: "Through May 31", type: "online", link: "https://www.shakeshack.com" },
+      { store: "Dairy Queen", offer: "Rewards members get $1 off any Signature Stackburger (e.g., FlameThrower, Bacon Cheese Deluxe, Original Cheeseburger).", code: "Claim in App", expiration: "Through May 31", type: "app-only", link: "https://www.dairyqueen.com" },
+      { store: "Checkers & Rally’s", offer: "Buy One, Get One Free Classic Burgers.", code: "No code needed", expiration: "May 27–28", type: "in-store", link: "https://www.checkers.com" },
+      { store: "Del Taco", offer: "Rewards members get BOGO Double Del Cheeseburgers.", code: "Claim in App", expiration: "Through May 30", type: "app-only", link: "https://www.deltaco.com" },
+      { store: "Carl’s Jr.", offer: "Rewards members get a Famous Star burger for $1 with $15+ purchase.", code: "Claim in App", expiration: "May 28, 2026", type: "app-only", link: "https://www.carlsjr.com" },
+      { store: "Whataburger", offer: "Rewards members get a free Whataburger when ordering medium fries + medium drink online or in-app.", code: "Claim in App", expiration: "May 28, 2026", type: "app-only", link: "https://www.whataburger.com" },
+      { store: "Jack in the Box", offer: "Rewards members get a free Jr. Jumbo Jack with $1+ order.", code: "Claim in App", expiration: "May 28, 2026", type: "app-only", link: "https://www.jackinthebox.com" },
+      { store: "Sonic", offer: "Free Sonic Smasher or All-American Smasher with $5 purchase.", code: "Claim in App", expiration: "All month", type: "app-only", link: "https://www.sonicdrivein.com" },
+      { store: "Smashburger", offer: "Single-patty Smash Burger for $5.28 all day.", code: "No code needed", expiration: "May 28, 2026", type: "in-store", link: "https://www.smashburger.com" },
+      { store: "Buffalo Wild Wings", offer: "50% off any burger.", code: "GOBURGER", expiration: "May 28 only", type: "online", link: "https://www.buffalowildwings.com" },
+      { store: "Steak ‘n Shake", offer: "Wear/show an American flag item for a free Double Steakburger.", code: "Show Flag", expiration: "May 28, 2026", type: "in-store", link: "https://www.steaknshake.com" },
+      { store: "White Castle", offer: "10-Sack of Original Sliders for $8.99 on May 28.", code: "No code needed", expiration: "May 28, 2026", type: "in-store", link: "https://www.whitecastle.com" }
+    ];
+  }
+
   const todayEST = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const isToday = date === todayEST;
 

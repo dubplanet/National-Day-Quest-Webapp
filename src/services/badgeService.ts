@@ -3,10 +3,11 @@ import { UserProfile } from '../types';
 export interface Badge {
   id: string;
   name: string;
-  category: 'shares' | 'streaks' | 'allies' | 'reminders';
-  level: number;
+  category: 'shares' | 'streaks' | 'allies' | 'reminders' | 'special';
+  level?: number;
   isUnlocked: boolean;
   icon: string;
+  description?: string;
 }
 
 const BADGE_CONFIG = {
@@ -91,6 +92,17 @@ export function checkAchievements(stats: UserProfile['stats']): Badge[] {
       isUnlocked: (s.reminders || 0) >= b.level,
       icon: b.icon
     });
+  });
+
+  // Special Event Badges
+  const isBurgerMeisterUnlocked = typeof window !== 'undefined' ? localStorage.getItem('unlocked_badge_burger_meister') === 'true' : false;
+  allBadges.push({
+    id: 'special-burger-meister',
+    name: 'Burger Meister',
+    category: 'special',
+    isUnlocked: isBurgerMeisterUnlocked,
+    icon: '🍔',
+    description: 'Claimed the Hamburger Day code.'
   });
 
   return allBadges;

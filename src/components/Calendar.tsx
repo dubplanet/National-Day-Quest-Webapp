@@ -12,13 +12,25 @@ import { HolidayLogo } from './HolidayLogo';
 import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
 import { formatDateObjToMMDDYYYY, formatToMMDDYYYY, triggerConfetti, getTimeRemaining, getLocalTimeRemaining } from '../lib/utils';
-import { signInWithGoogle } from '../lib/firebase';
+import { signInWithGoogle, db } from '../lib/firebase';
+import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { Toast } from './Toast';
 import { claimHolidayReward, checkRewardStatus } from '../services/xpService';
 const DailyTrivia = React.lazy(() => import('./DailyTrivia').then(module => ({ default: module.DailyTrivia })));
 
 const MotionLink = motion(Link);
 
 export const CalendarView: React.FC = () => {
+  const [isDark, setIsDark] = React.useState(() => document.documentElement.classList.contains('theme-dark'));
+
+  React.useEffect(() => {
+    const handleTheme = (e: Event) => {
+      const custom = e as CustomEvent<{ isDark: boolean }>;
+      setIsDark(custom.detail.isDark);
+    };
+    window.addEventListener('theme-changed', handleTheme);
+    return () => window.removeEventListener('theme-changed', handleTheme);
+  }, []);
   const { user, profile } = useAuth();
   const { searchQuery, setSearchQuery } = useSearch();
   const location = useLocation();
@@ -34,6 +46,101 @@ export const CalendarView: React.FC = () => {
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const [isTodayQuestClaimed, setIsTodayQuestClaimed] = useState(false);
   const [shouldAnimateHero, setShouldAnimateHero] = useState(false);
+  const [memorialDayCelebration, setMemorialDayCelebration] = useState(false);
+  const [sharedEvent, setSharedEvent] = useState<{ name: string; date: string; type: string } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [isAddingEvent, setIsAddingEvent] = useState(false);
+  
+  // Parse shared personal event from query parameters
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const eventName = params.get('sharedEvent');
+    const eventDate = params.get('date');
+    const eventType = params.get('type');
+
+    if (eventName && eventDate) {
+      setSharedEvent({
+        name: eventName,
+        date: eventDate,
+        type: eventType || 'custom'
+      });
+      // Trigger a celebratory confetti shower
+      setTimeout(() => {
+        triggerConfetti();
+      }, 800);
+    }
+  }, []);
+
+  const handleAddSharedEvent = async () => {
+    if (!user || !sharedEvent) return;
+    setIsAddingEvent(true);
+    try {
+      const userRef = doc(db, 'users', user.uid);
+      const newEvent = {
+        id: `event-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        name: sharedEvent.name,
+        type: sharedEvent.type as any,
+        date: sharedEvent.date,
+        isRecurring: false
+      };
+      await updateDoc(userRef, {
+        personalEvents: arrayUnion(newEvent)
+      });
+      setToast({ message: 'Celebration added to your calendar!', type: 'success' });
+      setSharedEvent(null);
+      // Remove query parameters from URL
+      navigate('/', { replace: true });
+    } catch (err) {
+      console.error("Failed to add shared event:", err);
+      setToast({ message: 'Failed to add celebration.', type: 'error' });
+    } finally {
+      setIsAddingEvent(false);
+    }
+  };
+
+  // Memorial Day One-Time Celebration Logic
+  useEffect(() => {
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const currentMonth = today.getMonth();
+    const currentDay = today.getDate();
+
+    const yearHolidays = floatingHolidays[currentYear] || [];
+    const memorialDayConfig = yearHolidays.find(h => h.name === 'Memorial Day');
+    const isMemorialDay = memorialDayConfig && currentMonth === memorialDayConfig.month && currentDay === memorialDayConfig.dayOfMonth;
+
+    // Check for test query param
+    const params = new URLSearchParams(window.location.search);
+    const isTest = params.get('test') === 'memorial-day';
+
+    if (isTest || isMemorialDay) {
+      const storageKey = `has_seen_memorial_day_${currentYear}`;
+      const hasSeen = localStorage.getItem(storageKey);
+
+      if (isTest || !hasSeen) {
+        if (!isTest) {
+          localStorage.setItem(storageKey, 'true');
+        }
+        // Delay slightly for smooth page load/entrance transition
+        const timer = setTimeout(() => {
+          setMemorialDayCelebration(true);
+          // Trigger American colored confetti: Red (#EF4444), White (#FFFFFF), Blue (#3B82F6)
+          triggerConfetti(['#EF4444', '#FFFFFF', '#3B82F6']);
+        }, 1000);
+
+        return () => clearTimeout(timer);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (memorialDayCelebration) {
+      const timer = setTimeout(() => {
+        setMemorialDayCelebration(false);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [memorialDayCelebration]);
   
   // Direct DOM Timer for Next Quest to completely prevent React re-renders & lower TBT
   useEffect(() => {
@@ -459,6 +566,129 @@ export const CalendarView: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-4 md:py-8 space-y-6 md:space-y-8">
+      {/* Toast Notifications */}
+      <AnimatePresence>
+        {toast && (
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[1100] pointer-events-none">
+            <Toast
+              message={toast.message}
+              type={toast.type}
+              onClose={() => setToast(null)}
+            />
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Shared Personal Event Invitation Overlay */}
+      <AnimatePresence>
+        {sharedEvent && (
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="bg-white dark:bg-slate-900 rounded-[3.5rem] shadow-2xl p-8 md:p-12 w-full max-w-lg border border-slate-100 dark:border-slate-800 relative text-center overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-rose-500 via-yellow-400 to-indigo-500" />
+              
+              <button 
+                onClick={() => {
+                  setSharedEvent(null);
+                  navigate('/', { replace: true });
+                }}
+                className="absolute top-8 right-8 p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+                title="Close Invitation"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              <div className="space-y-6">
+                <div className="w-18 h-18 bg-rose-50 dark:bg-rose-950/30 rounded-3xl flex items-center justify-center mx-auto border border-rose-100 dark:border-rose-900/50 shadow-inner">
+                  <span className="text-4xl animate-bounce">🎉</span>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="text-[10px] bg-rose-50 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400 px-3 py-1 rounded-full font-black uppercase tracking-widest border border-rose-100 dark:border-rose-900/50">
+                    Special Celebration Invitation
+                  </span>
+                  <h3 className="text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight leading-tight">
+                    {sharedEvent.name}
+                  </h3>
+                  <p className="text-slate-500 dark:text-slate-400 font-bold text-sm">
+                    Invited to celebrate on {format(new Date(sharedEvent.date + 'T00:00:00'), 'MMMM d, yyyy')}
+                  </p>
+                </div>
+
+                <div className="bg-slate-50 dark:bg-slate-800/40 rounded-[2rem] p-6 border border-slate-100 dark:border-slate-800/60 flex items-center gap-4 text-left">
+                  <div className="w-12 h-12 bg-white dark:bg-slate-850 rounded-2xl flex items-center justify-center text-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                    {sharedEvent.type === 'birthday' ? '🎂' : sharedEvent.type === 'anniversary' ? '💍' : '🎈'}
+                  </div>
+                  <div>
+                    <h4 className="font-black text-slate-900 dark:text-white text-sm uppercase tracking-tight">{sharedEvent.name}</h4>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
+                      Type: {sharedEvent.type}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  {user ? (
+                    <button
+                      onClick={handleAddSharedEvent}
+                      disabled={isAddingEvent}
+                      className="flex-1 py-4.5 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-600/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50"
+                    >
+                      {isAddingEvent ? 'Saving...' : 'Add to My Calendar'}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        window.dispatchEvent(new CustomEvent('open_auth_modal'));
+                      }}
+                      className="flex-1 py-4.5 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-600/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                    >
+                      Sign In to Save
+                    </button>
+                  )}
+                  
+                  <button
+                    onClick={() => {
+                      setSharedEvent(null);
+                      navigate('/', { replace: true });
+                    }}
+                    className="flex-1 py-4.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+                  >
+                    Explore Calendar
+                  </button>
+                </div>
+              </div>
+
+              <div className="absolute -top-24 -left-24 w-48 h-48 bg-rose-500/10 blur-[80px] rounded-full pointer-events-none" />
+              <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-indigo-600/10 blur-[80px] rounded-full pointer-events-none" />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Memorial Day Celebration Overlay */}
+      <AnimatePresence>
+        {memorialDayCelebration && (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center pointer-events-none">
+            <motion.div
+              initial={{ opacity: 0, y: 80, scale: 0.8 }}
+              animate={{ opacity: 1, y: -60, scale: 1.25 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 2.0, ease: [0.16, 1, 0.3, 1] }}
+              className="text-lg sm:text-2xl md:text-3xl font-black bg-gradient-to-r from-red-500 via-slate-100 to-blue-500 bg-clip-text text-transparent drop-shadow-[0_2px_15px_rgba(255,255,255,0.45)] flex items-center gap-2 sm:gap-3 px-6 py-3.5 sm:px-8 sm:py-4.5 bg-slate-950/95 backdrop-blur-md rounded-full border-2 border-indigo-500/30 whitespace-nowrap shadow-[0_0_60px_rgba(239,68,68,0.25),_0_0_60px_rgba(59,130,246,0.25)] uppercase tracking-wider"
+            >
+              <span className="text-xl sm:text-3xl shrink-0 animate-bounce">🇺🇸</span>
+              <span>Happy Memorial Day!</span>
+              <span className="text-xl sm:text-3xl shrink-0 animate-bounce" style={{ animationDelay: '0.2s' }}>🇺🇸</span>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {selectedHoliday && (
@@ -501,7 +731,7 @@ export const CalendarView: React.FC = () => {
               <div className="relative z-10 px-6 py-4 md:px-12 md:h-24 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-8">
                 {/* Left Portion */}
                 <div className="flex flex-col items-center md:items-start shrink-0">
-                   <h4 className="text-[10px] font-black uppercase text-[#818cf8] tracking-[0.3em] leading-none">
+                   <h4 className="text-[10px] font-black uppercase tracking-[0.3em] leading-none" style={{ color: '#818cf8' }}>
                     TODAY’S QUEST ENDS IN
                   </h4>
                 </div>
@@ -525,7 +755,7 @@ export const CalendarView: React.FC = () => {
 
                 {/* Right Portion */}
                 <div className="flex flex-col items-center md:items-end text-center md:text-right shrink-0">
-                  <p className="text-[10px] md:text-[11px] font-black text-slate-500 uppercase tracking-[0.3em] leading-none">
+                  <p className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] leading-none" style={{ color: '#94a3b8' }}>
                     UNTIL TOMORROW’S QUEST
                   </p>
                 </div>
@@ -542,48 +772,66 @@ export const CalendarView: React.FC = () => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className="rounded-[32px] p-6 md:p-8 bg-white/90 backdrop-blur-xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1),_0_0_20px_rgba(0,0,0,0.02)] border border-white overflow-hidden relative z-10 transform-gpu transition-all duration-500 hover:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.15)] hover:-translate-y-1"
+            className={`calendar-container-glow rounded-[32px] p-6 md:p-8 backdrop-blur-xl overflow-hidden relative z-10 transform-gpu transition-all duration-500 hover:-translate-y-1 ${
+              isDark
+                ? 'bg-slate-900/90 border border-slate-700/50 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.4)]'
+                : 'bg-white/90 border border-white shadow-[0_30px_60px_-15px_rgba(0,0,0,0.1),_0_0_20px_rgba(0,0,0,0.02)] hover:shadow-[0_40px_80px_-20px_rgba(0,0,0,0.15)]'
+            }`}
           >
             <div className="flex justify-between items-center mb-6 md:mb-8">
-              <div className="flex gap-2">
+              <div className="flex items-baseline gap-2">
                 <select
                   value={currentDate.getMonth()}
                   onChange={handleMonthChange}
-                  className="bg-transparent font-black text-2xl md:text-3xl text-slate-900 border-none p-0 focus:ring-0 cursor-pointer hover:text-indigo-600 transition-colors appearance-none"
+                  className={`bg-transparent font-black text-2xl md:text-3xl border-none p-0 focus:ring-0 cursor-pointer hover:text-indigo-400 transition-colors appearance-none ${
+                    isDark ? 'text-white' : 'text-slate-900'
+                  }`}
                 >
                   {monthsList.map((month, i) => (
-                    <option key={month} value={i}>{month}</option>
+                    <option key={month} value={i} className={isDark ? 'bg-slate-800 text-white' : ''}>{month}</option>
                   ))}
                 </select>
                 <select
                   value={currentDate.getFullYear()}
                   onChange={handleYearChange}
-                  className="bg-transparent font-black text-2xl md:text-3xl text-slate-400 border-none p-0 focus:ring-0 cursor-pointer hover:text-indigo-600 transition-colors appearance-none"
+                  className={`bg-transparent font-black text-2xl md:text-3xl border-none p-0 focus:ring-0 cursor-pointer hover:text-indigo-400 transition-colors appearance-none ${
+                    isDark ? 'text-slate-400' : 'text-slate-400'
+                  }`}
                 >
                   {yearsList.map(year => (
-                    <option key={year} value={year}>{year}</option>
+                    <option key={year} value={year} className={isDark ? 'bg-slate-800 text-white' : ''}>{year}</option>
                   ))}
                 </select>
               </div>
               <div className="flex gap-2">
                 <button 
                   onClick={() => setCurrentDate(subMonths(currentDate, 1))} 
-                  className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-all ${
+                    isDark
+                      ? 'bg-slate-700/70 hover:bg-indigo-600 text-slate-300 hover:text-white border border-slate-600/50'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
                   aria-label="Previous Month"
                 >
-                  <ChevronLeft className="w-5 h-5 text-slate-900" />
+                  <ChevronLeft className="w-5 h-5" />
                 </button>
                 <button 
                   onClick={() => setCurrentDate(addMonths(currentDate, 1))} 
-                  className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-all ${
+                    isDark
+                      ? 'bg-slate-700/70 hover:bg-indigo-600 text-slate-300 hover:text-white border border-slate-600/50'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
                   aria-label="Next Month"
                 >
-                  <ChevronRight className="w-5 h-5 text-slate-900" />
+                  <ChevronRight className="w-5 h-5" />
                 </button>
               </div>
             </div>
             
-            <div className="grid grid-cols-7 gap-2 text-center text-[10px] md:text-sm lg:text-base font-black text-slate-400 uppercase tracking-widest mb-4">
+            <div className={`grid grid-cols-7 gap-2 text-center text-[10px] md:text-sm lg:text-base font-black uppercase tracking-widest mb-4 pb-3 border-b ${
+              isDark ? 'text-slate-400 border-slate-700/50' : 'text-slate-400 border-slate-100'
+            }`}>
               <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
             </div>
             
@@ -604,9 +852,9 @@ export const CalendarView: React.FC = () => {
                     whileTap={{ scale: 0.95 }}
                     className={`
                       aspect-square flex flex-col items-center justify-center rounded-2xl text-xs md:text-lg lg:text-2xl font-black transition-all border-2 relative group/day
-                      ${isSelected ? 'text-white border-indigo-600 shadow-md scale-105 z-10' : 'hover:bg-slate-50 border-transparent'}
-                      ${isToday && !isSelected ? 'border-amber-400 text-slate-900 font-bold' : ''}
-                      ${holidaysCount > 0 && !isSelected && !isToday ? 'bg-indigo-50 text-indigo-900' : ''}
+                      ${isSelected ? 'text-white border-indigo-600 shadow-md scale-105 z-10' : isDark ? 'hover:bg-slate-700/50 border-transparent text-slate-200' : 'hover:bg-slate-50 border-transparent text-slate-800'}
+                      ${isToday && !isSelected ? isDark ? 'border-amber-400 text-amber-300 font-bold bg-amber-400/10' : 'border-amber-400 text-slate-900 font-bold' : ''}
+                      ${holidaysCount > 0 && !isSelected && !isToday ? isDark ? 'bg-indigo-900/30 text-indigo-200' : 'bg-indigo-50 text-indigo-900' : ''}
                     `}
                     style={isSelected ? { backgroundColor: '#4f46e5' } : {}}
                   >

@@ -7,6 +7,14 @@ const { getFirestore } = require('firebase-admin/firestore');
 // Load environment variables
 dotenv.config();
 
+// Load local static content cache if available
+let localHolidayContent = {};
+try {
+  localHolidayContent = require('../src/data/holidayContent.json');
+} catch (e) {
+  console.log("No local holidayContent.json found, will fallback to boilerplate defaults.");
+}
+
 function getSlug(name) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
@@ -301,9 +309,11 @@ async function run() {
         const historyKey = `history-${slug}`;
         const dealKey = `deal-${slug}-${dateStr}`;
 
-        const factText = factsMap[factKey] || `"${hName}" is a widely observed celebration with deep cultural roots. This day typically focuses on community themes, historical remembrance, and brings people together through shared traditions.`;
+        const localData = localHolidayContent[slug] || {};
+
+        const factText = factsMap[factKey] || localData.fact || `"${hName}" is a widely observed celebration with deep cultural roots. This day typically focuses on community themes, historical remembrance, and brings people together through shared traditions.`;
         
-        const historyText = historyMap[historyKey] || `## Historical Significance of ${hName}
+        const historyText = historyMap[historyKey] || localData.history || `## Historical Significance of ${hName}
 
 The commemoration of **${hName}** represents a key cultural and social milestone. Traditionally celebrated on ${monthStr}/${dayStr} each year, this day honors the core values of community, awareness, and shared celebration. Over the years, it has served as an important touchstone for bringing together individuals, families, and organizations to recognize and propagate the positive impact associated with this observance.
 
@@ -373,6 +383,37 @@ Since its establishment, the observance of **${hName}** has evolved alongside ch
           ]
         };
 
+        let imageHtml = '';
+        let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
+        const hasGeneratedImage = (localHolidayContent[slug] && localHolidayContent[slug].hasImage === true) || (enriched && enriched.hasImage === true);
+
+        if (hasGeneratedImage) {
+          const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
+          ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.jpg?v=2`;
+          imageHtml = `
+    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
+      <img src="/holiday-images/${imgFilename}.jpg?v=2" alt="${hName} Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
+    </div>`;
+        } else if (slug === 'national-hamburger-day') {
+          ogImage = 'https://nationaldayquest.com/hamburger-day-og.jpg';
+          imageHtml = `
+    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
+      <img src="/hamburger-day-og.jpg" alt="National Hamburger Day Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
+    </div>`;
+        } else if (slug === 'national-brisket-day') {
+          ogImage = 'https://nationaldayquest.com/brisket-day-og.jpg';
+          imageHtml = `
+    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
+      <img src="/brisket-day-og.jpg" alt="National Brisket Day Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
+    </div>`;
+        } else if (slug.includes('amnesty')) {
+          ogImage = 'https://nationaldayquest.com/amnesty-day-og.jpg';
+          imageHtml = `
+    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
+      <img src="/amnesty-day-og.jpg" alt="National Amnesty Day Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
+    </div>`;
+        }
+
         const bodyContent = `
   <article class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
     <header style="margin-bottom: 32px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px;">
@@ -383,6 +424,8 @@ Since its establishment, the observance of **${hName}** has evolved alongside ch
       <h1 style="font-size: 36px; font-weight: 900; color: #0f172a; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: -0.02em;">${hName}</h1>
       <p style="font-size: 18px; font-weight: 600; color: #475569; line-height: 1.5; margin: 0;">${description}</p>
     </header>
+    
+    ${imageHtml}
     
     <section style="margin-bottom: 40px;">
       <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; border-left: 4px solid #4f46e5; padding-left: 12px; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em;">Interesting Facts</h2>
@@ -414,6 +457,8 @@ Since its establishment, the observance of **${hName}** has evolved alongside ch
         html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
         html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${pageTitle}"`);
         html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${pageDescription}"`);
+        html = html.replace(/<meta property="og:image" content="[^"]*"/i, `<meta property="og:image" content="${ogImage}"`);
+        html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
 
         const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
         html = html.replace('</head>', `${schemaTag}\n</head>`);

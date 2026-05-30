@@ -230,12 +230,12 @@ export const DailyTrivia: React.FC = () => {
                   {trivia.options.map((option, idx) => {
                     const isSelectedOption = selectedIdx === idx;
 
-                    let btnClass = "w-full text-left px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-between transition-all duration-300 group hover:border-indigo-500/40 hover:bg-indigo-50/10 hover:text-slate-900 cursor-pointer";
+                    let btnClass = "w-full text-left px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-between transition-all duration-300 group hover:border-indigo-500/40 hover:bg-indigo-50/10 hover:text-slate-900 cursor-pointer trivia-option-unselected";
                     let icon = null;
 
                     if (isSelectedOption) {
                       // Indigo highlight for currently chosen option before submit
-                      btnClass = "w-full text-left px-4 py-3 rounded-xl bg-indigo-50/50 border-2 border-indigo-600 text-indigo-900 font-black text-xs flex items-center justify-between shadow-sm cursor-pointer";
+                      btnClass = "w-full text-left px-4 py-3 rounded-xl bg-indigo-50/50 border-2 border-indigo-600 text-indigo-900 font-black text-xs flex items-center justify-between shadow-sm cursor-pointer trivia-option-selected";
                       icon = <span className="w-5 h-5 rounded-full border-2 border-indigo-600 shrink-0 flex items-center justify-center text-[9px] text-indigo-600 font-black">{String.fromCharCode(65 + idx)}</span>;
                     }
 

@@ -1,12 +1,15 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { Capacitor } from '@capacitor/core';
 import { AuthProvider } from './context/AuthContext';
 import { SearchProvider } from './context/SearchContext';
 import { Layout } from './components/Layout';
+import { ThemeToggle } from './components/ThemeToggle';
 const CalendarView = lazy(() => import('./components/Calendar').then(module => ({ default: module.CalendarView })));
 
 import ScrollToTop from './components/ScrollToTop';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(module => ({ default: module.AdminDashboard })));
 const ProfileDashboard = lazy(() => import('./components/Profile').then(module => ({ default: module.ProfileDashboard })));
@@ -16,10 +19,43 @@ const AboutUs = lazy(() => import('./components/AboutUs'));
 const ContactUs = lazy(() => import('./components/ContactUs'));
 const NotFound = lazy(() => import('./components/NotFound'));
 const Chatbot = lazy(() => import('./components/Chatbot').then(module => ({ default: module.Chatbot })));
+const CelebrationPage = lazy(() => import('./components/CelebrationPage'));
 
 export default function App() {
+  const [showSplash, setShowSplash] = React.useState(Capacitor.isNativePlatform());
+
+  React.useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    // Hide the native OS splash screen immediately so our full-screen overlay takes over
+    SplashScreen.hide().catch(err => console.warn('Error hiding native splash:', err));
+
+    // Dismiss the full-screen React splash overlay after 2 seconds
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <Router>
+      <AnimatePresence>
+        {showSplash && (
+          <motion.div
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5, ease: 'easeInOut' }}
+            className="fixed inset-0 z-[9999] bg-[#0A192F] select-none pointer-events-none"
+          >
+            <img
+              src="/splash.png"
+              alt="Splash Screen"
+              className="w-full h-full object-cover"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AuthProvider>
         <SearchProvider>
           <ScrollToTop />
@@ -40,6 +76,8 @@ export default function App() {
                 <Route path="/contact" element={<ContactUs />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/profile" element={<ProfileDashboard />} />
+                <Route path="/celebration/:postId" element={<CelebrationPage />} />
+                <Route path="/posts/:postId" element={<CelebrationPage />} />
                 <Route path="/:date" element={<CalendarView />} />
                 <Route path="/:date/:slug" element={<CalendarView />} />
                 <Route path="*" element={<NotFound />} />
@@ -48,6 +86,7 @@ export default function App() {
             <Suspense fallback={null}>
               <Chatbot />
             </Suspense>
+            <ThemeToggle />
           </Layout>
         </SearchProvider>
       </AuthProvider>

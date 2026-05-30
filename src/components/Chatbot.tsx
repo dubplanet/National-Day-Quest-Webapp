@@ -7,7 +7,7 @@ import { getHolidays } from '../services/holidayService';
 import { subscribeToUserReminders, Reminder } from '../services/reminderService';
 import { Message } from '../types';
 import { format } from 'date-fns';
-
+import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 
 export const Chatbot: React.FC = () => {
@@ -116,14 +116,14 @@ export const Chatbot: React.FC = () => {
   ];
 
   return (
-    <div className="fixed bottom-6 right-6 z-[60]">
+    <div className="fixed bottom-6 right-6 z-[60] flex flex-col items-end">
       <AnimatePresence>
         {isOpen && (
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="mb-4 w-[350px] sm:w-[400px] h-[500px] bg-white rounded-3xl shadow-2xl flex flex-col border border-gray-100 overflow-hidden"
+            className="mb-4 w-[350px] sm:w-[400px] max-w-[calc(100vw-3rem)] h-[500px] bg-white rounded-3xl shadow-2xl flex flex-col border border-gray-100 overflow-hidden"
           >
             {/* Header */}
             <div 
@@ -166,7 +166,13 @@ export const Chatbot: React.FC = () => {
                     <div className="markdown-body prose prose-sm max-w-none prose-slate">
                       <ReactMarkdown 
                         components={{
-                          a: ({node, ...props}) => <a {...props} className="text-blue-500 underline hover:text-blue-700 break-all" target="_blank" rel="noopener noreferrer" />,
+                          a: ({node, href, ...props}) => {
+                            const isInternal = href && href.startsWith('/');
+                            if (isInternal) {
+                              return <Link to={href} {...props} className="text-blue-500 underline hover:text-blue-700 break-all" onClick={() => setIsOpen(false)} />;
+                            }
+                            return <a href={href} {...props} className="text-blue-500 underline hover:text-blue-700 break-all" target="_blank" rel="noopener noreferrer" />;
+                          },
                           ul: ({node, ...props}) => <ul {...props} className="list-disc pl-4 space-y-1" />,
                           ol: ({node, ...props}) => <ol {...props} className="list-decimal pl-4 space-y-1" />,
                           p: ({node, ...props}) => <p {...props} className="mb-2 last:mb-0" />

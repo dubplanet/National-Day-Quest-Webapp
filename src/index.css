@@ -458,3 +458,134 @@ html.theme-dark .fixed.bottom-6.right-6 .text-gray-400 {
   color: #64748b !important;
 }
 
+/* Daily Trivia Options Dark Mode Contrast Safeguards */
+html.theme-dark .trivia-option-unselected {
+  color: #e2e8f0 !important; /* Light Slate 200 */
+}
+
+html.theme-dark .trivia-option-selected {
+  color: #e0e7ff !important; /* Light Indigo 100 */
+  background-color: rgba(99, 102, 241, 0.2) !important; /* Muted Indigo bg */
+  border-color: #818cf8 !important; /* Indigo 400 */
+}
+
+/* ==========================================================================
+   Calendar Containers Glow & Contrast Enhancements (Dark Mode)
+   ========================================================================== */
+
+html.theme-dark .calendar-container-glow {
+  background: linear-gradient(135deg, rgba(13, 27, 56, 0.95), rgba(9, 18, 38, 0.95)) !important;
+  border: 1px solid rgba(59, 130, 246, 0.35) !important;
+  box-shadow: 0 0 25px rgba(59, 130, 246, 0.2), 
+              0 0 50px rgba(59, 130, 246, 0.08),
+              inset 0 0 15px rgba(59, 130, 246, 0.08) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+}
+
+html.theme-dark .calendar-container-glow:hover {
+  border-color: rgba(59, 130, 246, 0.55) !important;
+  box-shadow: 0 0 35px rgba(59, 130, 246, 0.35), 
+              0 0 70px rgba(59, 130, 246, 0.18),
+              inset 0 0 20px rgba(59, 130, 246, 0.12) !important;
+}
+
+/* Ensure controls within the calendar look premium in dark mode */
+html.theme-dark .calendar-container-glow select {
+  color: #ffffff !important;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+}
+
+html.theme-dark .calendar-container-glow select option {
+  background-color: #0b1224 !important;
+  color: #ffffff !important;
+}
+
+html.theme-dark .calendar-container-glow select.text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* Mini Calendar navigation buttons in dark mode */
+html.theme-dark .calendar-container-glow button.bg-slate-50,
+html.theme-dark .calendar-container-glow button.bg-slate-100 {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+  border: 1px solid rgba(59, 130, 246, 0.2) !important;
+  color: #ffffff !important;
+}
+
+html.theme-dark .calendar-container-glow button.bg-slate-50:hover,
+html.theme-dark .calendar-container-glow button.bg-slate-100:hover {
+  background-color: rgba(59, 130, 246, 0.25) !important;
+  border-color: rgba(59, 130, 246, 0.4) !important;
+}
+
+html.theme-dark .calendar-container-glow button.bg-slate-50 svg,
+html.theme-dark .calendar-container-glow button.bg-slate-100 svg {
+  color: #ffffff !important;
+}
+
+/* Day cells styling for Mini Calendar inside the dark glow container */
+html.theme-dark .calendar-container-glow button {
+  color: #cbd5e1;
+}
+
+html.theme-dark .calendar-container-glow button:hover {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+  color: #ffffff !important;
+}
+
+/* Selected state overrides for Mini Calendar */
+html.theme-dark .calendar-container-glow button.text-white {
+  background-color: #f43f5e !important;
+  border-color: #f43f5e !important;
+  box-shadow: 0 0 15px rgba(244, 63, 94, 0.5) !important;
+  color: #ffffff !important;
+}
+
+/* Today state overrides */
+html.theme-dark .calendar-container-glow button.border-rose-400 {
+  border-color: #fb7185 !important;
+  background-color: rgba(244, 63, 94, 0.1) !important;
+  color: #fb7185 !important;
+}
+
+/* Personal event dates in Mini Calendar */
+html.theme-dark .calendar-container-glow button.bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+  color: #fda4af !important;
+  border-color: rgba(244, 63, 94, 0.2) !important;
+}
+
+/* Day cells in Main Calendar (anchor links) */
+html.theme-dark .calendar-container-glow a {
+  color: #cbd5e1;
+}
+
+html.theme-dark .calendar-container-glow a:hover {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+  color: #ffffff !important;
+}
+
+/* Today state for Main Calendar */
+html.theme-dark .calendar-container-glow a.border-amber-400 {
+  border-color: #fbbf24 !important;
+  background-color: rgba(251, 191, 36, 0.1) !important;
+  color: #fbbf24 !important;
+}
+
+/* Selected state for Main Calendar */
+html.theme-dark .calendar-container-glow a.border-indigo-600 {
+  background-color: #4f46e5 !important;
+  border-color: #4f46e5 !important;
+  box-shadow: 0 0 15px rgba(79, 70, 229, 0.5) !important;
+  color: #ffffff !important;
+}
+
+/* Has holiday state for Main Calendar */
+html.theme-dark .calendar-container-glow a.bg-indigo-900\/30 {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+  color: #93c5fd !important;
+  border-color: rgba(59, 130, 246, 0.15) !important;
+}
+
+

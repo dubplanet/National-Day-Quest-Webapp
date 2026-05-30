@@ -12,13 +12,12 @@ import { getDailyThemeColor, triggerConfetti } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
 import { THEMES } from '../services/coinService';
 import { MagneticButton } from './MagneticButton';
-import { SettingsDropdown } from './SettingsDropdown';
 
 const CookieBanner = React.lazy(() => import('./CookieBanner'));
 const CoinShop = React.lazy(() => import('./CoinShop').then(module => ({ default: module.CoinShop })));
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, profile, isAdmin, logout } = useAuth();
+  const { user, profile, loading, isAdmin, logout } = useAuth();
   const { searchQuery, setSearchQuery } = useSearch();
   const location = useLocation();
   const [showSignInOptions, setShowSignInOptions] = React.useState(false);
@@ -342,7 +341,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </MagneticButton>
               )}
               */}
-              <SettingsDropdown />
               {user ? (
                 <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-0 sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
                   <Link 
@@ -357,17 +355,27 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                         className="w-10 h-10 rounded-full border border-slate-100 shadow-sm object-cover"
                         referrerPolicy="no-referrer"
                       />
-                      <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
-                        <span className="text-[10px] font-black text-white leading-none mt-0.5">
-                          {profile?.level || 1}
-                        </span>
-                      </div>
+                      {loading ? (
+                        <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
+                          <span className="w-2.5 h-2.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        </div>
+                      ) : (
+                        <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
+                          <span className="text-[10px] font-black text-white leading-none mt-0.5">
+                            {profile?.level || 1}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div className="hidden sm:flex flex-col items-start leading-none gap-1.5">
                       <span className={`text-[11px] font-black uppercase tracking-tight ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>{user.isAnonymous ? 'Guest' : (profile?.displayName?.split(' ')[0] || 'Adventurer')}</span>
                       <div className="flex items-center gap-1 bg-gradient-to-r from-amber-400/20 to-amber-500/10 px-2 py-0.5 rounded border border-amber-200/50">
                         <Flame className="w-3 h-3 text-amber-500" />
-                        <span className={`text-[9px] font-black uppercase tracking-[0.1em] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-amber-450' : 'text-amber-700'}`}>{getProfileTitle(profile?.level || 1)}</span>
+                        {loading ? (
+                          <span className="w-8 h-2 bg-amber-400/30 rounded animate-pulse inline-block" />
+                        ) : (
+                          <span className={`text-[9px] font-black uppercase tracking-[0.1em] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-amber-450' : 'text-amber-700'}`}>{getProfileTitle(profile?.level || 1)}</span>
+                        )}
                       </div>
                     </div>
                   </Link>
@@ -587,7 +595,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <Link to="/terms" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Terms of Service</Link>
           </div>
           <div className="mt-12 pt-8 border-t border-slate-200">
-            <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed for Quests.</p>
+            <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed by Parsons Concept</p>
             <div className="flex justify-center items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 opacity-60">
               <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
               Syncing with Local Timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone})

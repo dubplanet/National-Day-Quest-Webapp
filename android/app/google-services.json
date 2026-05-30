@@ -1,0 +1,98 @@
+{
+  "project_info": {
+    "project_number": "646909029309",
+    "project_id": "my-project-1491456266657",
+    "storage_bucket": "my-project-1491456266657.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:646909029309:android:8e3451ff8088b1b87b00d4",
+        "android_client_info": {
+          "package_name": "com.nationaldayquest"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "646909029309-mmsnpuv2ihipqj1endqt5ous8220et0k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nationaldayquest",
+            "certificate_hash": "19e2ef48d6fb51080638bcb0fab5aabc2a646ae4"
+          }
+        },
+        {
+          "client_id": "646909029309-7e840k1lmo2k93vpahme6170radopoh3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3L2FqwL3d3UDJSEKu0uqwqkxs6qLkgyo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "646909029309-7e840k1lmo2k93vpahme6170radopoh3.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "646909029309-2nmqaitjqatsulfqrsq7esepm4gubea8.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nationaldayquest.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:646909029309:android:d9a4123e4b6543337b00d4",
+        "android_client_info": {
+          "package_name": "com.nationaldayquest.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "646909029309-nfr8kqcd2o8sl947bc2rqhdhokips0rc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nationaldayquest.app",
+            "certificate_hash": "19e2ef48d6fb51080638bcb0fab5aabc2a646ae4"
+          }
+        },
+        {
+          "client_id": "646909029309-7e840k1lmo2k93vpahme6170radopoh3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3L2FqwL3d3UDJSEKu0uqwqkxs6qLkgyo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "646909029309-7e840k1lmo2k93vpahme6170radopoh3.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "646909029309-2nmqaitjqatsulfqrsq7esepm4gubea8.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nationaldayquest.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

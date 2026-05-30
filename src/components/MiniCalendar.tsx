@@ -148,7 +148,7 @@ export const MiniCalendar: React.FC<MiniCalendarProps> = ({ onDayClick, personal
   };
 
   return (
-    <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-rose-900/5 border-2 border-slate-50 p-6 md:p-8">
+    <div className="calendar-container-glow bg-white rounded-[2.5rem] shadow-2xl shadow-rose-900/5 border-2 border-slate-50 p-6 md:p-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex gap-2">

@@ -16,6 +16,7 @@ export const AchievementGallery: React.FC<AchievementGalleryProps> = ({ stats })
     { id: 'streaks', label: 'Streaks', icon: '🔥' },
     { id: 'allies', label: 'Allies', icon: '🤝' },
     { id: 'reminders', label: 'Reminders', icon: '🔔' },
+    { id: 'special', label: 'Special Events', icon: '🎉' },
   ];
 
   return (
@@ -87,7 +88,7 @@ export const AchievementGallery: React.FC<AchievementGalleryProps> = ({ stats })
                       {badge.name}
                     </h4>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                      {badge.level} {cat.label}
+                      {badge.category === 'special' ? (badge.description || 'Special Event') : `${badge.level} ${cat.label}`}
                     </p>
                   </div>
                 </motion.div>

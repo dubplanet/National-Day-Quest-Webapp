@@ -2,6 +2,8 @@ const admin = require('firebase-admin');
 const { getFirestore } = require('firebase-admin/firestore');
 const dotenv = require('dotenv');
 const path = require('path');
+const os = require('os');
+const fs = require('fs');
 
 // Load environment variables
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
@@ -12,17 +14,39 @@ if (!apiKey) {
   process.exit(1);
 }
 
+// Load refresh token from Firebase CLI's local configstore
+const firebaseConfigPath = path.join(os.homedir(), '.config', 'configstore', 'firebase-tools.json');
+let credential;
+try {
+  const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+  const tokens = firebaseConfig.tokens;
+  if (!tokens || !tokens.refresh_token) {
+    throw new Error('No refresh_token found in firebase-tools.json. Please run: npx firebase-tools login');
+  }
+  credential = admin.credential.refreshToken({
+    type: 'authorized_user',
+    client_id: tokens.client_id || '563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com',
+    client_secret: tokens.client_secret || 'j9iVZfS8vu8GGpaJeim9gLZ9',
+    refresh_token: tokens.refresh_token
+  });
+  console.log('✓ Loaded Firebase CLI credentials from configstore.');
+} catch (e) {
+  console.error('❌ Failed to load Firebase CLI credentials:', e.message);
+  process.exit(1);
+}
+
 // Initialize Firebase Admin pointing to production database
 admin.initializeApp({
+  credential,
   projectId: 'my-project-1491456266657'
 });
 
 const db = getFirestore('ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a');
-const yyyyMmDd = "2026-05-23";
+const yyyyMmDd = "2026-05-24";
 const holidays = [
-  "National Lucky Penny Day",
-  "National Taffy Day",
-  "World Turtle Day"
+  "National Scavenger Hunt Day",
+  "National Brother's Day",
+  "National Escargot Day"
 ];
 
 async function verifyAndResolveLink(url) {
@@ -46,7 +70,7 @@ async function verifyAndResolveLink(url) {
     
     console.log(`Checking link availability: ${cleanUrl}`);
     const response = await fetch(cleanUrl, {
-      method: "GET",
+      method: "HEAD",
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
       },
@@ -76,9 +100,6 @@ REQUIRED OUTPUT SIZE:
 
 THEMATIC RELEVANCE IS MANDATORY:
 - Every single deal MUST be directly relevant to the theme of "${holidayName}".
-- Lucky Penny Day -> Coin collecting, penny auctions, saving/finance, discount stores, lucky charms/jewelry.
-- Taffy Day -> Candy shops, salt water taffy brands, sweet shops, confectionery stores.
-- World Turtle Day -> Wildlife conservation, eco-friendly apparel/brands, turtle adoption, marine life centers, outdoor stores.
 - NEVER return generic, unrelated ads.
 
 DATA FORMAT REQUIREMENT:
@@ -132,12 +153,10 @@ Return your response strictly as a JSON array of objects conforming to the schem
   // Enforce the 4 limit explicitly
   const limitedDeals = parsedDeals.slice(0, 4);
 
-  // Verify and resolve links to avoid 404s
-  for (const deal of limitedDeals) {
-    if (deal.link) {
-      deal.link = await verifyAndResolveLink(deal.link);
-    }
-  }
+  // Verify all links IN PARALLEL — 4s max regardless of number of URLs
+  await Promise.all(limitedDeals.map(async (deal) => {
+    if (deal.link) deal.link = await verifyAndResolveLink(deal.link);
+  }));
 
   return limitedDeals;
 }

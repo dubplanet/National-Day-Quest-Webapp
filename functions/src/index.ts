@@ -41,7 +41,7 @@ function getNewYorkDateComponents() {
 }
 
 /**
- * Verifies a URL by making a GET request. If it returns 404, falls back to the origin/domain.
+ * Verifies a URL by making a HEAD request. If it returns 404, falls back to the origin/domain.
  */
 async function verifyAndResolveLink(url: string): Promise<string> {
   if (!url) return "https://nationaldayquest.com";
@@ -60,13 +60,13 @@ async function verifyAndResolveLink(url: string): Promise<string> {
 
   try {
     const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), 3000); // 3 seconds timeout
+    const id = setTimeout(() => controller.abort(), 4000); // 4 seconds timeout
     
     console.log(`Checking link availability: ${cleanUrl}`);
     const response = await fetch(cleanUrl, {
-      method: "GET",
+      method: "HEAD", // Use HEAD - no body download, much faster
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
       },
       signal: controller.signal
     });
@@ -85,34 +85,6 @@ async function verifyAndResolveLink(url: string): Promise<string> {
   }
 }
 
-/**
- * Helper to query Kimi K2.6 API with system and user messages.
- */
-async function queryKimi(apiKey: string, systemMessage: string, userPrompt: string): Promise<string> {
-  const response = await fetch("https://api.moonshot.ai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model: "kimi-k2.6",
-      messages: [
-        { role: "system", content: systemMessage },
-        { role: "user", content: userPrompt }
-      ],
-      temperature: 1
-    })
-  });
-  
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Kimi API returned status ${response.status}: ${errText}`);
-  }
-  
-  const data: any = await response.json();
-  return data.choices?.[0]?.message?.content || "";
-}
 
 // Trigger daily at 12:00 AM America/New_York (EST)
 export const midnightDealsSync = onSchedule({
@@ -149,80 +121,11 @@ export const midnightDealsSync = onSchedule({
     return;
   }
 
-  // Generate and cache daily trivia question for the primary holiday of the day
-  const mainHolidayName = activeHolidays[0];
-  const triviaDocRef = db.collection("daily_trivia").doc(yyyyMmDd);
-  
-  try {
-    const triviaSnap = await triviaDocRef.get();
-    if (!triviaSnap.exists) {
-      console.log(`Querying Kimi K2.6 API to generate daily trivia for: "${mainHolidayName}"`);
-      const triviaPrompt = `Role: Expert Quizmaster & Historian.
-Objective: Generate a multiple-choice trivia question about the holiday "${mainHolidayName}" (date: ${yyyyMmDd}).
-
-The question must have exactly 3 options. One of the options must be correct, and the other two must be incorrect but highly plausible.
-Ensure the question is fun, informative, and focuses on historical origins or interesting facts about "${mainHolidayName}".
-
-Return your response strictly as a JSON object matching the following schema. Do not wrap in markdown code blocks or add additional text:
-{
-  "question": "Trivia question text?",
-  "options": ["Option A", "Option B", "Option C"],
-  "correctIndex": 0
-}`;
-
-      const triviaResponse = await fetch("https://api.moonshot.ai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: "kimi-k2.6",
-          messages: [
-            {
-              role: "system",
-              content: "You are an expert QA and SEO automation assistant. You must respond with a raw JSON object matching the requested schema."
-            },
-            {
-              role: "user",
-              content: triviaPrompt
-            }
-          ],
-          temperature: 1
-        })
-      });
-
-      if (triviaResponse.ok) {
-        const triviaData: any = await triviaResponse.json();
-        let triviaText = triviaData.choices?.[0]?.message?.content || "{}";
-        triviaText = triviaText.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
-        const parsedTrivia = JSON.parse(triviaText);
-        
-        if (parsedTrivia.question && Array.isArray(parsedTrivia.options) && parsedTrivia.options.length === 3 && typeof parsedTrivia.correctIndex === 'number') {
-          await triviaDocRef.set({
-            question: parsedTrivia.question,
-            options: parsedTrivia.options,
-            correctIndex: parsedTrivia.correctIndex,
-            holidayName: mainHolidayName,
-            date: yyyyMmDd,
-            updatedAt: FieldValue.serverTimestamp()
-          });
-          console.log(`✓ Successfully generated and cached daily trivia for "${mainHolidayName}".`);
-        } else {
-          console.warn("⚠ Generated trivia did not match required schema.");
-        }
-      } else {
-        const errText = await triviaResponse.text();
-        console.warn(`❌ Kimi API trivia request failed with status ${triviaResponse.status}: ${errText}`);
-      }
-    } else {
-      console.log(`Daily trivia for ${yyyyMmDd} already cached. Skipping.`);
-    }
-  } catch (triviaErr: any) {
-    console.error("❌ Failed to generate daily trivia:", triviaErr.message);
-  }
+  // Daily trivia is served via offline local fallback or pre-existing Firestore documents. No live API generation is run.
 
   console.log(`Syncing content for ${activeHolidays.length} active holidays: ${activeHolidays.join(", ")}`);
+
+  const modelName = process.env.KIMI_MODEL_NAME || "moonshot-v1-8k";
 
   for (const holidayName of activeHolidays) {
     const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -233,7 +136,7 @@ Return your response strictly as a JSON object matching the following schema. Do
     try {
       const dealSnap = await dealDocRef.get();
       if (!dealSnap.exists) {
-        console.log(`Querying Kimi K2.6 API for deals on holiday: "${holidayName}"`);
+        console.log(`Querying Kimi API (${modelName}) for deals on holiday: "${holidayName}"`);
         const prompt = `You are a high-performance Real-Time Deals & Discounts Research Engine for National Day Quest (nationaldayquest.com).
 Your task is to find, verify, and return the absolute best deals, promotions, specials, and freebies for the holiday "${holidayName}" (date: ${yyyyMmDd}).
 
@@ -264,7 +167,7 @@ Return your response strictly as a JSON array of objects conforming to the schem
             "Authorization": `Bearer ${apiKey}`
           },
           body: JSON.stringify({
-            model: "kimi-k2.6",
+            model: modelName,
             messages: [
               {
                 role: "system",
@@ -298,12 +201,12 @@ Return your response strictly as a JSON array of objects conforming to the schem
         // Enforce the 4 limit explicitly
         parsedDeals = parsedDeals.slice(0, 4);
 
-        // Verify and resolve links to avoid 404s
-        for (const deal of parsedDeals) {
+        // Verify and resolve links to avoid 404s in parallel
+        await Promise.all(parsedDeals.map(async (deal: any) => {
           if (deal.link) {
             deal.link = await verifyAndResolveLink(deal.link);
           }
-        }
+        }));
 
         if (parsedDeals.length > 0) {
           await dealDocRef.set({
@@ -323,84 +226,7 @@ Return your response strictly as a JSON array of objects conforming to the schem
       console.error(`❌ Failed to sync deals for "${holidayName}":`, err.message);
     }
 
-    // 2. Process Facts
-    const factCacheId = `fact-${slug}`;
-    const factDocRef = db.collection("holiday_facts").doc(factCacheId);
-    try {
-      const factSnap = await factDocRef.get();
-      if (!factSnap.exists) {
-        console.log(`Querying Kimi K2.6 API to generate fact for: "${holidayName}"`);
-        const systemMessage = "You are an expert QA and SEO automation assistant. You must respond with a professional and factual explanation of the holiday.";
-        const userPrompt = `Provide 2-3 strictly factual sentences explaining "${holidayName}". Focus on its history and origin. Do not use markdown like ## or **. Keep it clear and professional. Just the facts.`;
-        const factText = (await queryKimi(apiKey, systemMessage, userPrompt)).trim();
-        if (factText) {
-          await factDocRef.set({
-            text: factText,
-            holiday: holidayName,
-            updatedAt: FieldValue.serverTimestamp()
-          });
-          console.log(`✓ Successfully generated and cached fact for "${holidayName}".`);
-        }
-      } else {
-        console.log(`Fact for "${holidayName}" already cached. Skipping.`);
-      }
-    } catch (factErr: any) {
-      console.error(`❌ Failed to sync fact for "${holidayName}":`, factErr.message);
-    }
-
-    // 3. Process History
-    const historyCacheId = `history-${slug}`;
-    const historyDocRef = db.collection("holiday_history").doc(historyCacheId);
-    try {
-      const historySnap = await historyDocRef.get();
-      if (!historySnap.exists) {
-        console.log(`Querying Kimi K2.6 API to generate history for: "${holidayName}"`);
-        const systemMessage = "You are an expert Research Historian & Technical SEO Writer. You must respond with a raw markdown text structured using ONLY H2 tags (##) for logical hierarchy. Do not use H1, and do not use Quest or Seeker terminology.";
-        const userPrompt = `Role: Expert Research Historian & Technical SEO Writer.
-Objective: Generate 300+ words of strictly factual, high-authority content for "${holidayName}" history.
-
-1. Structural Requirements
-- Target Word Count: 300–350 words.
-- Headings: Use ONLY H2 tags (##) for logical data hierarchy. Do NOT use H1.
-- Tone: Objective, scholarly, and encyclopedic. 
-- Constraint: NO "Quest" terminology, NO "Seeker" greetings, and NO instructional "how-to" advice. Focus entirely on history, data, and established facts.
-
-2. Content Breakdown
-- Origins & Founding: Detail the history of how "${holidayName}" was established. Include names, proclamations, the year, and location of the first observance.
-- Historical Development: Trace evolution to present. Note legal recognition, changes in classification, and milestones.
-- Contemporary Observance & Data: Factual info on modern recognition, statistics, and organizational participation.
-
-3. SEO Rules
-- Primary Keywords: Integrate "${holidayName} History", "${holidayName} Facts", and "${yyyyMmDd} National Day" naturally in the first 50 words.
-- LSI Keywords: Use "Observance," "Commemoration," "Tradition," "Establishment".
-- Formatting: Use short, dense paragraphs. Clean text for minimalist UI.`;
-
-        let historyText = await queryKimi(apiKey, systemMessage, userPrompt);
-        historyText = historyText.trim();
-        if (historyText.startsWith("```markdown")) {
-          historyText = historyText.substring(11);
-        } else if (historyText.startsWith("```")) {
-          historyText = historyText.substring(3);
-        }
-        if (historyText.endsWith("```")) {
-          historyText = historyText.substring(0, historyText.length - 3);
-        }
-        historyText = historyText.trim();
-
-        if (historyText) {
-          await historyDocRef.set({
-            text: historyText,
-            holiday: holidayName,
-            updatedAt: FieldValue.serverTimestamp()
-          });
-          console.log(`✓ Successfully generated and cached history for "${holidayName}".`);
-        }
-      } else {
-        console.log(`History for "${holidayName}" already cached. Skipping.`);
-      }
-    } catch (historyErr: any) {
-      console.error(`❌ Failed to sync history for "${holidayName}":`, historyErr.message);
-    }
+    // Facts and History are served via offline local fallbacks or pre-existing Firestore documents. No live API generation is run.
   }
   
   console.log("Midnight sync task successfully completed.");

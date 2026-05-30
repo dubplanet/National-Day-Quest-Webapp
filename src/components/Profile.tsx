@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { doc, updateDoc, collection, query, where, getDocs, orderBy, arrayUnion, arrayRemove, increment, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, collection, query, where, getDocs, orderBy, arrayUnion, arrayRemove, increment, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { Post, PersonalEvent } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles, Shield } from 'lucide-react';
+import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles, Shield, Camera, Edit, Star } from 'lucide-react';
 import { AdminDashboard } from './AdminDashboard';
 import { CelebrationItinerary } from './CelebrationItinerary';
 import { Toast } from './Toast';
@@ -18,6 +18,7 @@ import { MiniCalendar } from './MiniCalendar';
 import { format } from 'date-fns';
 import { AdminSection } from './AdminSection';
 import { HolidayLogo } from './HolidayLogo';
+import { ShareModal } from './ShareModal';
 
 const POPULAR_CITIES = [
   'Tampa, FL',
@@ -71,9 +72,8 @@ const POPULAR_CITIES = [
 ];
 
 export const ProfileDashboard: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
   const isAdmin = profile?.role === 'admin' || user?.email?.toLowerCase() === 'hparsonsmoney@gmail.com';
-  const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [hobbies, setHobbies] = useState<string[]>([]);
   const [newHobby, setNewHobby] = useState('');
@@ -88,7 +88,12 @@ export const ProfileDashboard: React.FC = () => {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showTrophyModal, setShowTrophyModal] = useState(false);
   const [showLevelUpCelebration, setShowLevelUpCelebration] = useState(false);
+  const celebratedLevelRef = useRef<number>(0);
   const [showAdminModal, setShowAdminModal] = useState(false);
+  const [sharePersonalEvent, setSharePersonalEvent] = useState<PersonalEvent | null>(null);
+  const [showBonusCelebration, setShowBonusCelebration] = useState(false);
+  const [awardedBonusAmount, setAwardedBonusAmount] = useState(0);
+  const initialBonusPointsRef = useRef<number | null>(null);
 
   // Personal Events state
   const [showEventModal, setShowEventModal] = useState(false);
@@ -102,18 +107,6 @@ export const ProfileDashboard: React.FC = () => {
     setCity(profile.originCity || profile.location?.city || '');
     setDisplayName(profile.displayName || '');
     setBirthday(profile.birthday || '');
-
-    // Fetch user posts
-    const fetchPosts = async () => {
-      const q = query(
-        collection(db, 'posts'),
-        where('userId', '==', profile.uid),
-        orderBy('createdAt', 'desc')
-      );
-      const snap = await getDocs(q);
-      setUserPosts(snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post)));
-    };
-    fetchPosts();
 
     // Subscribe to reminders
     const unsubscribeReminders = subscribeToUserReminders((data) => {
@@ -134,7 +127,9 @@ export const ProfileDashboard: React.FC = () => {
     const currentLevel = profile.level || 1;
     const lastCelebrated = profile.lastCelebratedLevel || 0;
 
-    if (currentLevel > lastCelebrated && currentLevel > 1) {
+    if (currentLevel > lastCelebrated && currentLevel > 1 && celebratedLevelRef.current !== currentLevel) {
+      celebratedLevelRef.current = currentLevel;
+
       const celebrate = async () => {
         // Trigger confetti
         triggerConfetti();
@@ -156,6 +151,22 @@ export const ProfileDashboard: React.FC = () => {
       celebrate();
     }
   }, [profile?.level, profile?.lastCelebratedLevel, user?.uid]);
+
+  // Bonus points celebration logic
+  useEffect(() => {
+    if (profile) {
+      const currentBonus = profile.bonusPoints || 0;
+      if (initialBonusPointsRef.current === null) {
+        initialBonusPointsRef.current = currentBonus;
+      } else if (currentBonus > initialBonusPointsRef.current) {
+        const diff = currentBonus - initialBonusPointsRef.current;
+        setAwardedBonusAmount(diff);
+        setShowBonusCelebration(true);
+        triggerConfetti();
+        initialBonusPointsRef.current = currentBonus;
+      }
+    }
+  }, [profile?.bonusPoints]);
   const handleSaveProfile = async () => {
     if (!user) return;
     setIsSaving(true);
@@ -323,6 +334,15 @@ export const ProfileDashboard: React.FC = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <div className="w-10 h-10 border-4 border-[#FFB800] border-t-transparent rounded-full animate-spin" />
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Loading Quest Profile...</p>
+      </div>
+    );
+  }
+
   if (!user) return <div className="text-center py-20">Please sign in to view your dashboard.</div>;
 
   const currentXPInLevel = profile ? profile.xp % 1000 : 0;
@@ -347,13 +367,17 @@ export const ProfileDashboard: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center pointer-events-none"
+            transition={{ duration: 0.8, ease: "easeInOut" }}
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm cursor-pointer"
+            onClick={() => setShowLevelUpCelebration(false)}
           >
             <motion.div
-              initial={{ scale: 0, rotate: -20 }}
-              animate={{ scale: 1, rotate: 0 }}
-              exit={{ scale: 0, rotate: 20 }}
-              className="bg-gradient-to-br from-yellow-400 to-orange-600 p-12 rounded-[4rem] shadow-[0_0_100px_rgba(255,184,0,0.5)] border-8 border-white text-white text-center"
+              initial={{ scale: 0, rotate: -20, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              exit={{ scale: 0, rotate: 20, opacity: 0 }}
+              transition={{ type: "spring", damping: 15 }}
+              className="bg-gradient-to-br from-yellow-400 to-orange-600 p-12 rounded-[4rem] shadow-[0_0_100px_rgba(255,184,0,0.5)] border-8 border-white text-white text-center cursor-default"
+              onClick={(e) => e.stopPropagation()}
             >
               <div className="flex justify-center mb-6">
                 <Sparkles className="w-20 h-20 animate-pulse" />
@@ -362,6 +386,50 @@ export const ProfileDashboard: React.FC = () => {
               <div className="text-2xl font-bold uppercase tracking-[0.3em] opacity-80 mb-6">You reached Level {profile?.level}</div>
               <div className="flex justify-center gap-4">
                 <PartyPopper className="w-8 h-8" />
+                <PartyPopper className="w-8 h-8 flip-x" />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bonus Points Award Celebration */}
+      <AnimatePresence>
+        {showBonusCelebration && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.8, ease: "easeInOut" }}
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm cursor-pointer"
+            onClick={() => setShowBonusCelebration(false)}
+          >
+            <motion.div
+              initial={{ scale: 0, rotate: -20, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              exit={{ scale: 0, rotate: 20, opacity: 0 }}
+              transition={{ type: "spring", damping: 15 }}
+              className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-12 rounded-[4rem] shadow-[0_0_100px_rgba(139,92,246,0.5)] border-8 border-white text-white text-center cursor-default max-w-lg"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-center mb-6">
+                <div className="relative">
+                  <Star className="w-20 h-20 text-yellow-300 fill-current animate-bounce" />
+                  <Sparkles className="w-8 h-8 text-white absolute -top-2 -right-2 animate-pulse" />
+                </div>
+              </div>
+              <h2 className="text-5xl font-black uppercase tracking-tighter mb-4">Bonus Awarded!</h2>
+              <div className="text-xl font-bold leading-relaxed mb-6 font-sans">
+                Congrats! You have been awarded <span className="text-yellow-300 font-black text-2xl drop-shadow-md">{awardedBonusAmount}</span> bonus points!
+              </div>
+              <div className="flex justify-center gap-4">
+                <PartyPopper className="w-8 h-8" />
+                <button
+                  onClick={() => setShowBonusCelebration(false)}
+                  className="px-6 py-2.5 bg-white text-indigo-600 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-md hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                >
+                  Awesome!
+                </button>
                 <PartyPopper className="w-8 h-8 flip-x" />
               </div>
             </motion.div>
@@ -568,10 +636,18 @@ export const ProfileDashboard: React.FC = () => {
                               Set Reminder
                             </button>
                             <button
-                              onClick={() => setEditingEvent(event)}
-                              className="p-2 text-slate-300 hover:text-slate-900 transition-colors"
+                              onClick={() => setSharePersonalEvent(event)}
+                              className="p-2 text-slate-300 hover:text-indigo-600 hover:scale-110 transition-all cursor-pointer"
+                              title="Share Celebration"
                             >
-                              <Share2 className="w-5 h-5 rotate-90" />
+                              <Share2 className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => setEditingEvent(event)}
+                              className="p-2 text-slate-300 hover:text-slate-900 hover:scale-110 transition-all cursor-pointer"
+                              title="Edit Celebration"
+                            >
+                              <Edit className="w-5 h-5" />
                             </button>
                           </div>
                         </div>
@@ -657,10 +733,18 @@ export const ProfileDashboard: React.FC = () => {
 
                       <div className="flex items-center gap-1">
                         <button
-                          onClick={() => setEditingEvent(item)}
-                          className="p-2 text-slate-300 hover:text-slate-900 transition-colors"
+                          onClick={() => setSharePersonalEvent(item)}
+                          className="p-2 text-slate-300 hover:text-indigo-600 hover:scale-110 transition-all cursor-pointer"
+                          title="Share Celebration"
                         >
-                          <Share2 className="w-4 h-4 rotate-90" />
+                          <Share2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setEditingEvent(item)}
+                          className="p-2 text-slate-300 hover:text-slate-900 hover:scale-110 transition-all cursor-pointer"
+                          title="Edit Celebration"
+                        >
+                          <Edit className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDeleteEvent(item)}
@@ -971,9 +1055,6 @@ export const ProfileDashboard: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
-
-      <div className="grid grid-cols-1 gap-8 mt-12 pb-12">
-      </div>
 
       {/* User Settings Modal */}
       <AnimatePresence>
@@ -1306,6 +1387,25 @@ export const ProfileDashboard: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Personal Event Share Modal */}
+      {sharePersonalEvent && (
+        <ShareModal
+          isOpen={!!sharePersonalEvent}
+          onClose={() => setSharePersonalEvent(null)}
+          shareUrl={`${window.location.origin}/?sharedEvent=${encodeURIComponent(sharePersonalEvent.name)}&date=${sharePersonalEvent.date}&type=${sharePersonalEvent.type}`}
+          shareText={`Join me in celebrating "${sharePersonalEvent.name}" on ${formatToMMDDYYYY(sharePersonalEvent.date)}! Track it on National Day Quest.`}
+          onShareSuccess={async () => {
+            if (user?.uid) {
+              try {
+                await addXP(user.uid, XP_REWARDS.SHARE, 'shares');
+              } catch (e) {
+                console.error("Failed to reward sharing XP:", e);
+              }
+            }
+          }}
+        />
+      )}
 
     </div>
   );

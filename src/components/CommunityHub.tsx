@@ -4,11 +4,12 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { Post, Holiday } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart, MessageSquare, Camera, Plus, Image as ImageIcon, X, Sparkles } from 'lucide-react';
+import { Heart, MessageSquare, Camera, Plus, Image as ImageIcon, X, Sparkles, Share2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { getHolidays } from '../services/holidayService';
 import { addXP, XP_REWARDS } from '../services/xpService';
 import { MagneticButton } from './MagneticButton';
+import { ShareModal } from './ShareModal';
 
 export const CommunityHub: React.FC = () => {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -22,6 +23,7 @@ export const CommunityHub: React.FC = () => {
   const [imageUrl, setImageUrl] = useState('');
   const [selectedHolidayId, setSelectedHolidayId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sharePost, setSharePost] = useState<Post | null>(null);
 
   useEffect(() => {
     const q = query(collection(db, 'posts'), orderBy('createdAt', 'desc'), limit(20));
@@ -146,6 +148,13 @@ export const CommunityHub: React.FC = () => {
                   <button className="text-slate-300 hover:text-slate-600 transition-colors">
                     <MessageSquare className="w-5 h-5" />
                   </button>
+                  <button 
+                    onClick={() => setSharePost(post)}
+                    className="text-slate-300 hover:text-indigo-600 hover:scale-110 transition-all ml-auto cursor-pointer"
+                    title="Share Celebration"
+                  >
+                    <Share2 className="w-5 h-5" />
+                  </button>
                 </div>
                 <p className="text-sm text-slate-800 font-medium leading-relaxed line-clamp-3">
                   <span className="font-black text-slate-900 mr-2">{post.userDisplayName}</span>
@@ -242,6 +251,24 @@ export const CommunityHub: React.FC = () => {
           </>
         )}
       </AnimatePresence>
+      {/* Share Modal */}
+      {sharePost && (
+        <ShareModal
+          isOpen={!!sharePost}
+          onClose={() => setSharePost(null)}
+          shareUrl={`${window.location.origin}/celebration/${sharePost.id}`}
+          shareText={`Check out my celebration of "${sharePost.holidayName}" on National Day Quest!`}
+          onShareSuccess={async () => {
+            if (user?.uid) {
+              try {
+                await addXP(user.uid, XP_REWARDS.SHARE, 'shares');
+              } catch (e) {
+                console.error("Failed to reward sharing XP:", e);
+              }
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

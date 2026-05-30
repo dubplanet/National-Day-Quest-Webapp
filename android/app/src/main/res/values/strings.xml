@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">National Day Quest</string>
+    <string name="title_activity_main">National Day Quest</string>
+    <string name="package_name">com.nationaldayquest.app</string>
+    <string name="custom_url_scheme">com.nationaldayquest.app</string>
+    <string name="server_client_id">646909029309-7e840k1lmo2k93vpahme6170radopoh3.apps.googleusercontent.com</string>
+</resources>

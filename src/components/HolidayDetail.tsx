@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check } from 'lucide-react';
+import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check, Upload, Trash } from 'lucide-react';
 import { isToday, differenceInHours, startOfDay } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
 import { Holiday } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { getHolidayFacts, fetchRealTimeDeals, getHolidayHistory } from '../services/geminiService';
@@ -14,6 +15,35 @@ import { addXP, XP_REWARDS, claimHolidayReward, checkRewardStatus } from '../ser
 import Markdown from 'react-markdown';
 import { GlareCard } from './GlareCard';
 import { MagneticButton } from './MagneticButton';
+import holidayContent from '../data/holidayContent.json';
+
+import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { db, storage } from '../lib/firebase';
+
+const TwitterIcon = () => (
+  <svg className="w-5 h-5 fill-current text-[#1DA1F2]" viewBox="0 0 24 24">
+    <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
+  </svg>
+);
+
+const FacebookIcon = () => (
+  <svg className="w-5 h-5 fill-current text-[#1877F2]" viewBox="0 0 24 24">
+    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+  </svg>
+);
+
+const PinterestIcon = () => (
+  <svg className="w-5 h-5 fill-current text-[#BD081C]" viewBox="0 0 24 24">
+    <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.168 1.777 2.168 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.218-.18.299-.412.192-1.527-.714-2.48-2.964-2.48-4.777 0-3.89 2.83-7.461 8.144-7.461 4.275 0 7.6 3.048 7.6 7.124 0 4.25-2.679 7.674-6.398 7.674-1.249 0-2.422-.65-2.823-1.417 0 0-.617 2.357-.766 2.934-.277 1.062-1.029 2.392-1.532 3.208 1.125.345 2.316.536 3.548.536 6.62 0 12-5.378 12-12S18.62 0 12.017 0z"/>
+  </svg>
+);
+
+const LinkedinIcon = () => (
+  <svg className="w-5 h-5 fill-current text-[#0A66C2]" viewBox="0 0 24 24">
+    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0z"/>
+  </svg>
+);
 
 interface HolidayDetailProps {
   holiday: Holiday;
@@ -21,7 +51,15 @@ interface HolidayDetailProps {
 }
 
 export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }) => {
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
+  const navigate = useNavigate();
+  const modalRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
+  const [customStoragePath, setCustomStoragePath] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [showEditDropdown, setShowEditDropdown] = useState(false);
   const [holidayFacts, setHolidayFacts] = useState<string>('');
   const [holidayHistory, setHolidayHistory] = useState<string>('');
   const [loadingAi, setLoadingAi] = useState(false);
@@ -39,19 +77,138 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const [shareXClaimed, setShareXClaimed] = useState(false);
   const [shareFbClaimed, setShareFbClaimed] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
-  const [copiedEntire, setCopiedEntire] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [copiedDescription, setCopiedDescription] = useState(false);
   const [copiedHistory, setCopiedHistory] = useState(false);
   const [isMobile, setIsMobile] = useState(() => {
     return typeof window !== 'undefined' ? window.innerWidth < 768 : false;
   });
   const [animationComplete, setAnimationComplete] = useState(false);
+  const [showHamburgerCelebration, setShowHamburgerCelebration] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowEditDropdown(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const fetchCustomImage = async () => {
+      try {
+        const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+        const docRef = doc(db, 'holiday_images', `image-${slug}`);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists() && active) {
+          const data = docSnap.data();
+          setCustomImageUrl(data.imageUrl || null);
+          setCustomStoragePath(data.storagePath || null);
+        } else if (active) {
+          setCustomImageUrl(null);
+          setCustomStoragePath(null);
+        }
+      } catch (err) {
+        console.warn("Error fetching custom holiday image:", err);
+      }
+    };
+    fetchCustomImage();
+    return () => {
+      active = false;
+    };
+  }, [holiday.name]);
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setToast({ message: 'Please select a valid image file.', type: 'error', duration: 3000 });
+      return;
+    }
+
+    setUploadingImage(true);
+    setShowEditDropdown(false);
+    
+    try {
+      const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const storageRefPath = `holiday-images/${slug}-${Date.now()}.jpg`;
+      const fileRef = ref(storage, storageRefPath);
+
+      await uploadBytes(fileRef, file);
+      const downloadUrl = await getDownloadURL(fileRef);
+
+      if (customStoragePath) {
+        try {
+          const oldFileRef = ref(storage, customStoragePath);
+          await deleteObject(oldFileRef);
+        } catch (delErr) {
+          console.warn("Failed to delete old custom image:", delErr);
+        }
+      }
+
+      const docRef = doc(db, 'holiday_images', `image-${slug}`);
+      await setDoc(docRef, {
+        imageUrl: downloadUrl,
+        storagePath: storageRefPath,
+        updatedAt: new Date().toISOString(),
+        updatedBy: user?.uid || 'admin'
+      });
+
+      setCustomImageUrl(downloadUrl);
+      setCustomStoragePath(storageRefPath);
+      setToast({ message: 'Holiday image replaced successfully!', type: 'success', duration: 3000 });
+    } catch (err: any) {
+      console.error("Error uploading holiday image:", err);
+      setToast({ message: `Upload failed: ${err.message}`, type: 'error', duration: 4000 });
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleImageRemove = async () => {
+    if (!confirm('Are you sure you want to remove the custom image and restore the default?')) return;
+    
+    setUploadingImage(true);
+    setShowEditDropdown(false);
+    
+    try {
+      const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      
+      if (customStoragePath) {
+        try {
+          const oldFileRef = ref(storage, customStoragePath);
+          await deleteObject(oldFileRef);
+        } catch (delErr) {
+          console.warn("Failed to delete custom image from Storage:", delErr);
+        }
+      }
+
+      const docRef = doc(db, 'holiday_images', `image-${slug}`);
+      await deleteDoc(docRef);
+
+      setCustomImageUrl(null);
+      setCustomStoragePath(null);
+      setToast({ message: 'Custom image removed. Default restored.', type: 'success', duration: 3000 });
+    } catch (err: any) {
+      console.error("Error removing custom image:", err);
+      setToast({ message: `Removal failed: ${err.message}`, type: 'error', duration: 4000 });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -145,9 +302,64 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
     loadAndFetchDeals();
 
+    // Auto-retry polling: if deals are still placeholder for today's holiday,
+    // re-poll Firestore every 60 seconds (up to 10 times) in case the Cloud
+    // Function finishes writing after the initial load.
+    const todayEST = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    const isToday = holiday.date === todayEST;
+
+    let retryCount = 0;
+    const maxRetries = 10;
+    let retryInterval: ReturnType<typeof setInterval> | null = null;
+
+    if (isToday && !isFutureHoliday) {
+      retryInterval = setInterval(async () => {
+        if (!active) {
+          if (retryInterval) clearInterval(retryInterval);
+          return;
+        }
+        // Check current state of deals — if we already have real deals, stop
+        const cachedStr = localStorage.getItem(`ndq_deals_${holiday.id}`);
+        if (cachedStr) {
+          try {
+            const parsed = JSON.parse(cachedStr);
+            if (parsed?.deals?.length > 0 && !parsed.deals[0].isPlaceholder) {
+              if (retryInterval) clearInterval(retryInterval);
+              return;
+            }
+          } catch { /* ignore */ }
+        }
+
+        retryCount++;
+        if (retryCount >= maxRetries) {
+          if (retryInterval) clearInterval(retryInterval);
+          return;
+        }
+
+        try {
+          const freshDeals = await fetchRealTimeDeals(holiday.name, holiday.date, holiday.categories, holiday.isFoodDeal, holiday.isRetailDeal);
+          const hasRealDeals = freshDeals.length > 0 && !freshDeals[0].isPlaceholder;
+          if (hasRealDeals && active) {
+            setRealTimeDeals(freshDeals);
+            setDealsFetched(true);
+            localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify({
+              deals: freshDeals,
+              date: holiday.date,
+              timestamp: Date.now()
+            }));
+            if (retryInterval) clearInterval(retryInterval);
+          }
+        } catch (retryErr) {
+          console.warn(`Deals retry ${retryCount}/${maxRetries} failed:`, retryErr);
+        }
+      }, 60_000);
+    }
+
     return () => {
       active = false;
+      if (retryInterval) clearInterval(retryInterval);
     };
+
   }, [holiday.id, holiday.name, holiday.date, holiday.deals]);
 
 
@@ -175,7 +387,6 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
   useEffect(() => {
     // Prevent body scroll when detail is open
-    const originalStyle = window.getComputedStyle(document.body).overflow;
     const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
 
     document.body.style.overflow = 'hidden';
@@ -184,8 +395,13 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     }
 
     return () => {
-      document.body.style.overflow = originalStyle;
-      document.body.style.paddingRight = '';
+      // Check if there are other detail modals in the DOM
+      const modals = Array.from(document.querySelectorAll('[data-holiday-detail-modal]'));
+      const otherModals = modals.filter(m => m !== modalRef.current);
+      if (otherModals.length === 0) {
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+      }
     };
   }, []);
 
@@ -265,12 +481,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       return;
     }
 
-    if (!user) {
-      window.dispatchEvent(new CustomEvent('open_auth_modal'));
-      setToast({ message: 'Please sign in to earn XP rewards!', type: 'error', duration: 3000 });
-      return;
-    }
-
+    // Guests can share without signing in, but receive no points
     const text = `Celebrating ${holiday.name} today! check it out on National Day Quest.`;
     const baseUrl = window.location.origin;
     const dateStr = holiday.date;
@@ -299,7 +510,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
     if (shareUrl) {
       window.open(shareUrl, '_blank');
-      if (user.uid && actionType && !isClaimed) {
+      if (!user) {
+        setToast({ message: 'Shared successfully!', type: 'success', duration: 1500 });
+        return;
+      }
+      if (user?.uid && actionType && !isClaimed) {
         if (!activeToday) {
           if (isFuture) {
             setToast({ message: getFutureWaitMessage(), type: 'error', duration: 1500 });
@@ -318,6 +533,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           setToast({ message: 'Action synced to your Quest history.', type: 'success', duration: 1500 });
         } else {
           setToast({ message: 'Reward claimed! +25 XP gained.', type: 'success', duration: 1500 });
+          if (holiday.name.toLowerCase().includes('hamburger') && holiday.date === '2026-05-28') {
+            localStorage.setItem('unlocked_badge_burger_meister', 'true');
+            setShowHamburgerCelebration(true);
+            triggerConfetti();
+          }
         }
         if (actionType === 'share_x') setShareXClaimed(true);
         if (actionType === 'share_facebook') setShareFbClaimed(true);
@@ -365,6 +585,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           setToast({ message: 'Action synced to your Quest history.', type: 'success', duration: 1500 });
         } else {
           setToast({ message: 'Alliance formed! +50 XP gained.', type: 'success', duration: 1500 });
+          if (holiday.name.toLowerCase().includes('hamburger') && holiday.date === '2026-05-28') {
+            localStorage.setItem('unlocked_badge_burger_meister', 'true');
+            setShowHamburgerCelebration(true);
+            triggerConfetti();
+          }
         }
         setAllianceClaimed(true);
       }
@@ -399,32 +624,47 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     }
   };
 
-  const handleCopyEntireDetails = async () => {
-    const cleanDescription = holiday.description.replace(/Tap details to learn more!/gi, '').trim();
-    let textToCopy = `🎉 ${holiday.name} (${formatToMMDDYYYY(holiday.date)})\n`;
-    textToCopy += `Category: ${holiday.category}\n\n`;
-    textToCopy += `Description:\n${cleanDescription}\n\n`;
-    
-    if (holidayHistory) {
-      // Clean HTML tags and parse markdown formatting if any
-      textToCopy += `Statistical & Historical Archive:\n${holidayHistory.replace(/<[^>]*>/g, '')}\n\n`;
+  const handlePublicShare = (platform: string) => {
+    const text = `Celebrating ${holiday.name} today! check it out on National Day Quest.`;
+    const baseUrl = window.location.origin;
+    const dateStr = holiday.date;
+    const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const url = `${baseUrl}/${dateStr}/${slug}`;
+
+    let shareUrl = '';
+    switch (platform) {
+      case 'twitter':
+        shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+        break;
+      case 'facebook':
+        shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+        break;
+      case 'pinterest':
+        shareUrl = `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(url)}&description=${encodeURIComponent(text)}`;
+        break;
+      case 'linkedin':
+        shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+        break;
     }
-    
-    if (realTimeDeals && realTimeDeals.length > 0) {
-      textToCopy += `Active Deals:\n`;
-      realTimeDeals.forEach((deal) => {
-        textToCopy += `- [${deal.store}] ${deal.offer}${deal.code && deal.code !== 'No code needed' ? ` (Code: ${deal.code})` : ''}\n`;
-      });
+
+    if (shareUrl) {
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      setToast({ message: 'Opening share window...', type: 'success', duration: 1500 });
     }
-    
+  };
+
+  const handleCopyLink = async () => {
+    const baseUrl = window.location.origin;
+    const dateStr = holiday.date;
+    const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const url = `${baseUrl}/${dateStr}/${slug}`;
     try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopiedEntire(true);
-      setToast({ message: 'Entire details copied to clipboard!', type: 'success', duration: 1500 });
-      setTimeout(() => setCopiedEntire(false), 2000);
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setToast({ message: 'Page link copied to clipboard!', type: 'success', duration: 1500 });
+      setTimeout(() => setCopiedLink(false), 2000);
     } catch (err) {
-      console.error('Failed to copy text:', err);
-      setToast({ message: 'Failed to copy text', type: 'error', duration: 1500 });
+      console.error('Failed to copy page link:', err);
     }
   };
 
@@ -527,6 +767,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
   return (
     <motion.div
+      ref={modalRef}
+      data-holiday-detail-modal="true"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -607,19 +849,171 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   <p className="text-slate-700 leading-relaxed font-bold text-base md:text-lg flex-grow">
                     {holiday.description.replace(/Tap details to learn more!/gi, '').trim()}
                   </p>
-                  <button
-                    onClick={handleCopyDescription}
-                    className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
-                    title="Copy description text"
-                  >
-                    {copiedDescription ? (
-                      <Check className="w-4 h-4 text-emerald-500" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )}
-                  </button>
+                  {(!user || user.uid.startsWith('guest_')) ? (
+                    <button
+                      onClick={handleCopyLink}
+                      className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
+                      title="Copy page link"
+                    >
+                      {copiedLink ? (
+                        <Check className="w-4 h-4 text-emerald-500" />
+                      ) : (
+                        <LinkIcon className="w-4 h-4" />
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleCopyDescription}
+                      className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
+                      title="Copy description text"
+                    >
+                      {copiedDescription ? (
+                        <Check className="w-4 h-4 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
+
+              {/* Render custom override image or dynamic generated images if available */}
+              {(() => {
+                const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                const localData = (holidayContent as any)[slug] || {};
+                const hasGeneratedImage = localData.hasImage === true;
+
+                let imgSrc: string | null = null;
+                let imgAlt = `${holiday.name} Celebration`;
+
+                if (customImageUrl) {
+                  imgSrc = customImageUrl;
+                  imgAlt = `${holiday.name} Custom Celebration`;
+                } else if (hasGeneratedImage) {
+                  const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
+                  imgSrc = `/holiday-images/${imgFilename}.jpg?v=2`;
+                } else if (holiday.name.toLowerCase().includes('hamburger')) {
+                  imgSrc = "/hamburger-day-og.jpg";
+                } else if (holiday.name.toLowerCase().includes('brisket')) {
+                  imgSrc = "/brisket-day-og.jpg";
+                } else if (holiday.name.toLowerCase().includes('amnesty')) {
+                  imgSrc = "/amnesty-day-og.jpg";
+                }
+
+                if (!imgSrc) {
+                  if (isAdmin) {
+                    return (
+                      <div className="w-full my-2 relative">
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="w-full rounded-[2rem] border-2 border-dashed border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors relative overflow-hidden"
+                        >
+                          <button
+                            onClick={() => fileInputRef.current?.click()}
+                            className="w-full py-12 flex flex-col items-center justify-center gap-3 text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer border-none bg-transparent"
+                          >
+                            <div className="p-3 bg-white rounded-full shadow-sm border border-slate-100">
+                              <Camera className="w-6 h-6 text-slate-500" />
+                            </div>
+                            <span className="text-xs font-black uppercase tracking-wider">Add Holiday Photo</span>
+                          </button>
+                        </motion.div>
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handleImageUpload}
+                          accept="image/*"
+                          className="hidden"
+                        />
+                        {uploadingImage && (
+                          <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold z-20 rounded-[2rem]">
+                            <div className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent mb-2" />
+                            <span>Uploading...</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+                  return null;
+                }
+
+                return (
+                  <div className="w-full my-2 relative group overflow-visible">
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="w-full rounded-[2rem] overflow-hidden border border-slate-100 shadow-md"
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={imgAlt}
+                        className="w-full h-auto object-cover max-h-[320px] hover:scale-102 transition-transform duration-500"
+                      />
+                    </motion.div>
+
+                    {/* Admin controls overlay */}
+                    {isAdmin && (
+                      <>
+                        <button
+                          onClick={() => setShowEditDropdown(!showEditDropdown)}
+                          className="absolute bottom-4 right-4 z-20 flex items-center gap-2 px-3 py-2 bg-white/90 hover:bg-white text-slate-800 rounded-full text-[10px] font-black uppercase tracking-wider shadow-lg border border-slate-200/50 backdrop-blur-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Edit photo</span>
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {showEditDropdown && (
+                          <div
+                            ref={dropdownRef}
+                            className="absolute bottom-14 right-4 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/50 py-1.5 min-w-[160px] z-30 transition-all origin-bottom-right duration-200"
+                          >
+                            <button
+                              onClick={() => {
+                                setShowEditDropdown(false);
+                                fileInputRef.current?.click();
+                              }}
+                              className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-2.5 cursor-pointer border-none bg-transparent"
+                            >
+                              <Upload className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Upload photo</span>
+                            </button>
+                            {customImageUrl && (
+                              <button
+                                onClick={() => {
+                                  setShowEditDropdown(false);
+                                  handleImageRemove();
+                                }}
+                                className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors flex items-center gap-2.5 cursor-pointer border-t border-slate-100/50 border-none bg-transparent"
+                              >
+                                <Trash className="w-3.5 h-3.5 text-rose-500" />
+                                <span>Remove</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          onChange={handleImageUpload}
+                          accept="image/*"
+                          className="hidden"
+                        />
+                      </>
+                    )}
+
+                    {/* Uploading progress spinner */}
+                    {uploadingImage && (
+                      <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold z-20 rounded-[2rem]">
+                        <div className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent mb-2" />
+                        <span>Uploading...</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
 
                   {/* Scholarly Historical Archive Section (Lore) */}
@@ -773,20 +1167,41 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   )}
                 </MagneticButton>
 
-                <MagneticButton
-                  onClick={handleCopyEntireDetails}
-                  className={`h-12 px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] relative group overflow-hidden ${copiedEntire
-                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-                    : 'bg-white border-2 border-slate-100 text-slate-900 hover:bg-slate-50'
-                    }`}
-                >
-                  {copiedEntire ? (
-                    <Check className="w-4 h-4 text-emerald-500" />
-                  ) : (
-                    <Copy className="w-4 h-4 text-slate-500 group-hover:text-slate-900 transition-colors" />
-                  )}
-                  <span>{copiedEntire ? 'Details Copied' : 'Copy Details'}</span>
-                </MagneticButton>
+                {/* Vertical Divider */}
+                <div className="hidden sm:block w-[1px] bg-slate-200 mx-1" style={{ height: '32px', alignSelf: 'center' }} />
+
+                {/* Public Share Buttons (No limits, no rewards) */}
+                <div className="flex items-center gap-3 px-4 py-2 bg-slate-50 border border-slate-100 rounded-2xl select-none">
+                  <span className="text-slate-800 font-extrabold text-[10px] uppercase tracking-wider mr-1">Share</span>
+                  <button
+                    onClick={() => handlePublicShare('twitter')}
+                    className="p-1 hover:bg-slate-200/85 rounded-lg transition-all hover:scale-110 active:scale-95 cursor-pointer flex items-center justify-center border-none bg-transparent"
+                    title="Share on Twitter"
+                  >
+                    <TwitterIcon />
+                  </button>
+                  <button
+                    onClick={() => handlePublicShare('facebook')}
+                    className="p-1 hover:bg-slate-200/85 rounded-lg transition-all hover:scale-110 active:scale-95 cursor-pointer flex items-center justify-center border-none bg-transparent"
+                    title="Share on Facebook"
+                  >
+                    <FacebookIcon />
+                  </button>
+                  <button
+                    onClick={() => handlePublicShare('pinterest')}
+                    className="p-1 hover:bg-slate-200/85 rounded-lg transition-all hover:scale-110 active:scale-95 cursor-pointer flex items-center justify-center border-none bg-transparent"
+                    title="Pin on Pinterest"
+                  >
+                    <PinterestIcon />
+                  </button>
+                  <button
+                    onClick={() => handlePublicShare('linkedin')}
+                    className="p-1 hover:bg-slate-200/85 rounded-lg transition-all hover:scale-110 active:scale-95 cursor-pointer flex items-center justify-center border-none bg-transparent"
+                    title="Share on LinkedIn"
+                  >
+                    <LinkedinIcon />
+                  </button>
+                </div>
               </div>
 
               {/* Real-time Deals Container */}
@@ -909,7 +1324,16 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                                     onClick={() => {
                                       triggerConfetti();
                                       setToast({ message: 'Loot claimed successfully!', type: 'success', duration: 1500 });
-                                      window.open(link, '_blank', 'noopener,noreferrer');
+                                      if (deal.code === 'BURGERQUEST') {
+                                        localStorage.setItem('unlocked_badge_burger_meister', 'true');
+                                        setShowHamburgerCelebration(true);
+                                        setTimeout(() => {
+                                          onClose();
+                                          navigate('/profile');
+                                        }, 2500);
+                                      } else {
+                                        window.open(link, '_blank', 'noopener,noreferrer');
+                                      }
                                     }}
                                     className="flex-grow py-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-xl text-[10px] font-black uppercase text-center tracking-widest shadow-[0_0_15px_rgba(124,58,237,0.4)] hover:shadow-[0_0_20px_rgba(124,58,237,0.6)] transition-all cursor-pointer"
                                   >
@@ -920,6 +1344,15 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                                       onClick={() => {
                                         navigator.clipboard.writeText(deal.code);
                                         setToast({ message: `Code "${deal.code}" copied!`, type: 'success', duration: 1500 });
+                                        if (deal.code === 'BURGERQUEST') {
+                                          localStorage.setItem('unlocked_badge_burger_meister', 'true');
+                                          setShowHamburgerCelebration(true);
+                                          triggerConfetti();
+                                          setTimeout(() => {
+                                            onClose();
+                                            navigate('/profile');
+                                          }, 2500);
+                                        }
                                       }}
                                       className="px-4 py-3 bg-slate-950/80 border border-slate-700 hover:border-amber-400 text-amber-400 rounded-xl text-[10px] font-mono font-black transition-all flex items-center gap-1.5 active:scale-95 shadow-inner group"
                                       title="Click to copy code"
@@ -1003,9 +1436,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                 <p className="text-xs text-slate-400 font-bold uppercase mt-1 tracking-widest">
                   {!activeToday
                     ? 'Archived Quest'
-                    : (shareXClaimed && shareFbClaimed)
-                      ? 'Rewards Processed'
-                      : 'Gain +25 XP per platform'}
+                    : !user
+                      ? 'Sign in to earn +25 XP per share'
+                      : (shareXClaimed && shareFbClaimed)
+                        ? 'Rewards Processed'
+                        : 'Gain +25 XP per platform'}
                 </p>
               </div>
 
@@ -1034,6 +1469,103 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   <span className="text-[10px] font-black uppercase tracking-widest">Facebook</span>
                   {shareFbClaimed && <span className="text-[8px] font-black text-emerald-600 uppercase">Claimed</span>}
                 </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* National Hamburger Day Celebration Modal */}
+      <AnimatePresence>
+        {showHamburgerCelebration && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5, ease: "easeInOut" }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 backdrop-blur-md cursor-pointer"
+            onClick={() => setShowHamburgerCelebration(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.3, rotate: -15, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              exit={{ scale: 0.5, rotate: 10, opacity: 0 }}
+              transition={{ type: "spring", damping: 15, stiffness: 120 }}
+              className="relative bg-gradient-to-br from-amber-600 via-red-600 to-yellow-600 p-8 md:p-12 rounded-[3.5rem] shadow-[0_0_80px_rgba(245,158,11,0.5)] border-8 border-white text-white text-center cursor-default max-w-md w-full mx-4 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Hamburger Background Watermark */}
+              <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none select-none z-0">
+                <span className="text-[15rem] leading-none transform -rotate-12 select-none">🍔</span>
+              </div>
+
+              {/* Floating Background Hamburgers */}
+              {[...Array(6)].map((_, i) => (
+                <motion.div
+                  key={i}
+                  className="absolute text-3xl pointer-events-none select-none opacity-20"
+                  initial={{ 
+                    x: Math.random() * 300 - 150, 
+                    y: Math.random() * 400 - 200,
+                    rotate: Math.random() * 360,
+                    scale: Math.random() * 0.5 + 0.5
+                  }}
+                  animate={{ 
+                    y: [null, Math.random() * 100 - 50, Math.random() * 200 - 100],
+                    rotate: [null, Math.random() * 180, Math.random() * 360]
+                  }}
+                  transition={{ 
+                    duration: 10 + Math.random() * 10, 
+                    repeat: Infinity, 
+                    ease: "easeInOut" 
+                  }}
+                >
+                  🍔
+                </motion.div>
+              ))}
+
+              {/* Celebration Content */}
+              <div className="relative z-10 space-y-6">
+                <div className="flex justify-center">
+                  <div className="relative bg-white/20 p-6 rounded-full backdrop-blur-sm border border-white/30 animate-bounce">
+                    <span className="text-6xl">🍔</span>
+                    <Sparkles className="w-8 h-8 text-yellow-300 absolute -top-2 -right-2 animate-pulse" />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tight leading-none">
+                    Hamburger Day!
+                  </h2>
+                  <p className="text-sm font-bold uppercase tracking-[0.2em] text-yellow-200">
+                    Special Quest Completed
+                  </p>
+                </div>
+
+                <div className="bg-white/10 rounded-3xl p-4 border border-white/15">
+                  <div className="text-3xl font-black text-yellow-300">
+                    +100 XP
+                  </div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-white/80 mt-1">
+                    Ultimate Hamburger Feast
+                  </p>
+                </div>
+
+                <p className="text-xs font-bold leading-relaxed text-white/95 max-w-xs mx-auto">
+                  You've successfully claimed the National Hamburger Day Quest deals and verified your burger affinity!
+                </p>
+
+                <div className="flex justify-center gap-3">
+                  <button
+                    onClick={() => {
+                      setShowHamburgerCelebration(false);
+                      triggerConfetti();
+                    }}
+                    className="w-full py-4 bg-white text-red-650 hover:bg-slate-50 rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer border-none"
+                  >
+                    Delicious! 🍔
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
