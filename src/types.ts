@@ -68,6 +68,7 @@ export interface Holiday {
     offer: string;
     code?: string;
     type: 'online' | 'in-store' | 'app-only';
+    link?: string;
   }[];
   history?: string;
   fact?: string;

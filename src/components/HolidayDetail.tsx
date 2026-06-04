@@ -310,8 +310,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
     const isFutureHoliday = getTimeRemaining(holiday.date).total > 0;
 
     const loadAndFetchDeals = async () => {
-      // 1. Check cached deals in localStorage first to keep load times instant
-      const cachedDealsStr = localStorage.getItem(`ndq_deals_${holiday.id}`);
+      // 1. Check cached deals in localStorage first to keep load times instant (bypass for admin to allow testing edits)
+      const cachedDealsStr = !isAdmin ? localStorage.getItem(`ndq_deals_${holiday.id}`) : null;
       if (cachedDealsStr) {
         try {
           const parsed = JSON.parse(cachedDealsStr);

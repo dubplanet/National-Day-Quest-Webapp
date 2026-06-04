@@ -51,6 +51,7 @@ export const AdminDashboard: React.FC = () => {
   const [customDealOffer, setCustomDealOffer] = useState('');
   const [customDealCode, setCustomDealCode] = useState('');
   const [customDealType, setCustomDealType] = useState<'online' | 'in-store' | 'app-only'>('online');
+  const [customDealLink, setCustomDealLink] = useState('');
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -229,7 +230,8 @@ export const AdminDashboard: React.FC = () => {
       store: customDealStore,
       offer: customDealOffer,
       code: customDealCode || undefined,
-      type: customDealType
+      type: customDealType,
+      link: customDealLink || undefined
     };
 
     setNewHoliday(prev => ({
@@ -241,6 +243,7 @@ export const AdminDashboard: React.FC = () => {
     setCustomDealOffer('');
     setCustomDealCode('');
     setCustomDealType('online');
+    setCustomDealLink('');
   };
 
   const handleAddNewClick = () => {
@@ -430,14 +433,16 @@ export const AdminDashboard: React.FC = () => {
         createdAt: serverTimestamp()
       });
 
+      const dealCacheId = `deal-${slug}-${newHoliday.date}`;
       if (newHoliday.deals && newHoliday.deals.length > 0) {
-        const dealCacheId = `deal-${slug}-${newHoliday.date}`;
         await setDoc(doc(db, 'holiday_deals', dealCacheId), {
           deals: newHoliday.deals,
           holidayName: newHoliday.name,
           date: newHoliday.date,
           updatedAt: serverTimestamp()
         });
+      } else {
+        await deleteDoc(doc(db, 'holiday_deals', dealCacheId));
       }
 
       if (newHoliday.history) {
@@ -446,6 +451,8 @@ export const AdminDashboard: React.FC = () => {
           holidayName: newHoliday.name,
           updatedAt: serverTimestamp()
         });
+      } else {
+        await deleteDoc(doc(db, 'holiday_history', `history-${slug}`));
       }
 
       if (newHoliday.fact) {
@@ -454,6 +461,8 @@ export const AdminDashboard: React.FC = () => {
           holidayName: newHoliday.name,
           updatedAt: serverTimestamp()
         });
+      } else {
+        await deleteDoc(doc(db, 'holiday_facts', `fact-${slug}`));
       }
 
       // Save custom image details
@@ -468,6 +477,14 @@ export const AdminDashboard: React.FC = () => {
         });
       } else {
         await deleteDoc(doc(db, 'holiday_images', imageDocId));
+      }
+
+      // Clear localStorage cache for this holiday so the details page immediately updates
+      try {
+        localStorage.removeItem(`ndq_deals_${id}`);
+        localStorage.removeItem(`ndq_deals_local-${newHoliday.date}-${slug}`);
+      } catch (e) {
+        console.warn("Could not clear localStorage deals cache:", e);
       }
 
       setShowOverride(false);
@@ -491,6 +508,7 @@ export const AdminDashboard: React.FC = () => {
         customImagePosition: '50% 50%',
         tempYPosition: 50
       });
+      setCustomDealLink('');
     } catch (err) {
       console.error(err);
     }
@@ -1104,6 +1122,7 @@ export const AdminDashboard: React.FC = () => {
                               <div className="font-bold text-slate-900 text-sm">{deal.store}</div>
                               <div className="text-xs text-slate-500 font-medium">{deal.offer}</div>
                               {deal.code && <div className="text-[10px] font-bold text-slate-400">Code: <code className="bg-slate-100 px-1.5 py-0.5 rounded">{deal.code}</code></div>}
+                              {deal.link && <div className="text-[10px] font-bold text-slate-400">Link: <a href={deal.link} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{deal.link}</a></div>}
                             </div>
                             <button
                               type="button"
@@ -1169,6 +1188,17 @@ export const AdminDashboard: React.FC = () => {
                           </div>
                         </div>
                       </div>
+
+                      <div className="space-y-1 pt-1">
+                        <label className="text-[9px] font-black uppercase tracking-wider text-slate-400">Deal URL / Link</label>
+                        <input
+                          value={customDealLink}
+                          onChange={e => setCustomDealLink(e.target.value)}
+                          placeholder="https://www.store.com/deal-link (Optional)"
+                          className="w-full px-4 py-2.5 rounded-xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold text-xs"
+                        />
+                      </div>
+
                       <button
                         type="button"
                         onClick={handleAddCustomDeal}
