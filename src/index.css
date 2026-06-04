@@ -319,7 +319,8 @@ html.theme-dark .bg-\[\#f0f2f5\]\/80 {
 }
 
 /* Override standard components & card backgrounds */
-html.theme-dark .bg-white {
+html.theme-dark .bg-white,
+html.theme-dark .bento-card {
   background-color: #0f172a !important; /* Slate 900 */
 }
 
@@ -327,6 +328,11 @@ html.theme-dark .bg-slate-50 {
   background-color: #1e293b !important; /* Slate 800 */
 }
 
+html.theme-dark .bg-slate-900 {
+  background-color: #1e293b !important; /* Slate 800 for tab backgrounds */
+}
+
+html.theme-dark .border-slate-50,
 html.theme-dark .border-slate-100,
 html.theme-dark .border-slate-200 {
   border-color: rgba(255, 255, 255, 0.08) !important;
@@ -358,6 +364,21 @@ html.theme-dark select.text-slate-900 {
 
 html.theme-dark select.text-slate-400 {
   color: #94a3b8 !important;
+}
+
+html.theme-dark input,
+html.theme-dark textarea {
+  background-color: #1e293b !important; /* Slate 800 */
+  color: #ffffff !important;
+  --tw-ring-color: rgba(255, 255, 255, 0.08) !important;
+  --ring-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.theme-dark input::placeholder,
+html.theme-dark textarea::placeholder {
+  color: #64748b !important;
+  opacity: 0.8 !important;
 }
 
 
