@@ -226,13 +226,18 @@ export const AdminDashboard: React.FC = () => {
       return;
     }
 
-    const newDeal = {
+    const newDeal: any = {
       store: customDealStore,
       offer: customDealOffer,
-      code: customDealCode || undefined,
-      type: customDealType,
-      link: customDealLink || undefined
+      type: customDealType
     };
+    
+    if (customDealCode) {
+      newDeal.code = customDealCode;
+    }
+    if (customDealLink) {
+      newDeal.link = customDealLink;
+    }
 
     setNewHoliday(prev => ({
       ...prev,
@@ -427,16 +432,37 @@ export const AdminDashboard: React.FC = () => {
       
       const id = `${newHoliday.date}-${newHoliday.name?.toLowerCase().replace(/\s+/g, '-')}`;
       
+      // Remove any undefined properties from cleanHoliday before saving to Firestore
+      const dbHoliday: any = {};
+      Object.keys(cleanHoliday).forEach(key => {
+        const val = (cleanHoliday as any)[key];
+        if (val !== undefined) {
+          dbHoliday[key] = val;
+        }
+      });
+
       await setDoc(doc(db, 'holidays', id), {
-        ...cleanHoliday,
+        ...dbHoliday,
         id,
         createdAt: serverTimestamp()
       });
 
       const dealCacheId = `deal-${slug}-${newHoliday.date}`;
       if (newHoliday.deals && newHoliday.deals.length > 0) {
+        // Strip any undefined from deal objects
+        const cleanedDeals = newHoliday.deals.map(deal => {
+          const d: any = {
+            store: deal.store,
+            offer: deal.offer,
+            type: deal.type
+          };
+          if (deal.code) d.code = deal.code;
+          if (deal.link) d.link = deal.link;
+          return d;
+        });
+
         await setDoc(doc(db, 'holiday_deals', dealCacheId), {
-          deals: newHoliday.deals,
+          deals: cleanedDeals,
           holidayName: newHoliday.name,
           date: newHoliday.date,
           updatedAt: serverTimestamp()
@@ -509,8 +535,11 @@ export const AdminDashboard: React.FC = () => {
         tempYPosition: 50
       });
       setCustomDealLink('');
-    } catch (err) {
+
+      alert('Holiday details saved successfully!');
+    } catch (err: any) {
       console.error(err);
+      alert(`Save failed: ${err.message || err}`);
     }
   };
   if (!isAdmin) {
