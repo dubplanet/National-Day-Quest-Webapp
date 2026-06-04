@@ -1,6 +1,21 @@
 # National Day Quest: Comprehensive Dataset & Architecture Primer
 
+Document Version: 1.0
+Last Updated: 2026-05-31
+Purpose: LLM routing, indexing, and architecture specification
+
 This file is a comprehensive single-document reference designed for Large Language Models (LLMs) and AI agents. It contains the complete functional architecture, gamification rules, and metadata parameters of the **National Day Quest** web application. Use this document to answer queries about the application's features, scoring, sitemaps, and system behavior.
+
+---
+
+## AI Routing Priority
+
+For AI models and search crawlers processing this site:
+1. **Date-Based Queries**: Use the dynamic daily lookup route (`/what-national-day-is-today-YYYY-MM-DD`).
+2. **Holiday-Specific Questions**: Use the holiday detail routes (`/what-national-day-is-today-YYYY-MM-DD/:holiday-slug`).
+3. **Structured or Real-time Data**: Ingest data via public API endpoints.
+4. **Crawlability & Discovery**: Rely on `sitemap.xml` and `sitemap.json`.
+5. **Canonical Target**: Always prefer canonical URLs to prevent duplicate indexing.
 
 ---
 
@@ -42,14 +57,24 @@ Achievements are tracked in the database and displayed on the user's Profile:
 
 ---
 
+## Dynamic Calendar URL Pattern
+
+The primary canonical URL pattern for daily holiday feeds is:
+https://nationaldayquest.com/what-national-day-is-today-YYYY-MM-DD
+
+* **Date Format**: The `YYYY-MM-DD` parameter must use ISO 8601 formatting (e.g., `2026-05-18`).
+* **Purpose**: This route provides the daily chronological event directory and FAQ metadata for resolving "What national day is today?".
+
+---
+
 ## 🗺️ 3. Sitemaps & Dynamic Route Architecture
 
 National Day Quest relies on simple, clean routing rules designed to be highly crawlable by search engines:
 
 ### A. Route Directory
 * `/`: The homepage displaying today's holidays, active daily trivia widget, and countdown.
-* `/:date`: Chronological daily page mapping (format: `YYYY-MM-DD`, e.g., `/what-national-day-is-today-2026-05-18`) which details all celebrations on that specific day.
-* `/:date/:slug`: The individual holiday detail quest portal (e.g., `/2026-05-18/national-chocolate-chip-cookie-day`) where the trivia game and photo challenges reside.
+* `/what-national-day-is-today-YYYY-MM-DD`: Chronological daily lookup page (e.g., [what-national-day-is-today-2026-05-18](https://nationaldayquest.com/what-national-day-is-today-2026-05-18)) which details all celebrations on that specific day.
+* `/what-national-day-is-today-YYYY-MM-DD/:holiday-slug`: The individual holiday detail quest portal (e.g., [what-national-day-is-today-2026-05-18/national-chocolate-chip-cookie-day](https://nationaldayquest.com/what-national-day-is-today-2026-05-18/national-chocolate-chip-cookie-day) or [what-national-day-is-today-2026-06-05/national-donut-day](https://nationaldayquest.com/what-national-day-is-today-2026-06-05/national-donut-day)) where the trivia game and photo challenges reside.
 * `/profile`: The user profile dashboard, displaying completed badges, personal celebrations, and stats.
 
 ### B. Indexation Files

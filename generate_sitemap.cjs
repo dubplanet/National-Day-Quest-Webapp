@@ -57,6 +57,8 @@ function generateSitemap() {
 
   // 1. Core static URLs
   urls.push({ loc: 'https://nationaldayquest.com/', lastmod: '2026-05-17', changefreq: 'daily', priority: '1.0' });
+  urls.push({ loc: 'https://nationaldayquest.com/llms.txt', lastmod: '2026-05-31', changefreq: 'weekly', priority: '0.8' });
+  urls.push({ loc: 'https://nationaldayquest.com/llms-full.txt', lastmod: '2026-05-31', changefreq: 'weekly', priority: '0.8' });
   urls.push({ loc: 'https://nationaldayquest.com/profile', lastmod: '2026-05-17', changefreq: 'weekly', priority: '0.8' });
   urls.push({ loc: 'https://nationaldayquest.com/privacy', lastmod: '2026-05-17', changefreq: 'monthly', priority: '0.3' });
   urls.push({ loc: 'https://nationaldayquest.com/terms', lastmod: '2026-05-17', changefreq: 'monthly', priority: '0.3' });

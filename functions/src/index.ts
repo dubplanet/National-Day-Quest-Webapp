@@ -141,7 +141,7 @@ export const midnightDealsSync = onSchedule({
 Your task is to find, verify, and return the absolute best deals, promotions, specials, and freebies for the holiday "${holidayName}" (date: ${yyyyMmDd}).
 
 REQUIRED OUTPUT SIZE:
-- Generate exactly 4 high-quality specific deals.
+- Generate between 4 and 12 high-quality specific deals. If the holiday is a major national day with many food franchises or retail brands, aim for 12 deals. Otherwise, 4 to 8 deals is sufficient.
 
 THEMATIC RELEVANCE IS MANDATORY:
 - Every single deal MUST be directly relevant to the theme of "${holidayName}".
@@ -198,8 +198,8 @@ Return your response strictly as a JSON array of objects conforming to the schem
           parsedDeals = [];
         }
 
-        // Enforce the 4 limit explicitly
-        parsedDeals = parsedDeals.slice(0, 4);
+        // Enforce the 12 limit explicitly
+        parsedDeals = parsedDeals.slice(0, 12);
 
         // Verify and resolve links to avoid 404s in parallel
         await Promise.all(parsedDeals.map(async (deal: any) => {

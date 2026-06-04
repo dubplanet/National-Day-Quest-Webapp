@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check, Upload, Trash } from 'lucide-react';
+import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check, Upload, Trash, Move } from 'lucide-react';
 import { isToday, differenceInHours, startOfDay } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Holiday } from '../types';
@@ -58,6 +58,10 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
   const [customStoragePath, setCustomStoragePath] = useState<string | null>(null);
+  const [customImagePosition, setCustomImagePosition] = useState<string>('50% 50%');
+  const [isRepositioning, setIsRepositioning] = useState(false);
+  const [tempYPosition, setTempYPosition] = useState(50);
+  const [savingPosition, setSavingPosition] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showEditDropdown, setShowEditDropdown] = useState(false);
   const [holidayFacts, setHolidayFacts] = useState<string>('');
@@ -113,9 +117,18 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
           const data = docSnap.data();
           setCustomImageUrl(data.imageUrl || null);
           setCustomStoragePath(data.storagePath || null);
+          const pos = data.imagePosition || '50% 50%';
+          setCustomImagePosition(pos);
+          
+          // Parse Y percentage (e.g. "50% 30%" -> 30)
+          const yPart = pos.split(' ')[1] || '50%';
+          const yVal = parseInt(yPart.replace('%', ''), 10);
+          setTempYPosition(isNaN(yVal) ? 50 : yVal);
         } else if (active) {
           setCustomImageUrl(null);
           setCustomStoragePath(null);
+          setCustomImagePosition('50% 50%');
+          setTempYPosition(50);
         }
       } catch (err) {
         console.warn("Error fetching custom holiday image:", err);
@@ -126,6 +139,65 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       active = false;
     };
   }, [holiday.name]);
+
+  useEffect(() => {
+    const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const localData = (holidayContent as any)[slug] || {};
+    const hasGeneratedImage = localData.hasImage === true;
+
+    let imgSrc: string | null = null;
+    if (customImageUrl) {
+      imgSrc = customImageUrl;
+    } else if (hasGeneratedImage) {
+      const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
+      imgSrc = `/holiday-images/${imgFilename}.jpg?v=2`;
+    } else if (holiday.name.toLowerCase().includes('hamburger')) {
+      imgSrc = "/hamburger-day-og.jpg";
+    } else if (holiday.name.toLowerCase().includes('brisket')) {
+      imgSrc = "/brisket-day-og.jpg";
+    } else if (holiday.name.toLowerCase().includes('amnesty')) {
+      imgSrc = "/amnesty-day-og.jpg";
+    }
+
+    const absoluteImgUrl = imgSrc
+      ? (imgSrc.startsWith('http') ? imgSrc : `${window.location.origin}${imgSrc}`)
+      : 'https://nationaldayquest.com/logo_transparent.png';
+
+    const updateMetaTag = (selector: string, attributeName: string, attributeValue: string, content: string) => {
+      let element = document.querySelector(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(attributeName, attributeValue);
+        document.head.appendChild(element);
+      }
+      element.setAttribute('content', content);
+    };
+
+    updateMetaTag('meta[property="og:image"]', 'property', 'og:image', absoluteImgUrl);
+    updateMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', absoluteImgUrl);
+
+    const formattedDate = formatToMMDDYYYY(holiday.date);
+    const seoTitle = `${holiday.name} | ${formattedDate} | National Day Quest`;
+    const cleanDescription = holiday.description.replace(/Tap details to learn more!/gi, '').trim();
+
+    document.title = seoTitle;
+    updateMetaTag('meta[property="og:title"]', 'property', 'og:title', seoTitle);
+    updateMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', seoTitle);
+    updateMetaTag('meta[name="description"]', 'name', 'description', cleanDescription);
+    updateMetaTag('meta[property="og:description"]', 'property', 'og:description', cleanDescription);
+
+    const pageUrl = `${window.location.origin}/${holiday.date}/${slug}`;
+    updateMetaTag('meta[property="og:url"]', 'property', 'og:url', pageUrl);
+
+    return () => {
+      document.title = `What national day is today? ${formattedDate}`;
+      updateMetaTag('meta[property="og:image"]', 'property', 'og:image', 'https://nationaldayquest.com/logo_transparent.png');
+      updateMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', 'https://nationaldayquest.com/logo_transparent.png');
+      updateMetaTag('meta[property="og:title"]', 'property', 'og:title', `What national day is today? ${formattedDate}`);
+      updateMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', `What national day is today? ${formattedDate}`);
+      updateMetaTag('meta[property="og:url"]', 'property', 'og:url', `${window.location.origin}/${holiday.date}`);
+    };
+  }, [holiday.name, holiday.date, customImageUrl]);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -207,6 +279,29 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       setToast({ message: `Removal failed: ${err.message}`, type: 'error', duration: 4000 });
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleSavePosition = async () => {
+    setSavingPosition(true);
+    try {
+      const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const docRef = doc(db, 'holiday_images', `image-${slug}`);
+      const newPos = `50% ${tempYPosition}%`;
+      await setDoc(docRef, {
+        imagePosition: newPos,
+        updatedAt: new Date().toISOString(),
+        updatedBy: user?.uid || 'admin'
+      }, { merge: true });
+
+      setCustomImagePosition(newPos);
+      setIsRepositioning(false);
+      setToast({ message: 'Image position saved successfully!', type: 'success', duration: 1500 });
+    } catch (err: any) {
+      console.error("Error saving image position:", err);
+      setToast({ message: `Failed to save position: ${err.message}`, type: 'error', duration: 3000 });
+    } finally {
+      setSavingPosition(false);
     }
   };
 
@@ -948,12 +1043,15 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                       <img
                         src={imgSrc}
                         alt={imgAlt}
-                        className="w-full h-auto object-cover max-h-[320px] hover:scale-102 transition-transform duration-500"
+                        className="w-full h-[240px] md:h-[320px] object-cover hover:scale-[1.01] transition-transform duration-500"
+                        style={{
+                          objectPosition: isRepositioning ? `50% ${tempYPosition}%` : (customImagePosition || '50% 50%')
+                        }}
                       />
                     </motion.div>
 
                     {/* Admin controls overlay */}
-                    {isAdmin && (
+                    {isAdmin && !isRepositioning && (
                       <>
                         <button
                           onClick={() => setShowEditDropdown(!showEditDropdown)}
@@ -979,6 +1077,16 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                               <Upload className="w-3.5 h-3.5 text-slate-500" />
                               <span>Upload photo</span>
                             </button>
+                            <button
+                              onClick={() => {
+                                setShowEditDropdown(false);
+                                setIsRepositioning(true);
+                              }}
+                              className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-2.5 cursor-pointer border-none bg-transparent"
+                            >
+                              <Move className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Reposition photo</span>
+                            </button>
                             {customImageUrl && (
                               <button
                                 onClick={() => {
@@ -1002,6 +1110,45 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                           className="hidden"
                         />
                       </>
+                    )}
+
+                    {/* Repositioning Control Overlay */}
+                    {isRepositioning && (
+                      <div className="absolute inset-x-0 bottom-0 bg-slate-950/85 backdrop-blur-md p-4 flex flex-col gap-2 rounded-b-[2rem] z-20 transition-all border-t border-white/10">
+                        <div className="flex justify-between items-center text-white text-[10px] font-black uppercase tracking-wider">
+                          <span>Adjust Position (Vertical)</span>
+                          <span className="font-mono text-amber-400">{tempYPosition}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={tempYPosition}
+                          onChange={(e) => setTempYPosition(parseInt(e.target.value, 10))}
+                          className="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                        />
+                        <div className="flex gap-2 mt-2">
+                          <button
+                            onClick={handleSavePosition}
+                            disabled={savingPosition}
+                            className="flex-grow py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer border-none font-bold"
+                          >
+                            {savingPosition ? 'Saving...' : 'Save'}
+                          </button>
+                          <button
+                            onClick={() => {
+                              setIsRepositioning(false);
+                              // Reset temp to saved
+                              const yPart = customImagePosition.split(' ')[1] || '50%';
+                              const yVal = parseInt(yPart.replace('%', ''), 10);
+                              setTempYPosition(isNaN(yVal) ? 50 : yVal);
+                            }}
+                            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer border-none font-bold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
                     )}
 
                     {/* Uploading progress spinner */}

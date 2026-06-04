@@ -46,7 +46,7 @@ async function generateDeals(holidayName) {
   const prompt = `You are a high-performance Real-Time Deals & Discounts Research Engine for National Day Quest (nationaldayquest.com).
 Your task is to find, verify, and return the absolute best deals, promotions, specials, and freebies for the holiday "${holidayName}" (date: ${yyyyMmDd}).
 
-REQUIRED OUTPUT SIZE: Generate exactly 4 high-quality specific deals.
+REQUIRED OUTPUT SIZE: Generate between 4 and 12 high-quality specific deals. If the holiday is a major national day with many food franchises or retail brands, aim for 12 deals. Otherwise, 4 to 8 deals is sufficient.
 
 THEMATIC RELEVANCE IS MANDATORY: Every single deal MUST be directly relevant to the theme of "${holidayName}". NEVER return generic, unrelated ads.
 
@@ -77,7 +77,7 @@ Return your response strictly as a JSON array. Do not wrap in markdown code bloc
   let text = (data.choices?.[0]?.message?.content || "[]").replace(/^```json\s*/i, "").replace(/```$/, "").trim();
   let deals = JSON.parse(text);
   if (!Array.isArray(deals)) deals = [];
-  deals = deals.slice(0, 4);
+  deals = deals.slice(0, 12);
   // Verify all links IN PARALLEL — 4s max regardless of number of URLs
   await Promise.all(deals.map(async (d) => {
     if (d.link) d.link = await verifyAndResolveLink(d.link);

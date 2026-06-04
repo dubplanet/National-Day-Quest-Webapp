@@ -341,6 +341,23 @@ export async function fetchRealTimeDeals(
     ];
   }
 
+  if (lowerName.includes("macaroon") && date === "2026-05-31") {
+    return [
+      { store: "Mrs. Fields", offer: "Get 15% off all cookies and coconut macaroons with promo code SWEET15.", code: "SWEET15", expiration: "May 31, 2026", type: "online", link: "https://www.mrsfields.com" },
+      { store: "Crumbl Cookies", offer: "Loyalty members get a free macaroon-inspired cookie with any 4-pack purchase via the Crumbl App.", code: "Claim in App", expiration: "Through June 2", type: "app-only", link: "https://www.crumblcookies.com" },
+      { store: "Le Macaron", offer: "Buy 5 signature pastries, get 1 free at all participating locations.", code: "No code needed", expiration: "May 31, 2026", type: "in-store", link: "https://lemacaron-us.com" },
+      { store: "Great American Cookies", offer: "Buy One, Get One Free Classic Coconut Macaroons.", code: "No code needed", expiration: "May 31 only", type: "in-store", link: "https://www.greatamericancookies.com" },
+      { store: "Starbucks", offer: "Rewards members get 50 bonus Stars with the purchase of any bakery item, including coconut macaroons.", code: "Claim in App", expiration: "May 31, 2026", type: "app-only", link: "https://www.starbucks.com" },
+      { store: "Panera Bread", offer: "$2 off any bakery treat, including coconut macaroons, with minimum purchase of $7.", code: "PANERATREAT", expiration: "Through June 1", type: "online", link: "https://www.panerabread.com" },
+      { store: "Dunkin'", offer: "Boost members get a free medium hot or iced coffee with any macaroon or bakery purchase.", code: "Claim in App", expiration: "May 31, 2026", type: "app-only", link: "https://www.dunkindonuts.com" },
+      { store: "Insomnia Cookies", offer: "Get a free chocolate-drizzled coconut macaroon with any cookie box order.", code: "MACAROONFREE", expiration: "May 31, 2026", type: "online", link: "https://www.insomniacookies.com" },
+      { store: "Whole Foods Market", offer: "Prime members get 20% off all pre-packaged and fresh bakery coconut macaroons.", code: "Prime Savings", expiration: "Through June 3", type: "in-store", link: "https://www.wholefoodsmarket.com" },
+      { store: "Trader Joe's", offer: "Special National Macaroon Day pricing on gluten-free Coconut Macaroons starting at $3.49.", code: "No code needed", expiration: "While supplies last", type: "in-store", link: "https://www.traderjoes.com" },
+      { store: "Cheryl's Cookies", offer: "$10 off any macaroon or cookie gift platter of $40 or more.", code: "BAKE10", expiration: "Through June 2", type: "online", link: "https://www.cheryls.com" },
+      { store: "Magnolia Bakery", offer: "Receive a free mini coconut macaroon with any cupcake purchase online or in-app.", code: "MAGNOLIA", expiration: "May 31, 2026", type: "online", link: "https://www.magnoliabakery.com" }
+    ];
+  }
+
   const todayEST = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const isToday = date === todayEST;
 

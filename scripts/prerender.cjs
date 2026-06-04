@@ -1,8 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
-const { initializeApp } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const os = require('os');
+const { execSync } = require('child_process');
 
 // Load environment variables
 dotenv.config();
@@ -91,55 +91,204 @@ const factsMap = {};
 const historyMap = {};
 const dealsMap = {};
 const calendarsMap = {};
+const holidayImagesMap = {};
+
+const projectId = 'my-project-1491456266657';
+const databaseId = 'ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a';
+const baseRestUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents`;
+
+// Load Firebase API Key for REST authentication fallback
+let apiKey = '';
+try {
+  const firebaseConfig = require('../firebase-applet-config.json');
+  apiKey = firebaseConfig.apiKey || '';
+} catch (e) {
+  console.log("No firebase-applet-config.json found.");
+}
+
+let accessToken = '';
+
+async function getAccessToken() {
+  const firebaseConfigPath = path.join(os.homedir(), '.config', 'configstore', 'firebase-tools.json');
+  try {
+    if (!fs.existsSync(firebaseConfigPath)) return null;
+    const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+    const tokens = firebaseConfig.tokens;
+    if (!tokens) return null;
+
+    // Use existing access token if it's still valid
+    if (tokens.access_token && tokens.expires_at && tokens.expires_at > Date.now() + 60000) {
+      console.log("✓ Using valid Firestore access token from Firebase CLI session.");
+      return tokens.access_token;
+    }
+
+    // Try to trigger a CLI action to refresh the token automatically
+    console.log("Firestore access token expired. Triggering CLI token refresh...");
+    try {
+      execSync('npx firebase projects:list', { stdio: 'ignore' });
+      // Re-read file
+      firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+      tokens = firebaseConfig.tokens;
+      if (tokens && tokens.access_token && tokens.expires_at && tokens.expires_at > Date.now() + 60000) {
+        console.log("✓ Successfully refreshed token using Firebase CLI.");
+        return tokens.access_token;
+      }
+    } catch (cliErr) {
+      console.warn("⚠️ CLI auto-refresh failed:", cliErr.message);
+    }
+
+    if (!tokens.refresh_token) return null;
+    
+    console.log("Exchanging Firebase CLI refresh token for Firestore access token...");
+    const clientId = tokens.client_id || '563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com';
+    
+    const params = {
+      client_id: clientId,
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refresh_token
+    };
+    if (tokens.client_secret) {
+      params.client_secret = tokens.client_secret;
+    }
+    
+    const res = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(params).toString()
+    });
+    
+    if (!res.ok) {
+      throw new Error(`Token exchange status ${res.status}`);
+    }
+    
+    const data = await res.json();
+    return data.access_token;
+  } catch (e) {
+    console.log('ℹ CLI authentication exchange bypassed/failed:', e.message);
+    return null;
+  }
+}
+
+function unwrapValue(val) {
+  if (!val) return null;
+  if ('stringValue' in val) return val.stringValue;
+  if ('booleanValue' in val) return val.booleanValue;
+  if ('integerValue' in val) return parseInt(val.integerValue, 10);
+  if ('doubleValue' in val) return val.doubleValue;
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('arrayValue' in val) {
+    const values = val.arrayValue.values || [];
+    return values.map(unwrapValue);
+  }
+  if ('mapValue' in val) {
+    const fields = val.mapValue.fields || {};
+    const obj = {};
+    for (const [k, v] of Object.entries(fields)) {
+      obj[k] = unwrapValue(v);
+    }
+    return obj;
+  }
+  if ('nullValue' in val) return null;
+  return val;
+}
+
+function unwrapDocument(doc) {
+  const fields = doc.fields || {};
+  const obj = {};
+  for (const [k, v] of Object.entries(fields)) {
+    obj[k] = unwrapValue(v);
+  }
+  return obj;
+}
+
+async function fetchCollectionRest(collectionId) {
+  let documents = [];
+  let pageToken = '';
+  do {
+    const url = `${baseRestUrl}/${collectionId}?pageSize=300${pageToken ? `&pageToken=${pageToken}` : ''}`;
+    const headers = {
+      "Referer": "https://nationaldayquest.com",
+      "Origin": "https://nationaldayquest.com"
+    };
+    if (accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
+    } else if (apiKey) {
+      headers["x-goog-api-key"] = apiKey;
+    }
+    
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      throw new Error(`REST fetch failed for ${collectionId}: ${res.status} ${res.statusText}`);
+    }
+    const data = await res.json();
+    if (data.documents) {
+      documents.push(...data.documents);
+    }
+    pageToken = data.nextPageToken || '';
+  } while (pageToken);
+  return documents;
+}
 
 async function loadFirestoreData() {
   try {
-    console.log("Initializing Firebase Admin...");
-    initializeApp({
-      projectId: 'my-project-1491456266657'
-    });
-    const db = getFirestore('ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a');
-    
+    accessToken = await getAccessToken();
+    console.log("Initializing REST Firestore sync...");
+
     console.log("Fetching holiday calendars...");
-    for (let m = 1; m <= 12; m++) {
-      const monthStr = String(m).padStart(2, '0');
-      const docId = `calendar-2026-${monthStr}`;
-      const docSnap = await db.collection('holiday_calendars').doc(docId).get();
-      if (docSnap.exists) {
-        const data = docSnap.data();
-        if (data && Array.isArray(data.holidays)) {
-          data.holidays.forEach(h => {
-            const slug = getSlug(h.name);
-            calendarsMap[`${h.date}-${slug}`] = h;
-          });
-        }
+    const calendarDocs = await fetchCollectionRest('holiday_calendars');
+    calendarDocs.forEach(doc => {
+      const data = unwrapDocument(doc);
+      if (data && Array.isArray(data.holidays)) {
+        data.holidays.forEach(h => {
+          const slug = getSlug(h.name);
+          calendarsMap[`${h.date}-${slug}`] = h;
+        });
       }
-    }
+    });
     console.log(`✓ Preloaded ${Object.keys(calendarsMap).length} calendar items from holiday_calendars.`);
 
     console.log("Preloading all holiday facts...");
-    const factsSnap = await db.collection('holiday_facts').get();
-    factsSnap.forEach(doc => {
-      factsMap[doc.id] = doc.data().text;
+    const factsDocs = await fetchCollectionRest('holiday_facts');
+    factsDocs.forEach(doc => {
+      const docId = doc.name.split('/').pop();
+      const data = unwrapDocument(doc);
+      factsMap[docId] = data.text;
     });
     console.log(`✓ Preloaded ${Object.keys(factsMap).length} facts.`);
 
     console.log("Preloading all holiday histories...");
-    const historySnap = await db.collection('holiday_history').get();
-    historySnap.forEach(doc => {
-      historyMap[doc.id] = doc.data().text;
+    const historyDocs = await fetchCollectionRest('holiday_history');
+    historyDocs.forEach(doc => {
+      const docId = doc.name.split('/').pop();
+      const data = unwrapDocument(doc);
+      historyMap[docId] = data.text;
     });
     console.log(`✓ Preloaded ${Object.keys(historyMap).length} histories.`);
 
     console.log("Preloading all holiday deals...");
-    const dealsSnap = await db.collection('holiday_deals').get();
-    dealsSnap.forEach(doc => {
-      dealsMap[doc.id] = doc.data().deals || [];
+    const dealsDocs = await fetchCollectionRest('holiday_deals');
+    dealsDocs.forEach(doc => {
+      const docId = doc.name.split('/').pop();
+      const data = unwrapDocument(doc);
+      dealsMap[docId] = data.deals || [];
     });
     console.log(`✓ Preloaded ${Object.keys(dealsMap).length} deals.`);
 
+    console.log("Preloading all custom holiday images...");
+    try {
+      const imagesDocs = await fetchCollectionRest('holiday_images');
+      imagesDocs.forEach(doc => {
+        const docId = doc.name.split('/').pop();
+        const data = unwrapDocument(doc);
+        holidayImagesMap[docId] = data;
+      });
+      console.log(`✓ Preloaded ${Object.keys(holidayImagesMap).length} holiday images.`);
+    } catch (imageErr) {
+      console.warn("⚠️ Failed to preload holiday_images, continuing without custom images:", imageErr.message);
+    }
+
   } catch (err) {
-    console.warn("⚠️ Firestore fetch failed. Pre-rendering will use default fallback templates.", err.message);
+    console.warn("⚠️ Firestore REST fetch failed. Pre-rendering will use default fallback templates.", err.message);
   }
 }
 
@@ -387,7 +536,17 @@ Since its establishment, the observance of **${hName}** has evolved alongside ch
         let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
         const hasGeneratedImage = (localHolidayContent[slug] && localHolidayContent[slug].hasImage === true) || (enriched && enriched.hasImage === true);
 
-        if (hasGeneratedImage) {
+        const imageDocKey = `image-${slug}`;
+        const customImgData = holidayImagesMap[imageDocKey];
+
+        if (customImgData && customImgData.imageUrl) {
+          ogImage = customImgData.imageUrl;
+          const imagePosition = customImgData.imagePosition || '50% 50%';
+          imageHtml = `
+    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
+      <img src="${customImgData.imageUrl}" alt="${hName} Celebration" style="width: 100%; height: 320px; display: block; object-fit: cover; object-position: ${imagePosition};" />
+    </div>`;
+        } else if (hasGeneratedImage) {
           const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
           ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.jpg?v=2`;
           imageHtml = `

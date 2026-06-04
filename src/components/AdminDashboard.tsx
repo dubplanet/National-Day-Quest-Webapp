@@ -1,10 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { collection, query, limit, onSnapshot, doc, updateDoc, deleteDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import React, { useState, useEffect, useRef } from 'react';
+import { collection, query, limit, onSnapshot, doc, updateDoc, deleteDoc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Post, UserProfile, Holiday } from '../types';
-import { Shield, Trash2, CheckCircle, Flag, Users, Image as ImageIcon, Plus, Calendar as CalendarIcon, Save, X } from 'lucide-react';
+import { Shield, Trash2, CheckCircle, Flag, Users, Image as ImageIcon, Plus, Calendar as CalendarIcon, Save, X, Sparkles, Search, Upload, Move, Trash, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { format } from 'date-fns';
+import { generateHolidayDetails } from '../services/deepseekService';
+import { nationalRegistry } from '../data/nationalRegistry';
+import { floatingHolidays } from '../data/floatingHolidays';
+import holidayContent from '../data/holidayContent.json';
 
 export const AdminDashboard: React.FC = () => {
   const [allPosts, setAllPosts] = useState<Post[]>([]);
@@ -20,9 +25,32 @@ export const AdminDashboard: React.FC = () => {
     date: format(new Date(), 'yyyy-MM-dd'),
     description: '',
     categories: ['General'],
+    emoji: '🎉',
+    themeGradient: 'steel',
     isFoodDeal: false,
-    isRetailDeal: false
+    isRetailDeal: false,
+    isFreeEvent: false,
+    isKidFriendly: false,
+    deals: []
   });
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+
+  // Form File Input Reference
+  const formFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Search & Edit state
+  const [searchVal, setSearchVal] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  const [errorDetails, setErrorDetails] = useState<string | null>(null);
+  const [isUploadingFormImage, setIsUploadingFormImage] = useState(false);
+
+  // Custom Deal form fields
+  const [customDealStore, setCustomDealStore] = useState('');
+  const [customDealOffer, setCustomDealOffer] = useState('');
+  const [customDealCode, setCustomDealCode] = useState('');
+  const [customDealType, setCustomDealType] = useState<'online' | 'in-store' | 'app-only'>('online');
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -87,34 +115,386 @@ export const AdminDashboard: React.FC = () => {
     if (!confirm('Are you sure you want to delete this manual holiday override?')) return;
     try {
       await deleteDoc(doc(db, 'holidays', holidayId));
+
+      const match = holidayId.match(/^(\d{4}-\d{2}-\d{2})-(.+)$/);
+      if (match) {
+        const date = match[1];
+        const slug = match[2].replace(/[^a-z0-9]+/g, '-');
+        const dealCacheId = `deal-${slug}-${date}`;
+        await deleteDoc(doc(db, 'holiday_deals', dealCacheId));
+        await deleteDoc(doc(db, 'holiday_history', `history-${slug}`));
+        await deleteDoc(doc(db, 'holiday_facts', `fact-${slug}`));
+      }
     } catch (err) {
       console.error("Error deleting holiday override:", err);
     }
   };
 
+  const handleAutofillDetails = async () => {
+    if (!newHoliday.name || !newHoliday.date) {
+      setGenerationError("Please enter both a Day Name and Date first.");
+      return;
+    }
+
+    setIsGenerating(true);
+    setGenerationError(null);
+
+    try {
+      const details = await generateHolidayDetails(newHoliday.name, newHoliday.date);
+      setNewHoliday(prev => ({
+        ...prev,
+        ...details
+      }));
+    } catch (err: any) {
+      setGenerationError(err.message || "Failed to generate holiday details. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleFormImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please select a valid image file.');
+      return;
+    }
+
+    setIsUploadingFormImage(true);
+    try {
+      const slug = (newHoliday.name || 'holiday').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const storageRefPath = `holiday-images/${slug}-${Date.now()}.jpg`;
+      const fileRef = ref(storage, storageRefPath);
+
+      await uploadBytes(fileRef, file);
+      const downloadUrl = await getDownloadURL(fileRef);
+
+      // Clean up previous uploaded image in the same session if any
+      if (newHoliday.customStoragePath && newHoliday.customStoragePath.startsWith('holiday-images/')) {
+        try {
+          const oldFileRef = ref(storage, newHoliday.customStoragePath);
+          await deleteObject(oldFileRef);
+        } catch (delErr) {
+          console.warn("Failed to delete previous temp image:", delErr);
+        }
+      }
+
+      setNewHoliday(prev => ({
+        ...prev,
+        customImageUrl: downloadUrl,
+        customStoragePath: storageRefPath,
+        customImagePosition: '50% 50%',
+        tempYPosition: 50
+      }));
+    } catch (err: any) {
+      console.error("Error uploading form image:", err);
+      alert(`Upload failed: ${err.message}`);
+    } finally {
+      setIsUploadingFormImage(false);
+      if (formFileInputRef.current) {
+        formFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleFormImageRemove = async () => {
+    if (!confirm('Are you sure you want to remove the custom cover photo?')) return;
+    
+    if (newHoliday.customStoragePath && newHoliday.customStoragePath.startsWith('holiday-images/')) {
+      try {
+        const fileRef = ref(storage, newHoliday.customStoragePath);
+        await deleteObject(fileRef);
+      } catch (err) {
+        console.warn("Failed to delete custom image from Storage during removal:", err);
+      }
+    }
+
+    setNewHoliday(prev => ({
+      ...prev,
+      customImageUrl: '',
+      customStoragePath: '',
+      customImagePosition: '50% 50%',
+      tempYPosition: 50
+    }));
+  };
+
+  const handleAddCustomDeal = () => {
+    if (!customDealStore || !customDealOffer) {
+      alert('Please fill in both the Store and Offer fields.');
+      return;
+    }
+
+    const newDeal = {
+      store: customDealStore,
+      offer: customDealOffer,
+      code: customDealCode || undefined,
+      type: customDealType
+    };
+
+    setNewHoliday(prev => ({
+      ...prev,
+      deals: [...(prev.deals || []), newDeal]
+    }));
+
+    setCustomDealStore('');
+    setCustomDealOffer('');
+    setCustomDealCode('');
+    setCustomDealType('online');
+  };
+
+  const handleAddNewClick = () => {
+    setEditingId(null);
+    setNewHoliday({
+      name: '',
+      date: format(new Date(), 'yyyy-MM-dd'),
+      description: '',
+      categories: ['General'],
+      emoji: '🎉',
+      themeGradient: 'steel',
+      isFoodDeal: false,
+      isRetailDeal: false,
+      isFreeEvent: false,
+      isKidFriendly: false,
+      deals: [],
+      history: '',
+      fact: '',
+      customImageUrl: '',
+      customStoragePath: '',
+      customImagePosition: '50% 50%',
+      tempYPosition: 50
+    });
+    setShowOverride(true);
+  };
+
+  const handleEditHoliday = async (name: string, date: string) => {
+    setSearchVal('');
+    setIsLoadingDetails(true);
+    setErrorDetails(null);
+    setShowOverride(true);
+    
+    try {
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const id = `${date}-${name.toLowerCase().replace(/\s+/g, '-')}`;
+      
+      let fetchedHoliday: Partial<Holiday> = {
+        name,
+        date,
+        description: `${name} is observed on this day.`,
+        categories: ['General'],
+        emoji: '🎉',
+        themeGradient: 'steel',
+        isFoodDeal: false,
+        isRetailDeal: false,
+        isFreeEvent: false,
+        isKidFriendly: false,
+        deals: []
+      };
+
+      const holidaySnap = await getDoc(doc(db, 'holidays', id));
+      if (holidaySnap.exists()) {
+        fetchedHoliday = { ...fetchedHoliday, ...holidaySnap.data() };
+      }
+
+      const dealsCacheId = `deal-${slug}-${date}`;
+      const dealsSnap = await getDoc(doc(db, 'holiday_deals', dealsCacheId));
+      if (dealsSnap.exists()) {
+        fetchedHoliday.deals = dealsSnap.data().deals || [];
+      }
+
+      const historySnap = await getDoc(doc(db, 'holiday_history', `history-${slug}`));
+      if (historySnap.exists()) {
+        fetchedHoliday.history = historySnap.data().text || '';
+      } else {
+        const localData = (holidayContent as any)[slug];
+        if (localData && localData.history) {
+          fetchedHoliday.history = localData.history;
+        }
+      }
+
+      const factSnap = await getDoc(doc(db, 'holiday_facts', `fact-${slug}`));
+      if (factSnap.exists()) {
+        fetchedHoliday.fact = factSnap.data().text || '';
+      } else {
+        const localData = (holidayContent as any)[slug];
+        if (localData && localData.fact) {
+          fetchedHoliday.fact = localData.fact;
+        }
+      }
+
+      const imageSnap = await getDoc(doc(db, 'holiday_images', `image-${slug}`));
+      if (imageSnap.exists()) {
+        const data = imageSnap.data();
+        fetchedHoliday.customImageUrl = data.imageUrl || '';
+        fetchedHoliday.customStoragePath = data.storagePath || '';
+        fetchedHoliday.customImagePosition = data.imagePosition || '50% 50%';
+        
+        const pos = data.imagePosition || '50% 50%';
+        const yPart = pos.split(' ')[1] || '50%';
+        const yVal = parseInt(yPart.replace('%', ''), 10);
+        fetchedHoliday.tempYPosition = isNaN(yVal) ? 50 : yVal;
+      } else {
+        const localData = (holidayContent as any)[slug];
+        if (localData && localData.hasImage) {
+          const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
+          fetchedHoliday.customImageUrl = `/holiday-images/${imgFilename}.jpg?v=2`;
+        }
+        fetchedHoliday.customImagePosition = '50% 50%';
+        fetchedHoliday.tempYPosition = 50;
+      }
+
+      setNewHoliday(fetchedHoliday);
+      setEditingId(holidaySnap.exists() ? id : null);
+    } catch (err: any) {
+      console.error("Error loading holiday details:", err);
+      setErrorDetails("Failed to load holiday details. Please try again.");
+    } finally {
+      setIsLoadingDetails(false);
+    }
+  };
+
+  const getSearchResults = () => {
+    if (searchVal.trim().length < 2) return [];
+    const queryStr = searchVal.toLowerCase().trim();
+    const results: any[] = [];
+    
+    Object.entries(nationalRegistry).forEach(([mmDd, names]) => {
+      names.forEach(name => {
+        if (name.toLowerCase().includes(queryStr)) {
+          results.push({
+            name,
+            date: `2026-${mmDd}`,
+            source: 'Registry',
+            isRegistry: true
+          });
+        }
+      });
+    });
+
+    const float2026 = floatingHolidays[2026] || [];
+    float2026.forEach(fh => {
+      if (fh.name.toLowerCase().includes(queryStr)) {
+        const mm = (fh.month + 1).toString().padStart(2, '0');
+        const dd = fh.dayOfMonth.toString().padStart(2, '0');
+        results.push({
+          name: fh.name,
+          date: `2026-${mm}-${dd}`,
+          source: 'Floating',
+          isFloating: true
+        });
+      }
+    });
+
+    manualHolidays.forEach(mh => {
+      if (mh.name.toLowerCase().includes(queryStr)) {
+        results.push({
+          ...mh,
+          source: 'Override',
+          isOverride: true
+        });
+      }
+    });
+
+    const deduped: any[] = [];
+    const seenKeys = new Set<string>();
+
+    const sortedResults = [...results].sort((a, b) => {
+      const scoreA = a.isOverride ? 3 : a.isFloating ? 2 : 1;
+      const scoreB = b.isOverride ? 3 : b.isFloating ? 2 : 1;
+      return scoreB - scoreA;
+    });
+
+    sortedResults.forEach(item => {
+      const key = `${item.name.toLowerCase()}-${item.date}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        deduped.push(item);
+      }
+    });
+
+    return deduped.slice(0, 10);
+  };
+
   const handleSaveHoliday = async () => {
     if (!newHoliday.name || !newHoliday.date) return;
     try {
+      const slug = newHoliday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      // Clean up properties not in Firestore schema before saving
+      const { customImageUrl, customStoragePath, customImagePosition, tempYPosition, ...cleanHoliday } = newHoliday;
+      
       const id = `${newHoliday.date}-${newHoliday.name?.toLowerCase().replace(/\s+/g, '-')}`;
+      
       await setDoc(doc(db, 'holidays', id), {
-        ...newHoliday,
+        ...cleanHoliday,
         id,
         createdAt: serverTimestamp()
       });
+
+      if (newHoliday.deals && newHoliday.deals.length > 0) {
+        const dealCacheId = `deal-${slug}-${newHoliday.date}`;
+        await setDoc(doc(db, 'holiday_deals', dealCacheId), {
+          deals: newHoliday.deals,
+          holidayName: newHoliday.name,
+          date: newHoliday.date,
+          updatedAt: serverTimestamp()
+        });
+      }
+
+      if (newHoliday.history) {
+        await setDoc(doc(db, 'holiday_history', `history-${slug}`), {
+          text: newHoliday.history,
+          holidayName: newHoliday.name,
+          updatedAt: serverTimestamp()
+        });
+      }
+
+      if (newHoliday.fact) {
+        await setDoc(doc(db, 'holiday_facts', `fact-${slug}`), {
+          text: newHoliday.fact,
+          holidayName: newHoliday.name,
+          updatedAt: serverTimestamp()
+        });
+      }
+
+      // Save custom image details
+      const imageDocId = `image-${slug}`;
+      if (newHoliday.customImageUrl) {
+        await setDoc(doc(db, 'holiday_images', imageDocId), {
+          imageUrl: newHoliday.customImageUrl,
+          storagePath: newHoliday.customStoragePath || '',
+          imagePosition: newHoliday.customImagePosition || '50% 50%',
+          updatedAt: new Date().toISOString(),
+          updatedBy: 'admin'
+        });
+      } else {
+        await deleteDoc(doc(db, 'holiday_images', imageDocId));
+      }
+
       setShowOverride(false);
+      setEditingId(null);
       setNewHoliday({
         name: '',
         date: format(new Date(), 'yyyy-MM-dd'),
         description: '',
         categories: ['General'],
+        emoji: '🎉',
+        themeGradient: 'steel',
         isFoodDeal: false,
-        isRetailDeal: false
+        isRetailDeal: false,
+        isFreeEvent: false,
+        isKidFriendly: false,
+        deals: [],
+        history: '',
+        fact: '',
+        customImageUrl: '',
+        customStoragePath: '',
+        customImagePosition: '50% 50%',
+        tempYPosition: 50
       });
     } catch (err) {
       console.error(err);
     }
   };
-
   if (!isAdmin) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-4">
@@ -382,70 +762,440 @@ export const AdminDashboard: React.FC = () => {
 
         {activeTab === 'holidays' && (
           <div className="p-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-             <div className="flex justify-between items-center mb-10">
-               <h2 className="text-3xl font-black text-slate-900">Holiday Overrides</h2>
-               <button 
-                onClick={() => setShowOverride(!showOverride)}
-                className="flex items-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-indigo-100"
-               >
-                 <Plus className="w-5 h-5" />
-                 Manually Add Day
-               </button>
+             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10 relative">
+               <div>
+                 <h2 className="text-3xl font-black text-slate-900">Holiday Overrides</h2>
+                 <p className="text-xs font-bold text-indigo-500 uppercase tracking-widest mt-1">Add or edit detail pages</p>
+               </div>
+               
+               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full md:w-auto">
+                 {/* Deep Search Input */}
+                 <div className="relative min-w-[280px]">
+                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                   <input
+                     value={searchVal}
+                     onChange={e => setSearchVal(e.target.value)}
+                     placeholder="Deep Search Holiday to Edit..."
+                     className="w-full pl-10 pr-10 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold text-xs"
+                   />
+                   {searchVal && (
+                     <button
+                       onClick={() => setSearchVal('')}
+                       className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-650 cursor-pointer"
+                     >
+                       <X className="w-3.5 h-3.5" />
+                     </button>
+                   )}
+                 </div>
+
+                 <button 
+                  onClick={handleAddNewClick}
+                  className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-indigo-100 transition-all cursor-pointer"
+                 >
+                   <Plus className="w-5 h-5" />
+                   Manually Add Day
+                 </button>
+               </div>
              </div>
 
-             {showOverride && (
-               <div className="mb-12 bg-slate-50 rounded-4xl p-8 border border-slate-200 space-y-6">
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Day Name</label>
-                       <input 
-                        value={newHoliday.name}
-                        onChange={e => setNewHoliday({...newHoliday, name: e.target.value})}
-                        placeholder="National Cheeseburger Day"
-                        className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
-                       />
-                    </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Date (YYYY-MM-DD)</label>
-                       <input 
-                        type="date"
-                        value={newHoliday.date}
-                        onChange={e => setNewHoliday({...newHoliday, date: e.target.value})}
-                        className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
-                       />
-                    </div>
-                 </div>
-                 <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Description</label>
-                    <textarea 
-                      value={newHoliday.description}
-                      onChange={e => setNewHoliday({...newHoliday, description: e.target.value})}
-                      rows={3}
-                      placeholder="Explain why this day matters..."
-                      className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
-                    />
-                 </div>
-                 <div className="flex flex-wrap gap-6 pt-4">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={newHoliday.isFoodDeal} onChange={e => setNewHoliday({...newHoliday, isFoodDeal: e.target.checked})} className="w-5 h-5 rounded-lg border-2 border-slate-200 text-indigo-600 focus:ring-indigo-600" />
-                      <span className="text-sm font-bold">Food deal active</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={newHoliday.isRetailDeal} onChange={e => setNewHoliday({...newHoliday, isRetailDeal: e.target.checked})} className="w-5 h-5 rounded-lg border-2 border-slate-200 text-indigo-600 focus:ring-indigo-600" />
-                      <span className="text-sm font-bold">Retail sale active</span>
-                    </label>
-                 </div>
-                 <div className="flex gap-4 pt-6">
-                    <button onClick={handleSaveHoliday} className="bg-slate-900 text-white px-8 py-3 rounded-2xl font-black flex items-center gap-2 hover:shadow-lg transition-all">
-                      <Save className="w-5 h-5" />
-                      Save Override
-                    </button>
-                    <button onClick={() => setShowOverride(false)} className="bg-white border-2 border-slate-200 text-slate-600 px-8 py-3 rounded-2xl font-black">
-                      Cancel
-                    </button>
+             {/* Deep Search Dropdown Results */}
+             {searchVal.trim().length >= 2 && (
+               <div className="mb-10 bg-white rounded-3xl p-6 border-2 border-indigo-100 shadow-xl relative z-40 animate-in fade-in slide-in-from-top-2 duration-200 text-left">
+                 <h3 className="text-xs font-black text-indigo-600 uppercase tracking-widest mb-4">Deep Search Results</h3>
+                 <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                   {getSearchResults().map((result, idx) => (
+                     <div key={idx} className="flex justify-between items-center p-3 rounded-2xl hover:bg-slate-50 border border-slate-100 transition-all">
+                       <div>
+                         <div className="font-bold text-slate-900 text-sm">{result.name}</div>
+                         <div className="text-xs text-slate-450 mt-0.5">{result.date}</div>
+                       </div>
+                       <div className="flex items-center gap-3">
+                         <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                           result.source === 'Override' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' :
+                           result.source === 'Floating' ? 'bg-amber-50 text-amber-700 border-amber-100' :
+                           'bg-indigo-50 text-indigo-700 border-indigo-100'
+                         }`}>
+                           {result.source}
+                         </span>
+                         <button
+                           onClick={() => handleEditHoliday(result.name, result.date)}
+                           className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer border-none"
+                         >
+                           Edit Page
+                         </button>
+                       </div>
+                     </div>
+                   ))}
+                   {getSearchResults().length === 0 && (
+                     <div className="text-slate-400 text-center py-6 text-sm italic">No holidays match "{searchVal}"</div>
+                   )}
                  </div>
                </div>
              )}
+
+             {/* Loader & Errors for Details Fetching */}
+             {isLoadingDetails && (
+               <div className="mb-12 bg-white rounded-4xl p-12 border-2 border-indigo-100 shadow-lg text-center flex flex-col items-center justify-center gap-4">
+                 <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-600 border-t-transparent" />
+                 <p className="text-slate-500 font-bold text-sm uppercase tracking-wider">Loading holiday detail parameters...</p>
+               </div>
+             )}
+
+             {errorDetails && (
+               <div className="mb-12 bg-rose-50 border border-rose-200 text-rose-700 rounded-3xl p-6 text-sm font-bold flex justify-between items-center text-left">
+                 <span>{errorDetails}</span>
+                 <button onClick={() => setErrorDetails(null)} className="p-1 hover:bg-rose-100 rounded-full cursor-pointer">
+                   <X className="w-4 h-4" />
+                 </button>
+               </div>
+             )}
+
+             {showOverride && !isLoadingDetails && (
+                <div className="mb-12 bg-slate-50 rounded-4xl p-8 border border-slate-200 space-y-6 text-left">
+                  {/* Form Title & Edit Status */}
+                  <div className="flex justify-between items-center pb-4 border-b border-slate-200">
+                    <h3 className="text-xl font-black text-slate-900">
+                      {editingId ? `Edit Details: "${newHoliday.name}"` : 'Create Custom Day / Override Details'}
+                    </h3>
+                    {editingId && (
+                      <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
+                        Editing Mode
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Cover Photo Section */}
+                  <div className="space-y-3 pt-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">Cover Photo</label>
+                    {newHoliday.customImageUrl ? (
+                      <div className="space-y-4">
+                        <div className="relative w-full h-[180px] md:h-[240px] rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
+                          <img
+                            src={newHoliday.customImageUrl}
+                            alt="Cover preview"
+                            className="w-full h-full object-cover"
+                            style={{
+                              objectPosition: newHoliday.customImagePosition || '50% 50%'
+                            }}
+                          />
+                          {isUploadingFormImage && (
+                            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold z-20">
+                              <div className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent mb-2" />
+                              <span>Uploading Image...</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Reposition vertical slider */}
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+                          <div className="flex justify-between items-center text-slate-700 text-xs font-black uppercase tracking-wider">
+                            <span>Adjust Vertical Position</span>
+                            <span className="font-mono text-indigo-600">{newHoliday.tempYPosition ?? 50}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={newHoliday.tempYPosition ?? 50}
+                            onChange={(e) => {
+                              const y = parseInt(e.target.value, 10);
+                              setNewHoliday(prev => ({
+                                ...prev,
+                                tempYPosition: y,
+                                customImagePosition: `50% ${y}%`
+                              }));
+                            }}
+                            className="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                          />
+                        </div>
+
+                        <div className="flex gap-3">
+                          <button
+                            type="button"
+                            onClick={() => formFileInputRef.current?.click()}
+                            className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-black hover:bg-slate-50 transition-all cursor-pointer shadow-sm"
+                          >
+                            <Upload className="w-4 h-4 text-slate-500" />
+                            Change Photo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleFormImageRemove}
+                            className="flex items-center gap-2 bg-rose-550 border border-rose-100 text-rose-600 px-4 py-2.5 rounded-xl text-xs font-black hover:bg-rose-600 hover:text-white transition-all cursor-pointer shadow-sm"
+                          >
+                            <Trash className="w-4 h-4 text-rose-500" />
+                            Remove Cover Photo
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="relative">
+                        <div
+                          onClick={() => formFileInputRef.current?.click()}
+                          className="border-2 border-dashed border-slate-200 rounded-3xl bg-white hover:bg-slate-50/50 hover:border-indigo-300 transition-all p-10 flex flex-col items-center justify-center gap-3 cursor-pointer group"
+                        >
+                          <div className="p-3 bg-slate-50 rounded-full border border-slate-100 group-hover:scale-105 transition-transform shadow-sm">
+                            <Camera className="w-6 h-6 text-slate-400" />
+                          </div>
+                          <div className="text-center space-y-1">
+                            <span className="text-xs font-black uppercase tracking-wider text-slate-700 block">Add Cover Photo</span>
+                            <span className="text-[10px] text-slate-400 block font-medium">JPG, PNG or WebP files accepted</span>
+                          </div>
+                        </div>
+                        {isUploadingFormImage && (
+                          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold rounded-3xl z-20">
+                            <div className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent mb-2" />
+                            <span>Uploading Image...</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    <input
+                      type="file"
+                      ref={formFileInputRef}
+                      onChange={handleFormImageUpload}
+                      accept="image/*"
+                      className="hidden"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                     <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Day Name</label>
+                        <input 
+                         value={newHoliday.name}
+                         onChange={e => setNewHoliday({...newHoliday, name: e.target.value})}
+                         placeholder="National Cheeseburger Day"
+                         className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
+                        />
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Date (YYYY-MM-DD)</label>
+                        <input 
+                         type="date"
+                         value={newHoliday.date}
+                         onChange={e => setNewHoliday({...newHoliday, date: e.target.value})}
+                         className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
+                        />
+                     </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                     <button 
+                      type="button"
+                      disabled={isGenerating || !newHoliday.name}
+                      onClick={handleAutofillDetails}
+                      className="flex items-center gap-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 px-5 py-2.5 rounded-2xl text-xs font-black transition-all shadow-sm cursor-pointer border-none"
+                     >
+                       {isGenerating ? (
+                         <>
+                           <span className="animate-spin inline-block w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full" />
+                           Analyzing with DeepSeek...
+                         </>
+                       ) : (
+                         <>
+                           <Sparkles className="w-4 h-4 text-indigo-600" />
+                           Autofill Details with DeepSeek
+                         </>
+                       )}
+                     </button>
+                     {generationError && (
+                       <span className="text-rose-500 text-xs font-bold">{generationError}</span>
+                     )}
+                  </div>
+
+                  <div className="space-y-2">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Description</label>
+                     <textarea 
+                       value={newHoliday.description}
+                       onChange={e => setNewHoliday({...newHoliday, description: e.target.value})}
+                       rows={3}
+                       placeholder="Explain why this day matters..."
+                       className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
+                     />
+                  </div>
+
+                  <div className="space-y-2">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Statistical & Historical Archive (Markdown)</label>
+                     <textarea 
+                       value={newHoliday.history || ''}
+                       onChange={e => setNewHoliday({...newHoliday, history: e.target.value})}
+                       rows={8}
+                       placeholder="## Historical Significance of..."
+                       className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold font-mono text-sm leading-relaxed"
+                     />
+                  </div>
+
+                  <div className="space-y-2">
+                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Fun Fact</label>
+                     <input 
+                       value={newHoliday.fact || ''}
+                       onChange={e => setNewHoliday({...newHoliday, fact: e.target.value})}
+                       placeholder="Did you know? Cats spend about 70% of their lives sleeping."
+                       className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
+                     />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+                     <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Emoji</label>
+                        <input 
+                         value={newHoliday.emoji || ''}
+                         onChange={e => setNewHoliday({...newHoliday, emoji: e.target.value})}
+                         placeholder="🎉"
+                         className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
+                        />
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Theme Gradient</label>
+                        <select
+                          value={newHoliday.themeGradient || 'steel'}
+                          onChange={e => setNewHoliday({...newHoliday, themeGradient: e.target.value})}
+                          className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold bg-white"
+                        >
+                          <option value="sunset">sunset</option>
+                          <option value="emerald">emerald</option>
+                          <option value="rose">rose</option>
+                          <option value="steel">steel</option>
+                          <option value="amber">amber</option>
+                          <option value="indigo">indigo</option>
+                        </select>
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Categories (Comma Separated)</label>
+                        <input 
+                         value={newHoliday.categories?.join(', ') || ''}
+                         onChange={e => setNewHoliday({...newHoliday, categories: e.target.value.split(',').map(c => c.trim()).filter(Boolean)})}
+                         placeholder="General, Animals"
+                         className="w-full px-5 py-3 rounded-2xl border-none ring-2 ring-slate-200 focus:ring-indigo-600 transition-all font-bold"
+                        />
+                     </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-6 pt-4">
+                     <label className="flex items-center gap-2 cursor-pointer">
+                       <input type="checkbox" checked={newHoliday.isFoodDeal} onChange={e => setNewHoliday({...newHoliday, isFoodDeal: e.target.checked})} className="w-5 h-5 rounded-lg border-2 border-slate-200 text-indigo-650 focus:ring-indigo-600" />
+                       <span className="text-sm font-bold">Food deal active</span>
+                     </label>
+                     <label className="flex items-center gap-2 cursor-pointer">
+                       <input type="checkbox" checked={newHoliday.isRetailDeal} onChange={e => setNewHoliday({...newHoliday, isRetailDeal: e.target.checked})} className="w-5 h-5 rounded-lg border-2 border-slate-200 text-indigo-650 focus:ring-indigo-600" />
+                       <span className="text-sm font-bold">Retail sale active</span>
+                     </label>
+                     <label className="flex items-center gap-2 cursor-pointer">
+                       <input type="checkbox" checked={newHoliday.isFreeEvent} onChange={e => setNewHoliday({...newHoliday, isFreeEvent: e.target.checked})} className="w-5 h-5 rounded-lg border-2 border-slate-200 text-indigo-655 focus:ring-indigo-600" />
+                       <span className="text-sm font-bold">Free event</span>
+                     </label>
+                     <label className="flex items-center gap-2 cursor-pointer">
+                       <input type="checkbox" checked={newHoliday.isKidFriendly} onChange={e => setNewHoliday({...newHoliday, isKidFriendly: e.target.checked})} className="w-5 h-5 rounded-lg border-2 border-slate-200 text-indigo-655 focus:ring-indigo-600" />
+                       <span className="text-sm font-bold">Kid friendly</span>
+                     </label>
+                  </div>
+
+                  {/* Deals Section */}
+                  <div className="space-y-4 pt-4 border-t border-slate-200">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">Active Loot & Deals</label>
+                    
+                    {newHoliday.deals && newHoliday.deals.length > 0 ? (
+                      <div className="grid grid-cols-1 gap-3 max-h-[300px] overflow-y-auto pr-2">
+                        {newHoliday.deals.map((deal, idx) => (
+                          <div key={idx} className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div className="space-y-1">
+                              <span className="text-xs font-black text-indigo-600 uppercase tracking-widest">{deal.type} deal</span>
+                              <div className="font-bold text-slate-900 text-sm">{deal.store}</div>
+                              <div className="text-xs text-slate-500 font-medium">{deal.offer}</div>
+                              {deal.code && <div className="text-[10px] font-bold text-slate-400">Code: <code className="bg-slate-100 px-1.5 py-0.5 rounded">{deal.code}</code></div>}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updatedDeals = [...(newHoliday.deals || [])];
+                                updatedDeals.splice(idx, 1);
+                                setNewHoliday({ ...newHoliday, deals: updatedDeals });
+                              }}
+                              className="text-xs font-bold text-rose-500 hover:text-rose-700 hover:bg-rose-55 px-3 py-1.5 rounded-xl transition-all cursor-pointer border-none bg-transparent"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-slate-400 italic text-xs">No deals active or generated for this holiday yet.</p>
+                    )}
+
+                    {/* Add Custom Deal Form Sub-section */}
+                    <div className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4">
+                      <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-700">Add Custom Offer</h4>
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="space-y-1 md:col-span-1">
+                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-400">Store</label>
+                          <input
+                            value={customDealStore}
+                            onChange={e => setCustomDealStore(e.target.value)}
+                            placeholder="Store Name"
+                            className="w-full px-4 py-2.5 rounded-xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1 md:col-span-2">
+                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-400">Offer Detail</label>
+                          <input
+                            value={customDealOffer}
+                            onChange={e => setCustomDealOffer(e.target.value)}
+                            placeholder="e.g. BOGO free, 20% off all supplies"
+                            className="w-full px-4 py-2.5 rounded-xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold text-xs"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 md:col-span-1">
+                          <div className="space-y-1">
+                            <label className="text-[9px] font-black uppercase tracking-wider text-slate-400">Promo Code</label>
+                            <input
+                              value={customDealCode}
+                              onChange={e => setCustomDealCode(e.target.value)}
+                              placeholder="Optional"
+                              className="w-full px-3 py-2.5 rounded-xl border-none ring-2 ring-slate-100 focus:ring-indigo-650 transition-all font-bold text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-[9px] font-black uppercase tracking-wider text-slate-400">Platform</label>
+                            <select
+                              value={customDealType}
+                              onChange={e => setCustomDealType(e.target.value as any)}
+                              className="w-full px-2 py-2.5 rounded-xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold text-xs bg-white"
+                            >
+                              <option value="online">Online</option>
+                              <option value="in-store">In-Store</option>
+                              <option value="app-only">App-Only</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddCustomDeal}
+                        className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer border-none"
+                      >
+                        + Add Offer to List
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-4 pt-6">
+                     <button onClick={handleSaveHoliday} className="bg-slate-900 text-white px-8 py-3 rounded-2xl font-black flex items-center gap-2 hover:shadow-lg transition-all cursor-pointer border-none">
+                       <Save className="w-5 h-5" />
+                       Save Override
+                     </button>
+                     <button 
+                      onClick={() => {
+                        setShowOverride(false);
+                        setEditingId(null);
+                      }} 
+                      className="bg-white border-2 border-slate-200 text-slate-600 px-8 py-3 rounded-2xl font-black cursor-pointer"
+                     >
+                       Cancel
+                     </button>
+                  </div>
+                </div>
+              )}
              {manualHolidays.length > 0 ? (
                 <div className="mt-8 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm text-left">
                   <div className="overflow-x-auto">

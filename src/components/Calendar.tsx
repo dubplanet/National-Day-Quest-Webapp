@@ -13,7 +13,7 @@ import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
 import { formatDateObjToMMDDYYYY, formatToMMDDYYYY, triggerConfetti, getTimeRemaining, getLocalTimeRemaining } from '../lib/utils';
 import { signInWithGoogle, db } from '../lib/firebase';
-import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion, collection, query, onSnapshot } from 'firebase/firestore';
 import { Toast } from './Toast';
 import { claimHolidayReward, checkRewardStatus } from '../services/xpService';
 const DailyTrivia = React.lazy(() => import('./DailyTrivia').then(module => ({ default: module.DailyTrivia })));
@@ -50,6 +50,16 @@ export const CalendarView: React.FC = () => {
   const [sharedEvent, setSharedEvent] = useState<{ name: string; date: string; type: string } | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [isAddingEvent, setIsAddingEvent] = useState(false);
+  const [dbOverrides, setDbOverrides] = useState<Holiday[]>([]);
+
+  useEffect(() => {
+    const q = query(collection(db, 'holidays'));
+    const unsubscribe = onSnapshot(q, (snap) => {
+      const list = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Holiday));
+      setDbOverrides(list);
+    }, (err) => console.error("Error fetching db overrides for search:", err));
+    return () => unsubscribe();
+  }, []);
   
   // Parse shared personal event from query parameters
   useEffect(() => {
@@ -336,8 +346,22 @@ export const CalendarView: React.FC = () => {
       }
     });
 
+    // Search in manual overrides from database (dbOverrides)
+    dbOverrides.forEach(ov => {
+      const match = targetMmDd ? ov.date.endsWith(targetMmDd) : false;
+      if (ov.name.toLowerCase().includes(query) || match) {
+        const isDup = results.some(r => r.name.toLowerCase() === ov.name.toLowerCase() && r.date === ov.date);
+        if (!isDup) {
+          results.push({
+            ...ov,
+            id: ov.id || `search-override-${ov.date}-${ov.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+          });
+        }
+      }
+    });
+
     return results.slice(0, 50); // Limit results
-  }, [searchQuery, currentDate]);
+  }, [searchQuery, currentDate, dbOverrides]);
 
   const selectedHoliday = React.useMemo(() => {
     // If slug is present in URL, try to find the holiday on the selected day

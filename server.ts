@@ -95,6 +95,16 @@ async function startServer() {
     <loc>${siteDomain}/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${siteDomain}/llms.txt</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${siteDomain}/llms-full.txt</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>${urls.join('')}
 </urlset>`;
 
@@ -129,6 +139,16 @@ async function startServer() {
         loc: `${siteDomain}/`,
         changefreq: 'daily',
         priority: 1.0
+      });
+      urls.push({
+        loc: `${siteDomain}/llms.txt`,
+        changefreq: 'weekly',
+        priority: 0.8
+      });
+      urls.push({
+        loc: `${siteDomain}/llms-full.txt`,
+        changefreq: 'weekly',
+        priority: 0.8
       });
 
       while (currentDate <= endDate) {

@@ -69,6 +69,12 @@ export interface Holiday {
     code?: string;
     type: 'online' | 'in-store' | 'app-only';
   }[];
+  history?: string;
+  fact?: string;
+  customImageUrl?: string;
+  customStoragePath?: string;
+  customImagePosition?: string;
+  tempYPosition?: number;
 }
 
 export interface Post {
