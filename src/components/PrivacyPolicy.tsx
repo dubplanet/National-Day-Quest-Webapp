@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Shield, Eye, Lock, FileText, X } from 'lucide-react';
+import { Shield, Eye, Lock, FileText, X, Globe } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const PrivacyPolicy: React.FC = () => {
@@ -57,6 +57,19 @@ const PrivacyPolicy: React.FC = () => {
             </h2>
             <p className="mt-4 leading-relaxed">
               We use cookies to enhance navigation, study site usage, and assist in our marketing efforts. You can manage your cookie preferences through our cookie banner or your browser settings.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
+              <Globe className="w-5 h-5 text-indigo-600" />
+              Google AdSense & Third-Party Advertising
+            </h2>
+            <p className="mt-4 leading-relaxed">
+              We partner with Google AdSense to serve advertisements on our website. Google and other third-party vendors use cookies to serve ads based on your prior visits to this website or other sites on the internet. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to our site and/or other sites on the Internet.
+            </p>
+            <p className="mt-2 leading-relaxed">
+              You may opt out of personalized advertising by visiting the <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">Google Ads Settings</a> page. Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">www.aboutads.info</a>.
             </p>
           </section>
 

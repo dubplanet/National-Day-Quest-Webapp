@@ -26,6 +26,22 @@
     ],
     "rewrites": [
       {
+        "source": "/2026-*",
+        "function": "serveDynamicMeta"
+      },
+      {
+        "source": "/2026-*/**",
+        "function": "serveDynamicMeta"
+      },
+      {
+        "source": "/what-national-day-is-today-2026-*",
+        "function": "serveDynamicMeta"
+      },
+      {
+        "source": "/what-national-day-is-today-2026-*/**",
+        "function": "serveDynamicMeta"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

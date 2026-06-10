@@ -1,9 +1,13 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { nationalRegistry } from "./data/nationalRegistry";
 import { floatingHolidays } from "./data/floatingHolidays";
+import holidayContent from "./data/holidayContent.json";
+import * as fs from "fs";
+import * as path from "path";
 
 // Initialize Firebase Admin SDK
 initializeApp();
@@ -230,4 +234,454 @@ Return your response strictly as a JSON array of objects conforming to the schem
   }
   
   console.log("Midnight sync task successfully completed.");
+});
+
+/**
+ * Serves dynamic metadata (Open Graph and Twitter Cards) for holiday details and hub pages.
+ * Caches the response on the Firebase CDN for optimal per/**
+ * Safe markdown parser for static SEO rendering
+ */
+function markdownToHtml(md: string): string {
+  if (!md) return "";
+  return md
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .split('\n\n')
+    .map(p => {
+      p = p.trim();
+      if (!p) return "";
+      if (p.startsWith('## ')) {
+        return `<h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 24px 0 12px 0;">${p.substring(3)}</h2>`;
+      }
+      if (p.startsWith('### ')) {
+        return `<h3 style="font-size: 16px; font-weight: 800; color: #1e293b; margin: 20px 0 8px 0; text-transform: uppercase; letter-spacing: 0.05em;">${p.substring(4)}</h3>`;
+      }
+      if (p.startsWith('- ')) {
+        const items = p.split('\n').map(li => `<li style="margin-bottom: 6px;">${li.substring(2)}</li>`).join('');
+        return `<ul style="padding-left: 20px; margin-bottom: 16px; list-style-type: disc;">${items}</ul>`;
+      }
+      return `<p style="margin-bottom: 16px; font-size: 15px; font-weight: 500; color: #334155; line-height: 1.6;">${p}</p>`;
+    })
+    .join('\n')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
+/**
+ * Normalizes a URL for deals links
+ */
+function normalizeUrl(url: string | undefined): string {
+  if (!url) return '';
+  let trimmed = url.trim();
+  if (trimmed.includes('example.com')) return 'https://nationaldayquest.com';
+  if (!/^https?:\/\//i.test(trimmed)) trimmed = `https://${trimmed}`;
+  return trimmed;
+}
+
+/**
+ * Fetches facts, history, and deals for SEO injection
+ */
+async function getHolidayContentForSEO(slug: string, holidayName: string, targetDate: string, description: string) {
+  // 1. Fetch fact
+  let fact = "";
+  try {
+    const factSnap = await db.collection("holiday_facts").doc(`fact-${slug}`).get();
+    if (factSnap.exists) {
+      fact = factSnap.data()?.text || "";
+    }
+  } catch (err: any) {
+    console.warn(`Failed to fetch fact for ${slug}:`, err.message);
+  }
+  if (!fact) {
+    const localData = (holidayContent as any)[slug];
+    fact = localData?.fact || `"${holidayName}" is a widely observed celebration with deep cultural roots.`;
+  }
+
+  // 2. Fetch history
+  let history = "";
+  try {
+    const histSnap = await db.collection("holiday_history").doc(`history-${slug}`).get();
+    if (histSnap.exists) {
+      history = histSnap.data()?.text || "";
+    }
+  } catch (err: any) {
+    console.warn(`Failed to fetch history for ${slug}:`, err.message);
+  }
+  if (!history) {
+    const localData = (holidayContent as any)[slug];
+    history = localData?.history || "";
+  }
+  if (!history) {
+    const [, monthStr, dayStr] = targetDate.split("-");
+    history = `## Historical Significance of ${holidayName}\n\nThe commemoration of **${holidayName}** represents a key cultural and social milestone. Traditionally celebrated on ${monthStr}/${dayStr} each year, this day honors the core values of community, awareness, and shared celebration. Over the years, it has served as an important touchstone for bringing together individuals, families, and organizations to recognize and propagate the positive impact associated with this observance.\n\n## Evolution and Modern Commemoration\n\nSince its establishment, the observance of **${holidayName}** has evolved alongside changing cultural landscapes. Initially marked by localized events and regional participation, the celebration has expanded to national and global recognition. Today, modern technology, online networks, and social organizations have amplified its reach, allowing participants to share stories, coordinate initiatives, and support related causes globally.\n\n## Facts & General Observations\n\n- **Annual Focus:** Emphasizes continuous learning, community cooperation, and thematic appreciation.\n- **Engagement:** Attracts participation across educational institutions, community groups, and digital media channels.\n- **Legacy:** Serves as a recurring calendar milestone dedicated to keeping foundational traditions vibrant and accessible for future generations.\n\n${description ? `## Overview\n${description.replace(/Tap details to learn more!/gi, '').trim()}` : ''}`;
+  }
+
+  // 3. Fetch deals
+  let deals: any[] = [];
+  try {
+    const dealDocId = `deal-${slug}-${targetDate}`;
+    const dealSnap = await db.collection("holiday_deals").doc(dealDocId).get();
+    if (dealSnap.exists) {
+      deals = dealSnap.data()?.deals || [];
+    }
+  } catch (err: any) {
+    console.warn(`Failed to fetch deals for ${slug} on ${targetDate}:`, err.message);
+  }
+
+  // Fallbacks for specific hardcoded deals if Firestore fails or is empty
+  if (deals.length === 0) {
+    const lowerName = holidayName.toLowerCase();
+    if (lowerName.includes("hamburger") && targetDate === "2026-05-28") {
+      deals = [
+        { store: "Burger King", offer: "Royal Perks members get a free hamburger with any $3+ purchase.", code: "Claim in App", expiration: "May 28, 2026", link: "https://www.bk.com" },
+        { store: "Shake Shack", offer: "Free ShackBurger with $10+ purchase.", code: "FREEBURGER", expiration: "Through May 31", link: "https://www.shakeshack.com" },
+        { store: "Checkers & Rally’s", offer: "Buy One, Get One Free Classic Burgers.", code: "No code needed", expiration: "May 27–28", link: "https://www.checkers.com" }
+      ];
+    } else if (lowerName.includes("macaroon") && targetDate === "2026-05-31") {
+      deals = [
+        { store: "Mrs. Fields", offer: "Get 15% off all cookies and coconut macaroons with promo code SWEET15.", code: "SWEET15", expiration: "May 31, 2026", link: "https://www.mrsfields.com" },
+        { store: "Crumbl Cookies", offer: "Loyalty members get a free macaroon-inspired cookie with any 4-pack purchase.", code: "Claim in App", expiration: "Through June 2", link: "https://www.crumblcookies.com" }
+      ];
+    } else if ((lowerName.includes("donut") || lowerName.includes("doughnut")) && targetDate === "2026-06-05") {
+      deals = [
+        { store: "Krispy Kreme", offer: "Free Dozen Donuts on National Donut Day.", code: "No code needed", expiration: "June 5, 2026", link: "https://www.krispykreme.com" },
+        { store: "Dunkin'", offer: "Free Donut with any purchase.", code: "No code needed", expiration: "June 5, 2026", link: "https://www.dunkindonuts.com" }
+      ];
+    }
+  }
+
+  // Normalize links
+  deals = deals.map(d => ({
+    ...d,
+    link: normalizeUrl(d.link)
+  }));
+
+  return { fact, history, deals };
+}
+
+/**
+ * Serves dynamic metadata (Open Graph and Twitter Cards) and rich static content
+ * for holiday details and hub pages inside the raw HTML.
+ */
+export const serveDynamicMeta = onRequest({
+  memory: "256MiB",
+  cpu: 1,
+  minInstances: 0
+}, async (req, res) => {
+  try {
+    const filePath = path.join(__dirname, "../index.html");
+    if (!fs.existsSync(filePath)) {
+      res.status(404).send("index.html template not found in functions directory.");
+      return;
+    }
+    
+    let html = fs.readFileSync(filePath, "utf8");
+    
+    const urlPath = req.path;
+    let targetDate = "";
+    let targetSlug = "";
+    
+    // Matches: /what-national-day-is-today-YYYY-MM-DD or /YYYY-MM-DD
+    const hubRegex = /^\/(?:what-national-day-is-today-)?(\d{4}-\d{2}-\d{2})\/?$/i;
+    // Matches: /what-national-day-is-today-YYYY-MM-DD/holiday-slug or /YYYY-MM-DD/holiday-slug
+    const holidayRegex = /^\/(?:what-national-day-is-today-)?(\d{4}-\d{2}-\d{2})\/([a-z0-9-]+)\/?$/i;
+    
+    const hubMatch = urlPath.match(hubRegex);
+    const holidayMatch = urlPath.match(holidayRegex);
+    
+    if (hubMatch) {
+      targetDate = hubMatch[1];
+    } else if (holidayMatch) {
+      targetDate = holidayMatch[1];
+      targetSlug = holidayMatch[2];
+    }
+    
+    if (targetDate) {
+      const [year, monthStr, dayStr] = targetDate.split("-");
+      const monthInt = parseInt(monthStr, 10) - 1;
+      const dayInt = parseInt(dayStr, 10);
+      
+      let title = `What national day is today? ${monthStr}/${dayStr}/${year}`;
+      let description = `Discover today's national holidays, special events, and fun history for ${monthStr}/${dayStr}/${year}. Join our interactive daily quest, test your trivia knowledge, and earn badges!`;
+      const pageUrl = `https://nationaldayquest.com${urlPath}`;
+      let schemaData: any = null;
+      
+      let holidaysForDay: any[] = [];
+      
+      // Load enriched calendar details from Firestore
+      try {
+        const cacheId = `calendar-${year}-${monthStr}`;
+        const cacheDoc = await db.collection("holiday_calendars").doc(cacheId).get();
+        if (cacheDoc.exists) {
+          const data = cacheDoc.data();
+          const allHolidays = data?.holidays || [];
+          holidaysForDay = allHolidays.filter((h: any) => h.date === targetDate);
+        }
+      } catch (dbErr: any) {
+        console.warn("Firestore calendar fetch failed, using local registries:", dbErr.message);
+      }
+      
+      // Fallback to local registries
+      if (holidaysForDay.length === 0) {
+        const mmDd = `${monthStr}-${dayStr}`;
+        if (nationalRegistry[mmDd]) {
+          nationalRegistry[mmDd].forEach(name => {
+            holidaysForDay.push({
+              name,
+              date: targetDate,
+              categories: ["National Day"],
+              description: `${name} is observed on ${monthStr}/${dayStr} every year.`
+            });
+          });
+        }
+        const yearFloats = floatingHolidays[parseInt(year, 10)] || [];
+        yearFloats.forEach(h => {
+          if (h.month === monthInt && h.dayOfMonth === dayInt) {
+            holidaysForDay.push({
+              name: h.name,
+              date: targetDate,
+              categories: ["Holiday"],
+              description: `${h.name} is a holiday observed in ${year}.`
+            });
+          }
+        });
+      }
+      
+      let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
+      let staticBody = "";
+
+      if (targetSlug) {
+        // Find specific holiday matching slug
+        const holiday = holidaysForDay.find(h => {
+          const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+          return slug === targetSlug;
+        });
+        
+        if (holiday) {
+          title = `${holiday.name} | ${monthStr}/${dayStr}/${year} | National Day Quest`;
+          description = holiday.description || `Celebrate ${holiday.name} on ${monthStr}/${dayStr}/${year}. Complete daily trivia, explore live discounts, and form alliances to earn XP!`;
+          
+          // 1. Try to fetch custom image from Firestore holiday_images
+          try {
+            const imageDoc = await db.collection("holiday_images").doc(`image-${targetSlug}`).get();
+            if (imageDoc.exists) {
+              const imgData = imageDoc.data();
+              if (imgData && imgData.imageUrl) {
+                ogImage = imgData.imageUrl;
+              }
+            }
+          } catch (dbErr: any) {
+            console.warn("Firestore holiday image fetch failed, using fallbacks:", dbErr.message);
+          }
+          
+          // 2. Fallbacks
+          if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
+            const localData = (holidayContent as any)[targetSlug] || {};
+            const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
+            
+            if (hasGeneratedImage) {
+              const imgFilename = targetSlug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : targetSlug;
+              ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.jpg?v=2`;
+            } else if (targetSlug.includes('hamburger')) {
+              ogImage = "https://nationaldayquest.com/hamburger-day-og.jpg";
+            } else if (targetSlug.includes('brisket')) {
+              ogImage = "https://nationaldayquest.com/brisket-day-og.jpg";
+            } else if (targetSlug.includes('amnesty')) {
+              ogImage = "https://nationaldayquest.com/amnesty-day-og.jpg";
+            }
+          }
+          
+          // Fetch facts, history, and deals for rich static HTML injection
+          const { fact, history, deals } = await getHolidayContentForSEO(targetSlug, holiday.name, targetDate, holiday.description || "");
+          const historyHtml = markdownToHtml(history);
+          
+          let dealsHtml = "";
+          const activeDeals = deals.filter(d => !d.isPlaceholder);
+          if (activeDeals.length > 0) {
+            dealsHtml = `
+              <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 32px 0 16px 0;">Active Deals & Discounts</h2>
+              <div style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px;">
+                ${activeDeals.map(d => `
+                  <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; font-family: sans-serif;">
+                    <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0;">${d.store}</h3>
+                    <p style="font-size: 14px; font-weight: 500; color: #334155; margin: 0 0 12px 0;">${d.offer}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                      <span style="font-size: 12px; font-weight: 700; background-color: #f1f5f9; color: #475569; padding: 4px 8px; border-radius: 6px;">Code: ${d.code || "None"}</span>
+                      <span style="font-size: 11px; font-weight: 600; color: #64748b;">Expires: ${d.expiration || "N/A"}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }
+
+          staticBody = `
+            <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+              <div style="margin-bottom: 32px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">
+                <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: #4f46e5; letter-spacing: 0.1em;">${holiday.categories?.join(', ') || 'National Day'}</span>
+                <h1 style="font-size: 36px; font-weight: 900; color: #0f172a; margin: 8px 0 4px 0;">${holiday.name}</h1>
+                <p style="font-size: 14px; font-weight: 600; color: #64748b; margin: 0;">Celebrated on ${monthStr}/${dayStr}/${year}</p>
+              </div>
+              
+              <div style="background-color: #eef2ff; border: 1px solid #e0e7ff; border-radius: 24px; padding: 24px; margin-bottom: 32px;">
+                <h2 style="font-size: 16px; font-weight: 800; color: #4338ca; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px 0;">Quick Fact</h2>
+                <p style="font-size: 16px; font-weight: 600; color: #312e81; margin: 0; line-height: 1.5;">${fact}</p>
+              </div>
+
+              <div style="font-size: 15px; color: #334155;">
+                ${historyHtml}
+              </div>
+
+              ${dealsHtml}
+              
+              <div style="margin-top: 48px; padding-top: 24px; border-top: 1px solid #e2e8f0; text-align: center;">
+                <p style="font-size: 13px; color: #94a3b8; font-weight: 600;">Explore more celebrations, trivia, and quests on <a href="https://nationaldayquest.com" style="color: #4f46e5; text-decoration: none;">National Day Quest</a>.</p>
+              </div>
+            </div>
+          `;
+
+          schemaData = {
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "WebApplication",
+                "@id": "https://nationaldayquest.com/#app",
+                "name": "National Day Quest",
+                "url": "https://nationaldayquest.com/",
+                "applicationCategory": "EducationalGame, CalendarApplication",
+                "operatingSystem": "All",
+                "offers": {
+                  "@type": "Offer",
+                  "price": "0",
+                  "priceCurrency": "USD"
+                }
+              },
+              {
+                "@type": "Event",
+                "@id": `${pageUrl}#event`,
+                "name": holiday.name,
+                "startDate": targetDate,
+                "endDate": targetDate,
+                "description": description,
+                "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+                "eventStatus": "https://schema.org/EventScheduled",
+                "location": {
+                  "@type": "VirtualLocation",
+                  "url": pageUrl
+                },
+                "about": {
+                  "@type": "Thing",
+                  "name": "National Celebration"
+                }
+              }
+            ]
+          };
+        }
+      } else {
+        // Date Hub URL
+        const holidayNames = holidaysForDay.map(h => h.name).join(", ");
+        if (holidayNames) {
+          description = `What national day is today? ${monthStr}/${dayStr}/${year} is: ${holidayNames}. Discover daily trivia, scan active deals, and join the quest!`;
+        }
+        
+        staticBody = `
+          <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+            <div style="margin-bottom: 32px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">
+              <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: #4f46e5; letter-spacing: 0.1em;">Daily Archive Hub</span>
+              <h1 style="font-size: 32px; font-weight: 900; color: #0f172a; margin: 8px 0 4px 0;">National Days on ${monthStr}/${dayStr}/${year}</h1>
+              <p style="font-size: 15px; font-weight: 600; color: #475569; margin: 8px 0 0 0;">Today we celebrate: ${holidayNames || "observances across the country"}.</p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr; gap: 24px;">
+              ${holidaysForDay.map(h => {
+                const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+                const path = `/${targetDate}/${slug}`;
+                return `
+                  <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+                    <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #4f46e5; letter-spacing: 0.05em;">${h.categories?.join(', ') || 'Observance'}</span>
+                    <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 4px 0 8px 0;">
+                      <a href="${path}" style="color: #0f172a; text-decoration: none;">${h.name}</a>
+                    </h2>
+                    <p style="font-size: 14px; font-weight: 500; color: #475569; margin: 0 0 16px 0;">${h.description}</p>
+                    <a href="${path}" style="font-size: 13px; font-weight: 700; color: #4f46e5; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                      Read History & Fact →
+                    </a>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            
+            <div style="margin-top: 48px; padding-top: 24px; border-top: 1px solid #e2e8f0; text-align: center;">
+              <p style="font-size: 13px; color: #94a3b8; font-weight: 600;">Discover daily trivia, custom reminders, and interactive seeker status on <a href="https://nationaldayquest.com" style="color: #4f46e5; text-decoration: none;">National Day Quest</a>.</p>
+            </div>
+          </div>
+        `;
+
+        schemaData = {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebApplication",
+              "@id": "https://nationaldayquest.com/#app",
+              "name": "National Day Quest",
+              "url": "https://nationaldayquest.com/",
+              "applicationCategory": "EducationalGame, CalendarApplication",
+              "operatingSystem": "All",
+              "offers": {
+                "@type": "Offer",
+                "price": "0",
+                "priceCurrency": "USD"
+              }
+            },
+            {
+              "@type": "FAQPage",
+              "mainEntity": [{
+                "@type": "Question",
+                "name": "What national day is today?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": `${monthStr}/${dayStr}/${year} is ${holidayNames || 'not populated yet'}. Join the quest to solve trivia and claim discounts!`
+                }
+              }]
+            }
+          ]
+        };
+      }
+      
+      // Inject updated metadata into HTML string
+      html = html.replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`);
+      html = html.replace(/<meta name="description" content="[^"]*"/i, `<meta name="description" content="${description}"`);
+      html = html.replace(/<meta property="og:title" content="[^"]*"/i, `<meta property="og:title" content="${title}"`);
+      html = html.replace(/<meta property="og:description" content="[^"]*"/i, `<meta property="og:description" content="${description}"`);
+      html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
+      html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${title}"`);
+      html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${description}"`);
+      if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
+        // Remove default og:image and twitter:image tags so social platforms don't fallback to the generic logo
+        html = html.replace(/<meta property="og:image"[^>]*>/i, "");
+        html = html.replace(/<meta name="twitter:image"[^>]*>/i, "");
+      } else {
+        html = html.replace(/<meta property="og:image" content="[^"]*"/i, `<meta property="og:image" content="${ogImage}"`);
+        html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
+      }
+      
+      if (schemaData) {
+        const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
+        html = html.replace('</head>', `${schemaTag}\n</head>`);
+      }
+
+      if (staticBody) {
+        html = html.replace('<div id="root"></div>', `<div id="root">${staticBody}</div>`);
+      }
+
+      // Remove static home H1 tag to enforce a single H1 per page on subpages
+      html = html.replace(/<h1 id="static-seo-h1"[\s\S]*?<\/h1>/i, "");
+    }
+    
+    // Set dynamic CDN caching headers: Cache for 24h, revalidate in background after 10 mins
+    res.set("Cache-Control", "public, max-age=600, s-maxage=86400, stale-while-revalidate=1800");
+    res.status(200).send(html);
+  } catch (err: any) {
+    console.error("Error serving dynamic meta tags in Cloud Function:", err);
+    res.status(500).send("Internal Server Error");
+  }
 });

@@ -11,43 +11,17 @@
         } catch (e) {}
       })();
     </script>
-    <!-- Google Tag & AdSense Deferred Loader -->
+    <!-- Google Tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZFFDVFY9M4"></script>
     <script>
-      (function() {
-        var deferredScriptsInjected = false;
-        function injectDeferredScripts() {
-          if (deferredScriptsInjected) return;
-          deferredScriptsInjected = true;
-          
-          // Google Tag (gtag.js)
-          var gTagScript = document.createElement('script');
-          gTagScript.async = true;
-          gTagScript.src = "https://www.googletagmanager.com/gtag/js?id=G-ZFFDVFY9M4";
-          document.head.appendChild(gTagScript);
-          
-          window.dataLayer = window.dataLayer || [];
-          window.gtag = function() { window.dataLayer.push(arguments); };
-          window.gtag('js', new Date());
-          window.gtag('config', 'G-ZFFDVFY9M4');
-
-          // Google AdSense
-          var adsenseScript = document.createElement('script');
-          adsenseScript.async = true;
-          adsenseScript.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7944168692021452";
-          adsenseScript.crossOrigin = "anonymous";
-          document.head.appendChild(adsenseScript);
-        }
-
-        // Delay until after the page is loaded (wait 3.5 seconds)
-        if (document.readyState === 'complete') {
-          setTimeout(injectDeferredScripts, 3500);
-        } else {
-          window.addEventListener('load', function() {
-            setTimeout(injectDeferredScripts, 3500);
-          });
-        }
-      })();
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-ZFFDVFY9M4');
     </script>
+
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7944168692021452" crossorigin="anonymous"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>National Day Quest | Celebrate Every Day</title>
     <meta name="description" content="Discover, track, and celebrate fun National Days daily on National Day Quest. Unlock interactive gamified quests, solve daily trivia, claim special deals, and share your celebration journals to earn badges!" />
@@ -86,7 +60,39 @@
     <h1 id="static-seo-h1" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;">
       National Day Quest | Find What National Day It Is Today & Celebrate Daily
     </h1>
-    <div id="root"></div>
+    <div id="root">
+      <div style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
+        <h1 style="font-size: 36px; font-weight: 900; color: #0f172a; margin-bottom: 16px;">National Day Quest</h1>
+        <p style="font-size: 18px; font-weight: 600; color: #4f46e5; margin-bottom: 24px;">Discover, Track, and Celebrate National Days Daily</p>
+        
+        <p style="font-size: 15px; color: #334155; margin-bottom: 16px;">Welcome to National Day Quest, the ultimate platform for discovering and celebrating fun national days, cultural observances, and historic milestones every single day. We connect a global league of adventurers through daily quests, interactive games, and shared celebration journals.</p>
+        
+        <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 32px; margin-bottom: 12px;">What is a National Day Quest?</h2>
+        <div style="font-size: 15px; color: #334155; margin-bottom: 16px;">
+          Every day has a reason to celebrate! On our platform, celebration is gamified. By exploring each day's unique holidays, you can:
+          <ul style="padding-left: 20px; margin-top: 8px; list-style-type: disc;">
+            <li style="margin-bottom: 6px;">Solve the <strong>Daily Trivia</strong> challenge to test your knowledge.</li>
+            <li style="margin-bottom: 6px;">Scan active <strong>Deals & Discounts</strong> at popular restaurants and merchants.</li>
+            <li style="margin-bottom: 6px;">Form alliances and share celebration journals with the community.</li>
+            <li style="margin-bottom: 6px;">Earn XP, level up your Seeker status, and unlock rare achievement badges.</li>
+          </ul>
+        </div>
+
+        <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 32px; margin-bottom: 12px;">Active Holiday Deals & Discounts</h2>
+        <p style="font-size: 15px; color: #334155; margin-bottom: 16px;">We search the web to bring you the best verified offers and promotional codes for food and retail holidays. Whether it is National Pizza Day, National Donut Day, or National Tech Day, check back daily for real-time coupon codes and freebies.</p>
+
+        <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 32px; margin-bottom: 12px;">Join the Global Seeker Alliance</h2>
+        <p style="font-size: 15px; color: #334155; margin-bottom: 24px;">Start building your celebration streak today. Create a free account to track your completed quests, schedule custom reminder notifications, and customize your dashboard theme. Let's make every day special!</p>
+
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 32px 0;" />
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; font-weight: 600;">
+          <a href="/about" style="color: #4f46e5; text-decoration: none;">About Us</a>
+          <a href="/contact" style="color: #4f46e5; text-decoration: none;">Contact Us</a>
+          <a href="/privacy" style="color: #4f46e5; text-decoration: none;">Privacy Policy</a>
+          <a href="/terms" style="color: #4f46e5; text-decoration: none;">Terms of Service</a>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

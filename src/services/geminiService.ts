@@ -265,20 +265,24 @@ export async function fetchHolidaysForMonth(month: number, year: number) {
     }
   });
 
-  return localHolidaysList.map(h => ({
-    name: h.name,
-    date: h.date,
-    id: `local-${h.date}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-    description: `${h.name} is observed on this day.`,
-    category: 'National Day',
-    categories: ['National Day'],
-    emoji: '🎉',
-    themeGradient: 'steel',
-    isFoodDeal: false,
-    isRetailDeal: false,
-    isFreeEvent: false,
-    isKidFriendly: false
-  }));
+  return localHolidaysList.map(h => {
+    const lower = h.name.toLowerCase();
+    const isFood = lower.includes("donut") || lower.includes("doughnut") || lower.includes("hamburger") || lower.includes("macaroon") || lower.includes("pizza");
+    return {
+      name: h.name,
+      date: h.date,
+      id: `local-${h.date}-${h.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      description: `${h.name} is observed on this day.`,
+      category: 'National Day',
+      categories: ['National Day'],
+      emoji: isFood ? (lower.includes("pizza") ? '🍕' : lower.includes("hamburger") ? '🍔' : lower.includes("donut") || lower.includes("doughnut") ? '🍩' : '🍪') : '🎉',
+      themeGradient: 'steel',
+      isFoodDeal: isFood,
+      isRetailDeal: false,
+      isFreeEvent: false,
+      isKidFriendly: false
+    };
+  });
 }
 
 // ─── generateCelebrationItinerary ────────────────────────────────────────────
@@ -355,6 +359,67 @@ export async function fetchRealTimeDeals(
       { store: "Trader Joe's", offer: "Special National Macaroon Day pricing on gluten-free Coconut Macaroons starting at $3.49.", code: "No code needed", expiration: "While supplies last", type: "in-store", link: "https://www.traderjoes.com" },
       { store: "Cheryl's Cookies", offer: "$10 off any macaroon or cookie gift platter of $40 or more.", code: "BAKE10", expiration: "Through June 2", type: "online", link: "https://www.cheryls.com" },
       { store: "Magnolia Bakery", offer: "Receive a free mini coconut macaroon with any cupcake purchase online or in-app.", code: "MAGNOLIA", expiration: "May 31, 2026", type: "online", link: "https://www.magnoliabakery.com" }
+    ];
+  }
+
+  if ((lowerName.includes("donut") || lowerName.includes("doughnut")) && date === "2026-06-05") {
+    return [
+      {
+        store: "Krispy Kreme",
+        offer: "Free Dozen Donuts on National Donut Day",
+        code: "No code needed",
+        expiration: "June 5, 2026",
+        type: "in-store",
+        link: "https://www.krispykreme.com"
+      },
+      {
+        store: "Dunkin'",
+        offer: "Free Donut with any purchase",
+        code: "No code needed",
+        expiration: "June 5, 2026",
+        type: "online",
+        link: "https://www.dunkindonuts.com"
+      },
+      {
+        store: "7-Eleven and Speedway",
+        offer: "Rewards members can purchase classic glazed donuts for 50 cents each",
+        code: "No code needed",
+        expiration: "June 5, 2026",
+        type: "in-store",
+        link: "https://www.7-eleven.com"
+      },
+      {
+        store: "Duck Donuts",
+        offer: "Visit any participating location to receive one free classic donut",
+        code: "No code needed",
+        expiration: "June 5, 2026",
+        type: "online",
+        link: "https://www.duckdonuts.com"
+      },
+      {
+        store: "Paris Baguette",
+        offer: "Rewards members receive a free sugar mochi or small twisted donut with any purchase.",
+        code: "No code needed",
+        expiration: "June 5, 2026",
+        type: "online",
+        link: "https://parisbaguette.com/"
+      },
+      {
+        store: "Shipley Do-Nuts",
+        offer: "Rewards members can get a free signature glazed donut with any purchase",
+        code: "No code needed",
+        expiration: "June 5, 2026",
+        type: "app-only",
+        link: "https://shipleydonuts.com/"
+      },
+      {
+        store: "Tim Hortons",
+        offer: "Rewards members can get a free classic or specialty donut with any beverage purchase",
+        code: "No code needed",
+        expiration: "June 5, 2026",
+        type: "app-only",
+        link: "https://www.timhortons.com/"
+      }
     ];
   }
 

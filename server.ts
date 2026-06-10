@@ -3,10 +3,12 @@ import { createServer as createViteServer } from "vite";
 import path from "path";
 import fs from "fs";
 import admin from "firebase-admin";
+import { getFirestore } from "firebase-admin/firestore";
 import { format, addDays } from "date-fns";
 import dotenv from "dotenv";
 import { nationalRegistry } from "./src/data/nationalRegistry";
 import { floatingHolidays } from "./src/data/floatingHolidays";
+import holidayContent from "./src/data/holidayContent.json";
 
 dotenv.config();
 
@@ -18,7 +20,7 @@ const getSlug = (name: string) => {
     .replace(/(^-|-$)/g, "");
 };
 
-let db: admin.firestore.Firestore | null = null;
+let db: any = null;
 
 function getDb() {
   if (!db) {
@@ -29,7 +31,7 @@ function getDb() {
         console.error("Failed to initialize Firebase Admin:", err);
       }
     }
-    db = admin.firestore();
+    db = getFirestore('ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a');
   }
   return db;
 }
@@ -309,6 +311,8 @@ async function startServer() {
             });
           }
           
+          let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
+
           if (targetSlug) {
             // Find specific holiday matching slug
             const holiday = holidaysForDay.find(h => {
@@ -319,6 +323,39 @@ async function startServer() {
             if (holiday) {
               title = `${holiday.name} | ${monthStr}/${dayStr}/${year} | National Day Quest`;
               description = holiday.description || `Celebrate ${holiday.name} on ${monthStr}/${dayStr}/${year}. Complete daily trivia, explore live discounts, and form alliances to earn XP!`;
+              
+              // 1. Try to fetch custom image from Firestore holiday_images
+              try {
+                const firestore = getDb();
+                if (firestore) {
+                  const imageDoc = await firestore.collection("holiday_images").doc(`image-${targetSlug}`).get();
+                  if (imageDoc.exists) {
+                    const imgData = imageDoc.data();
+                    if (imgData && imgData.imageUrl) {
+                      ogImage = imgData.imageUrl;
+                    }
+                  }
+                }
+              } catch (dbErr) {
+                console.warn("Firestore holiday image fetch failed, using fallbacks:", dbErr);
+              }
+              
+              // 2. Fallbacks
+              if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
+                const localData = (holidayContent as any)[targetSlug] || {};
+                const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
+                
+                if (hasGeneratedImage) {
+                  const imgFilename = targetSlug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : targetSlug;
+                  ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.jpg?v=2`;
+                } else if (targetSlug.includes('hamburger')) {
+                  ogImage = "https://nationaldayquest.com/hamburger-day-og.jpg";
+                } else if (targetSlug.includes('brisket')) {
+                  ogImage = "https://nationaldayquest.com/brisket-day-og.jpg";
+                } else if (targetSlug.includes('amnesty')) {
+                  ogImage = "https://nationaldayquest.com/amnesty-day-og.jpg";
+                }
+              }
               
               schemaData = {
                 "@context": "https://schema.org",
@@ -403,6 +440,14 @@ async function startServer() {
           html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
           html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${title}"`);
           html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${description}"`);
+          if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
+            // Remove default og:image and twitter:image tags so social platforms don't fallback to the generic logo
+            html = html.replace(/<meta property="og:image"[^>]*>/i, "");
+            html = html.replace(/<meta name="twitter:image"[^>]*>/i, "");
+          } else {
+            html = html.replace(/<meta property="og:image" content="[^"]*"/i, `<meta property="og:image" content="${ogImage}"`);
+            html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
+          }
           
           if (schemaData) {
             const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;

@@ -112,8 +112,8 @@ async function getAccessToken() {
   const firebaseConfigPath = path.join(os.homedir(), '.config', 'configstore', 'firebase-tools.json');
   try {
     if (!fs.existsSync(firebaseConfigPath)) return null;
-    const firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
-    const tokens = firebaseConfig.tokens;
+    let firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+    let tokens = firebaseConfig.tokens;
     if (!tokens) return null;
 
     // Use existing access token if it's still valid
@@ -329,308 +329,7 @@ async function run() {
   let totalFiles = 0;
 
   console.log("\n🚀 Starting static pre-rendering (SSG)...");
-
-  while (current <= endDate) {
-    const year = current.getUTCFullYear();
-    const monthVal = current.getUTCMonth() + 1;
-    const dayVal = current.getUTCDate();
-    const monthStr = String(monthVal).padStart(2, '0');
-    const dayStr = String(dayVal).padStart(2, '0');
-    const dateStr = `${year}-${monthStr}-${dayStr}`;
-    const mdKey = `${monthStr}-${dayStr}`;
-
-    // 1. Gather all holidays on this day
-    const dayHolidays = [];
-    if (registry[mdKey]) dayHolidays.push(...registry[mdKey]);
-    if (floatingMap[mdKey]) dayHolidays.push(...floatingMap[mdKey]);
-
-    const formattedDate = `${monthStr}/${dayStr}/${year}`;
-
-    // 2. Pre-render Date Hub Page: /YYYY-MM-DD
-    if (dayHolidays.length > 0) {
-      const dayDir = path.join(distDir, dateStr);
-      fs.mkdirSync(dayDir, { recursive: true });
-      totalDirectories++;
-
-      const pageTitle = `What national day is today? ${formattedDate} | National Day Quest`;
-      const holidaysListStr = dayHolidays.join(", ");
-      const pageDescription = `Discover what national day is today! ${formattedDate} celebrations: ${holidaysListStr}. Complete daily quests, solve trivia, and find active deals!`;
-      const pageUrl = `https://nationaldayquest.com/${dateStr}`;
-
-      // Build JSON-LD FAQ schema
-      const schemaData = {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "WebApplication",
-            "@id": "https://nationaldayquest.com/#app",
-            "name": "National Day Quest",
-            "url": "https://nationaldayquest.com/",
-            "applicationCategory": "EducationalGame, CalendarApplication",
-            "operatingSystem": "All",
-            "offers": {
-              "@type": "Offer",
-              "price": "0",
-              "priceCurrency": "USD"
-            }
-          },
-          {
-            "@type": "FAQPage",
-            "mainEntity": [{
-              "@type": "Question",
-              "name": "What national day is today?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": `${formattedDate} is ${holidaysListStr}. Complete interactive daily quests and trivia to celebrate!`
-              }
-            }]
-          }
-        ]
-      };
-
-      // Build Crawler-friendly HTML Body
-      const bodyContent = `
-  <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
-    <header style="margin-bottom: 24px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">
-      <p style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: #4f46e5; margin: 0; letter-spacing: 0.1em;">Daily Calendar Archive</p>
-      <h1 style="font-size: 32px; font-weight: 900; color: #0f172a; margin: 8px 0 0 0;">What national day is today? ${formattedDate}</h1>
-    </header>
-    <main>
-      <p style="font-size: 16px; font-weight: 500; color: #334155; margin-bottom: 24px;">
-        Discover today's national holidays and special events for ${formattedDate}. Complete interactive daily quests and trivia to celebrate!
-      </p>
-      <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em;">Holidays Celebrated Today:</h2>
-      <ul style="list-style-type: none; padding: 0; margin: 0;">
-        ${dayHolidays.map(hName => {
-          const hSlug = getSlug(hName);
-          const hKey = `${dateStr}-${hSlug}`;
-          const hInfo = calendarsMap[hKey] || {};
-          const desc = hInfo.description || `${hName} is celebrated on this day.`;
-          return `
-          <li style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; margin-bottom: 12px; display: block;">
-            <h3 style="font-size: 18px; font-weight: 900; margin: 0 0 6px 0; color: #0f172a; text-transform: uppercase; letter-spacing: -0.02em;">
-              <a href="https://nationaldayquest.com/${dateStr}/${hSlug}" style="color: #4f46e5; text-decoration: none;">${hName}</a>
-            </h3>
-            <p style="margin: 0; font-size: 14px; font-weight: 500; color: #475569;">${desc}</p>
-          </li>`;
-        }).join('\n')}
-      </ul>
-    </main>
-  </div>
-`;
-
-      let html = templateHtml;
-      html = html.replace(/<title>[^<]*<\/title>/i, `<title>${pageTitle}</title>`);
-      html = html.replace(/<meta name="description" content="[^"]*"/i, `<meta name="description" content="${pageDescription}"`);
-      html = html.replace(/<link rel="canonical" href="[^"]*"/i, `<link rel="canonical" href="${pageUrl}"`);
-      html = html.replace(/<meta property="og:title" content="[^"]*"/i, `<meta property="og:title" content="${pageTitle}"`);
-      html = html.replace(/<meta property="og:description" content="[^"]*"/i, `<meta property="og:description" content="${pageDescription}"`);
-      html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
-      html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${pageTitle}"`);
-      html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${pageDescription}"`);
-
-      const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
-      html = html.replace('</head>', `${schemaTag}\n</head>`);
-      html = html.replace('<div id="root"></div>', `<div id="root">${bodyContent}</div>`);
-
-      fs.writeFileSync(path.join(dayDir, 'index.html'), html, 'utf8');
-      totalFiles++;
-
-      // 3. Pre-render Holiday Page: /YYYY-MM-DD/holiday-slug
-      for (const hName of dayHolidays) {
-        const slug = getSlug(hName);
-        const hDir = path.join(dayDir, slug);
-        fs.mkdirSync(hDir, { recursive: true });
-        totalDirectories++;
-
-        // Load enriched content
-        const hKey = `${dateStr}-${slug}`;
-        const enriched = calendarsMap[hKey] || {};
-        
-        const description = enriched.description || `${hName} is a national celebration observed on ${formattedDate}. Complete interactive quests to learn more.`;
-        const category = enriched.category || 'National Day';
-        const pageTitle = `${hName} | ${formattedDate} | National Day Quest`;
-        const pageDescription = description;
-        const pageUrl = `https://nationaldayquest.com/${dateStr}/${slug}`;
-
-        // Get Firestore details or Fallbacks
-        const factKey = `fact-${slug}`;
-        const historyKey = `history-${slug}`;
-        const dealKey = `deal-${slug}-${dateStr}`;
-
-        const localData = localHolidayContent[slug] || {};
-
-        const factText = factsMap[factKey] || localData.fact || `"${hName}" is a widely observed celebration with deep cultural roots. This day typically focuses on community themes, historical remembrance, and brings people together through shared traditions.`;
-        
-        const historyText = historyMap[historyKey] || localData.history || `## Historical Significance of ${hName}
-
-The commemoration of **${hName}** represents a key cultural and social milestone. Traditionally celebrated on ${monthStr}/${dayStr} each year, this day honors the core values of community, awareness, and shared celebration. Over the years, it has served as an important touchstone for bringing together individuals, families, and organizations to recognize and propagate the positive impact associated with this observance.
-
-## Evolution and Modern Commemoration
-
-Since its establishment, the observance of **${hName}** has evolved alongside changing cultural landscapes. Initially marked by localized events and regional participation, the celebration has expanded to national and global recognition. Today, modern technology, online networks, and social organizations have amplified its reach, allowing participants to share stories, coordinate initiatives, and support related causes globally.
-
-## Facts & General Observations
-
-- **Annual Focus:** Emphasizes continuous learning, community cooperation, and thematic appreciation.
-- **Engagement:** Attracts participation across educational institutions, community groups, and digital media channels.
-- **Legacy:** Serves as a recurring calendar milestone dedicated to keeping foundational traditions vibrant and accessible for future generations.`;
-
-        const deals = dealsMap[dealKey] || [
-          { store: "Target", offer: "Save 10% on celebration supplies", link: "https://www.target.com", code: "No code needed" },
-          { store: "DoorDash", offer: "$10 Off celebratory delivery of $15+", link: "https://www.doordash.com", code: "FESTIVAL10" },
-          { store: "Grubhub", offer: "Free delivery on orders over $15", link: "https://www.grubhub.com", code: "DELISHFREE" }
-        ];
-
-        // Format history markdown to HTML
-        const historyHtml = markdownToHtml(historyText);
-
-        // Format deals list to HTML
-        const dealsHtml = deals.map(deal => `
-          <li style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-bottom: 12px;">
-            <strong style="color: #0f172a; display: block; font-size: 16px;">${deal.store}</strong>
-            <span style="color: #475569; display: block; font-size: 14px; margin-top: 4px;">${deal.offer}</span>
-            ${deal.code && deal.code !== 'No code needed' ? `<code style="background: #e2e8f0; border-radius: 4px; padding: 2px 6px; font-size: 12px; font-weight: 700; margin-top: 8px; display: inline-block; color: #0f172a;">Code: ${deal.code}</code>` : ''}
-            <a href="${deal.link || 'https://nationaldayquest.com'}" target="_blank" rel="noopener noreferrer" style="color: #4f46e5; text-decoration: none; font-size: 13px; font-weight: 700; display: block; margin-top: 8px; text-transform: uppercase; letter-spacing: 0.05em;">Grab Deal →</a>
-          </li>`).join('\n');
-
-        // Build Schema Event object
-        const schemaData = {
-          "@context": "https://schema.org",
-          "@graph": [
-            {
-              "@type": "WebApplication",
-              "@id": "https://nationaldayquest.com/#app",
-              "name": "National Day Quest",
-              "url": "https://nationaldayquest.com/",
-              "applicationCategory": "EducationalGame, CalendarApplication",
-              "operatingSystem": "All",
-              "offers": {
-                "@type": "Offer",
-                "price": "0",
-                "priceCurrency": "USD"
-              }
-            },
-            {
-              "@type": "Event",
-              "@id": `${pageUrl}#event`,
-              "name": hName,
-              "startDate": dateStr,
-              "endDate": dateStr,
-              "description": pageDescription,
-              "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
-              "eventStatus": "https://schema.org/EventScheduled",
-              "location": {
-                "@type": "VirtualLocation",
-                "url": pageUrl
-              },
-              "about": {
-                "@type": "Thing",
-                "name": "National Celebration"
-              }
-            }
-          ]
-        };
-
-        let imageHtml = '';
-        let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
-        const hasGeneratedImage = (localHolidayContent[slug] && localHolidayContent[slug].hasImage === true) || (enriched && enriched.hasImage === true);
-
-        const imageDocKey = `image-${slug}`;
-        const customImgData = holidayImagesMap[imageDocKey];
-
-        if (customImgData && customImgData.imageUrl) {
-          ogImage = customImgData.imageUrl;
-          const imagePosition = customImgData.imagePosition || '50% 50%';
-          imageHtml = `
-    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
-      <img src="${customImgData.imageUrl}" alt="${hName} Celebration" style="width: 100%; height: 320px; display: block; object-fit: cover; object-position: ${imagePosition};" />
-    </div>`;
-        } else if (hasGeneratedImage) {
-          const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
-          ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.jpg?v=2`;
-          imageHtml = `
-    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
-      <img src="/holiday-images/${imgFilename}.jpg?v=2" alt="${hName} Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
-    </div>`;
-        } else if (slug === 'national-hamburger-day') {
-          ogImage = 'https://nationaldayquest.com/hamburger-day-og.jpg';
-          imageHtml = `
-    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
-      <img src="/hamburger-day-og.jpg" alt="National Hamburger Day Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
-    </div>`;
-        } else if (slug === 'national-brisket-day') {
-          ogImage = 'https://nationaldayquest.com/brisket-day-og.jpg';
-          imageHtml = `
-    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
-      <img src="/brisket-day-og.jpg" alt="National Brisket Day Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
-    </div>`;
-        } else if (slug.includes('amnesty')) {
-          ogImage = 'https://nationaldayquest.com/amnesty-day-og.jpg';
-          imageHtml = `
-    <div style="margin-bottom: 32px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
-      <img src="/amnesty-day-og.jpg" alt="National Amnesty Day Celebration" style="width: 100%; height: auto; display: block; max-height: 400px; object-fit: cover;" />
-    </div>`;
-        }
-
-        const bodyContent = `
-  <article class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
-    <header style="margin-bottom: 32px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px;">
-      <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;">
-        <span style="background: #e0e7ff; color: #4338ca; padding: 4px 10px; border-radius: 9999px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">${category}</span>
-        <time style="color: #94a3b8; font-size: 12px; font-weight: 700;">${formattedDate}</time>
-      </div>
-      <h1 style="font-size: 36px; font-weight: 900; color: #0f172a; margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: -0.02em;">${hName}</h1>
-      <p style="font-size: 18px; font-weight: 600; color: #475569; line-height: 1.5; margin: 0;">${description}</p>
-    </header>
-    
-    ${imageHtml}
-    
-    <section style="margin-bottom: 40px;">
-      <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; border-left: 4px solid #4f46e5; padding-left: 12px; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em;">Interesting Facts</h2>
-      <p style="font-size: 15px; color: #334155;">${factText}</p>
-    </section>
-
-    <section style="margin-bottom: 40px;">
-      <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; border-left: 4px solid #4f46e5; padding-left: 12px; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em;">Statistical & Historical Archive</h2>
-      <div style="font-size: 15px; color: #334155;">
-        ${historyHtml}
-      </div>
-    </section>
-
-    <section style="margin-bottom: 40px;">
-      <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; border-left: 4px solid #4f46e5; padding-left: 12px; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em;">Active Deals & Discounts</h2>
-      <ul style="list-style-type: none; padding: 0; margin: 0;">
-        ${dealsHtml}
-      </ul>
-    </section>
-  </article>
-`;
-
-        let html = templateHtml;
-        html = html.replace(/<title>[^<]*<\/title>/i, `<title>${pageTitle}</title>`);
-        html = html.replace(/<meta name="description" content="[^"]*"/i, `<meta name="description" content="${pageDescription}"`);
-        html = html.replace(/<link rel="canonical" href="[^"]*"/i, `<link rel="canonical" href="${pageUrl}"`);
-        html = html.replace(/<meta property="og:title" content="[^"]*"/i, `<meta property="og:title" content="${pageTitle}"`);
-        html = html.replace(/<meta property="og:description" content="[^"]*"/i, `<meta property="og:description" content="${pageDescription}"`);
-        html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
-        html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${pageTitle}"`);
-        html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${pageDescription}"`);
-        html = html.replace(/<meta property="og:image" content="[^"]*"/i, `<meta property="og:image" content="${ogImage}"`);
-        html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
-
-        const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
-        html = html.replace('</head>', `${schemaTag}\n</head>`);
-        html = html.replace('<div id="root"></div>', `<div id="root">${bodyContent}</div>`);
-
-        fs.writeFileSync(path.join(hDir, 'index.html'), html, 'utf8');
-        totalFiles++;
-      }
-    }
-
-    // Advance 1 day
-    current.setUTCDate(current.getUTCDate() + 1);
-  }
+  console.log("- Skipped calendar and holiday pages pre-rendering to allow Cloud Function dynamic rendering.");
 
   // 4. Pre-render Standard Informational & Legal Pages
   const staticPages = [
@@ -677,6 +376,8 @@ Since its establishment, the observance of **${hName}** has evolved alongside ch
           <p style="font-size: 15px; color: #334155;">Your data is used to personalize your National Day Quest experience, including holiday suggestions, community interactions, and celebration reminders. We do not sell your personal information to third parties.</p>
           <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Cookies & Tracking</h2>
           <p style="font-size: 15px; color: #334155;">We use cookies to enhance navigation, study site usage, and assist in our marketing efforts. You can manage your cookie preferences through our cookie banner or your browser settings.</p>
+          <h2 style="font-size: 20px; font-weight: 800; color: #1e293b; margin-top: 32px;">Google AdSense & Third-Party Advertising</h2>
+          <p style="font-size: 15px; color: #334155;">We partner with Google AdSense to serve advertisements on our website. Google and other third-party vendors use cookies to serve ads based on your prior visits to this website or other sites on the internet. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to our site and/or other sites on the Internet. You may opt out of personalized advertising by visiting the <a href="https://adssettings.google.com" target="_blank" style="color: #4f46e5; text-decoration: none; font-weight: 700;">Google Ads Settings</a> page. Alternatively, you can opt out of a third-party vendor's use of cookies for personalized advertising by visiting <a href="https://www.aboutads.info" target="_blank" style="color: #4f46e5; text-decoration: none; font-weight: 700;">www.aboutads.info</a>.</p>
         </div>
       `
     },
@@ -737,6 +438,8 @@ Since its establishment, the observance of **${hName}** has evolved alongside ch
     const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
     html = html.replace('</head>', `${schemaTag}\n</head>`);
     html = html.replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
+    // Remove static home H1 tag to enforce a single H1 per page
+    html = html.replace(/<h1 id="static-seo-h1"[\s\S]*?<\/h1>/i, "");
 
     fs.writeFileSync(path.join(pageDir, 'index.html'), html, 'utf8');
     totalFiles++;

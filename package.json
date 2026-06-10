@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/server.cjs && node generate_sitemap.cjs && node scripts/prerender.cjs",
+    "build": "vite build && node -e \"const fs = require('fs'); fs.copyFileSync('dist/index.html', 'functions/index.html'); console.log('✓ Copied dist/index.html to functions/index.html');\" && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/server.cjs && node generate_sitemap.cjs && node scripts/prerender.cjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist",

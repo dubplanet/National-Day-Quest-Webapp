@@ -19,13 +19,17 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
     if (mmDd.startsWith(monthStr)) {
       const dateStr = `${yearStr}-${mmDd}`;
       names.forEach(name => {
+        const lower = name.toLowerCase();
+        const isFood = lower.includes("donut") || lower.includes("doughnut") || lower.includes("hamburger") || lower.includes("macaroon") || lower.includes("pizza");
         localHolidays.push({
           id: `local-${dateStr}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
           name: name,
           date: dateStr,
           description: `${name} is observed on this day.`,
           categories: ['National Day'],
-          type: 'national'
+          type: 'national',
+          isFoodDeal: isFood,
+          emoji: isFood ? (lower.includes("pizza") ? '🍕' : lower.includes("hamburger") ? '🍔' : lower.includes("donut") || lower.includes("doughnut") ? '🍩' : '🍪') : undefined
         });
       });
     }

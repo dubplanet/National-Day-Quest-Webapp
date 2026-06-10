@@ -9,7 +9,7 @@ try {
     fs.mkdirSync(destDir, { recursive: true });
   }
 
-  const files = ['nationalRegistry.ts', 'floatingHolidays.ts'];
+  const files = ['nationalRegistry.ts', 'floatingHolidays.ts', 'holidayContent.json'];
   for (const file of files) {
     const srcPath = path.join(sourceDir, file);
     const destPath = path.join(destDir, file);
