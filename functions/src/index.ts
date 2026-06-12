@@ -847,4 +847,152 @@ export const serveDynamicMeta = onRequest({
   }
 });
 
+export const forceSyncDeals = onRequest({
+  secrets: [kimiApiKey, tavilyApiKey],
+  memory: "256MiB",
+  timeoutSeconds: 300
+}, async (req, res) => {
+  const apiKey = kimiApiKey.value();
+  if (!apiKey) {
+    res.status(500).send("KIMI_API_KEY secret is not defined!");
+    return;
+  }
+
+  const dateParam = req.query.date as string;
+  if (!dateParam) {
+    res.status(400).send("Missing date parameter. Use ?date=YYYY-MM-DD");
+    return;
+  }
+
+  try {
+    const [y, m, d] = dateParam.split("-").map(Number);
+    const targetDate = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    const { year, monthZeroIndexed, mmDd, yyyyMmDd } = getNewYorkDateComponents(targetDate);
+
+    const activeHolidays: string[] = [];
+    if (nationalRegistry[mmDd]) {
+      activeHolidays.push(...nationalRegistry[mmDd]);
+    }
+    const yearFloats = floatingHolidays[year] || [];
+    yearFloats.forEach(h => {
+      if (h.month === monthZeroIndexed && h.dayOfMonth === d) {
+        activeHolidays.push(h.name);
+      }
+    });
+
+    if (activeHolidays.length === 0) {
+      res.status(200).send(`No holidays found for ${yyyyMmDd}`);
+      return;
+    }
+
+    console.log(`Force-syncing deals for: ${activeHolidays.join(", ")} on date ${yyyyMmDd}`);
+    const modelName = process.env.KIMI_MODEL_NAME || "moonshot-v1-8k";
+    const resultsSummary: string[] = [];
+
+    for (const holidayName of activeHolidays) {
+      const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+      const dealCacheId = `deal-${slug}-${yyyyMmDd}`;
+      const dealDocRef = db.collection("holiday_deals").doc(dealCacheId);
+
+      const curatedList = (curatedDeals as any)[slug];
+      let parsedDeals: any[] = [];
+
+      if (curatedList && Array.isArray(curatedList) && curatedList.length > 0) {
+        parsedDeals = curatedList.map((d: any) => ({
+          ...d,
+          link: wrapAffiliateLink(d.link, d.store)
+        }));
+      } else {
+        const searchApiKey = tavilyApiKey.value();
+        let searchResults = "";
+        if (searchApiKey) {
+          searchResults = await searchActiveDealsOnWeb(holidayName, yyyyMmDd, searchApiKey);
+        }
+
+        const prompt = `You are a high-performance Real-Time Deals & Discounts Research Engine for National Day Quest (nationaldayquest.com).
+Your task is to extract, verify, and return the absolute best deals, promotions, specials, and freebies for the holiday "${holidayName}" (date: ${yyyyMmDd}) using the provided search results below.
+
+SEARCH RESULTS (REAL-WORLD SEARCH GROUNDING):
+${searchResults || "No search results available."}
+
+REQUIRED OUTPUT SIZE:
+- Generate between 4 and 12 high-quality specific deals.
+
+STRICT CONSTRAINTS ON ACCURACY & FABRICATION:
+1. NO FABRICATION: You are STRICTLY forbidden from fabricating, guessing, or making up coupon codes, deals, or websites.
+2. SOURCE GROUNDING: Base your deals on the real-world search results provided above. If the search results do not contain valid deals, return only deals from well-known national brands (such as Dunkin', Domino's, Mrs. Fields, target/retail brands) that are known to run recurring promotions for this national day.
+3. CODE STRICTNESS: Only output a specific promo code (e.g. "BOGO", "TREAT15") if it is explicitly verified in the search results or official brand announcements. If no specific code is verified, you MUST output "No code needed" or "Claim in App" for the code field. Do NOT invent codes.
+4. EXCLUSIONS: Do NOT include generic placeholder deals, random advertisements, or non-themed promotions. Every deal must be directly relevant to the theme of "${holidayName}".
+5. AMAZON PRODUCT RECOMMENDATIONS: You MUST include 1-2 highly relevant Amazon product recommendations (such as themed ingredients, baking mixes, tools, gear, gift baskets, books, or decorations) that users can purchase to celebrate this day. Use 'Amazon' as the store name, a direct Amazon search query URL (e.g. https://www.amazon.com/s?k=peanut+butter+cookie+mix), 'No code needed' for the code, and a descriptive offer title (e.g. 'Shop Peanut Butter Cookie Mixes & Supplies' or 'Gourmet Beef Jerky Gift Boxes & Samplers').
+
+DATA FORMAT REQUIREMENT:
+- For each deal, you MUST provide:
+  * store: The real brand or merchant name.
+  * offer: A descriptive, exciting title of the deal/discount.
+  * link: The merchant's main official homepage URL.
+  * code: The active coupon/promo code or "No code needed".
+  * expiration: Specific expiration details.
+
+Return your response strictly as a JSON array of objects conforming to the schema. Do not wrap in markdown code blocks or add any additional explanation.`;
+
+        const response = await fetch("https://api.moonshot.ai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: modelName,
+            messages: [
+              { role: "system", content: "You are an expert QA and SEO automation assistant. You must respond with a raw JSON array matching the requested schema." },
+              { role: "user", content: prompt }
+            ],
+            temperature: 1
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Kimi API returned status ${response.status}: ${await response.text()}`);
+        }
+
+        const responseData: any = await response.json();
+        let textResult = responseData.choices?.[0]?.message?.content || "[]";
+        textResult = textResult.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+        parsedDeals = JSON.parse(textResult);
+
+        parsedDeals = parsedDeals.slice(0, 12).map((d: any) => ({
+          ...d,
+          link: wrapAffiliateLink(d.link, d.store)
+        }));
+      }
+
+      await Promise.all(parsedDeals.map(async (deal: any) => {
+        if (deal.link) {
+          deal.link = await verifyAndResolveLink(deal.link);
+        }
+      }));
+
+      if (parsedDeals.length > 0) {
+        await dealDocRef.set({
+          deals: parsedDeals,
+          holidayName,
+          date: yyyyMmDd,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+        resultsSummary.push(`Synced ${parsedDeals.length} deals for ${holidayName}`);
+      } else {
+        resultsSummary.push(`No deals found for ${holidayName}`);
+      }
+    }
+
+    res.status(200).send({
+      message: "Sync completed successfully",
+      summary: resultsSummary
+    });
+  } catch (err: any) {
+    console.error("Force sync failed:", err);
+    res.status(500).send("Force sync failed: " + err.message);
+  }
+});
+
 
