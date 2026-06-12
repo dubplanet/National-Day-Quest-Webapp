@@ -1399,9 +1399,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                     </div>
 
                     <p className="text-[9px] md:text-[10px] text-slate-400 font-bold mb-4 italic leading-relaxed">
-                      Disclaimer: Deals and promo codes are AI-generated from public sources and are not manually verified.
-                      National Day Quest is not responsible for expired offers, incorrect promo codes, or pricing errors.
-                      Availability and terms vary by location. Please verify all offers directly with the merchant before use.
+                      Disclaimer: Deals, products, and promo codes are AI-generated or curated from public sources. Some links in this section are affiliate links, meaning we may earn a commission if you make a purchase at no extra cost to you. National Day Quest is not responsible for expired offers, incorrect promo codes, or pricing errors. Please verify all offers directly with the merchant before use.
                     </p>                    {fetchingDeals ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {[1, 2, 3, 4].map(i => (
