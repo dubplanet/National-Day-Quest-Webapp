@@ -14,6 +14,9 @@
         ".git",
         "firebase-debug.log",
         "firestore-debug.log"
+      ],
+      "predeploy": [
+        "npm.cmd --prefix \"$RESOURCE_DIR\" run build"
       ]
     }
   ],

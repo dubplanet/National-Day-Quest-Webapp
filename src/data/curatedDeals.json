@@ -27,6 +27,13 @@
       "code": "COOKIE20",
       "expiration": "Expires June 14",
       "link": "https://www.peanutbutterandco.com"
+    },
+    {
+      "store": "Amazon",
+      "offer": "Shop Peanut Butter Cookie Mixes & Baking Supplies",
+      "code": "No code needed",
+      "expiration": "Ongoing promotion",
+      "link": "https://www.amazon.com/s?k=peanut+butter+cookie+mix"
     }
   ],
   "national-jerky-day": [
@@ -57,6 +64,13 @@
       "code": "CLEANFUEL10",
       "expiration": "Expires June 14",
       "link": "https://www.countryarcher.com"
+    },
+    {
+      "store": "Amazon",
+      "offer": "Shop Gourmet Beef Jerky Gift Boxes & Samplers",
+      "code": "No code needed",
+      "expiration": "Ongoing promotion",
+      "link": "https://www.amazon.com/s?k=beef+jerky+gift+basket"
     }
   ],
   "national-loving-day": [
@@ -80,6 +94,13 @@
       "code": "BOGOLOVE",
       "expiration": "Expires June 13",
       "link": "https://www.hallmark.com"
+    },
+    {
+      "store": "Amazon",
+      "offer": "Shop Anniversary Gifts & Love-themed Photo Frames",
+      "code": "No code needed",
+      "expiration": "Ongoing promotion",
+      "link": "https://www.amazon.com/s?k=anniversary+love+gifts"
     }
   ],
   "national-pizza-day": [

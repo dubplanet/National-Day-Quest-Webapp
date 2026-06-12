@@ -1,0 +1,198 @@
+{
+    "national-peanut-butter-cookie-day": [
+        {
+            "store": "Mrs. Fields",
+            "offer": "Buy One Get One Free Peanut Butter Cookies",
+            "code": "No code needed",
+            "expiration": "Valid June 12 only",
+            "link": "https://www.mrsfields.com"
+        },
+        {
+            "store": "Crumbl Cookies",
+            "offer": "Double Loyalty Points on all Peanut Butter Cookie purchases",
+            "code": "Claim in App",
+            "expiration": "Valid June 12 only",
+            "link": "https://www.crumblcookies.com"
+        },
+        {
+            "store": "Insomnia Cookies",
+            "offer": "Free Classic Peanut Butter Cookie with any $5+ purchase",
+            "code": "PBCFREE",
+            "expiration": "Expires tonight at 11:59 PM",
+            "link": "https://www.insomniacookies.com"
+        },
+        {
+            "store": "Peanut Butter & Co.",
+            "offer": "20% off all peanut butter jars and cookie mixes",
+            "code": "COOKIE20",
+            "expiration": "Expires June 14",
+            "link": "https://www.peanutbutterandco.com"
+        },
+        {
+            "store": "Amazon",
+            "offer": "Shop Peanut Butter Cookie Mixes & Baking Supplies",
+            "code": "No code needed",
+            "expiration": "Ongoing promotion",
+            "link": "https://www.amazon.com/s?k=peanut+butter+cookie+mix"
+        }
+    ],
+    "national-jerky-day": [
+        {
+            "store": "Jack Link's",
+            "offer": "15% off all beef jerky bulk orders and subscription boxes",
+            "code": "JERKY15",
+            "expiration": "Expires June 15",
+            "link": "https://www.jacklinks.com"
+        },
+        {
+            "store": "Chomps",
+            "offer": "Free shipping on all grass-fed beef and turkey stick variety packs",
+            "code": "JERKYSHIPS",
+            "expiration": "Valid June 12 only",
+            "link": "https://www.chomps.com"
+        },
+        {
+            "store": "Krave Jerky",
+            "offer": "Buy two bags of gourmet jerky, get one 50% off",
+            "code": "KRAVEBOGO",
+            "expiration": "Expires June 13",
+            "link": "https://www.kravejerky.com"
+        },
+        {
+            "store": "Country Archer",
+            "offer": "10% off clean-ingredient meat sticks and jerky pouches",
+            "code": "CLEANFUEL10",
+            "expiration": "Expires June 14",
+            "link": "https://www.countryarcher.com"
+        },
+        {
+            "store": "Amazon",
+            "offer": "Shop Gourmet Beef Jerky Gift Boxes & Samplers",
+            "code": "No code needed",
+            "expiration": "Ongoing promotion",
+            "link": "https://www.amazon.com/s?k=beef+jerky+gift+basket"
+        }
+    ],
+    "national-loving-day": [
+        {
+            "store": "1-800-Flowers",
+            "offer": "$15 off celebratory bouquets and love-themed arrangements of $49+",
+            "code": "LOVING15",
+            "expiration": "Expires June 14",
+            "link": "https://www.1800flowers.com"
+        },
+        {
+            "store": "Shutterfly",
+            "offer": "Free personalized 8x10 photo print to celebrate love and family",
+            "code": "FREEPRINT",
+            "expiration": "Expires tonight at 11:59 PM",
+            "link": "https://www.shutterfly.com"
+        },
+        {
+            "store": "Hallmark",
+            "offer": "Buy one card, get one 50% off sitewide on all anniversary and love cards",
+            "code": "BOGOLOVE",
+            "expiration": "Expires June 13",
+            "link": "https://www.hallmark.com"
+        },
+        {
+            "store": "Amazon",
+            "offer": "Shop Anniversary Gifts & Love-themed Photo Frames",
+            "code": "No code needed",
+            "expiration": "Ongoing promotion",
+            "link": "https://www.amazon.com/s?k=anniversary+love+gifts"
+        }
+    ],
+    "national-pizza-day": [
+        {
+            "store": "Domino's",
+            "offer": "50% off all menu-priced pizzas ordered online",
+            "code": "No code needed",
+            "expiration": "Valid February 9 only",
+            "link": "https://www.dominos.com"
+        },
+        {
+            "store": "Pizza Hut",
+            "offer": "$12.99 Large 3-Topping Pizza deal",
+            "code": "No code needed",
+            "expiration": "Valid February 9 only",
+            "link": "https://www.pizzahut.com"
+        },
+        {
+            "store": "Papa Johns",
+            "offer": "25% off all regular-priced menu items online",
+            "code": "CHOOSE25",
+            "expiration": "Through February 12",
+            "link": "https://www.papajohns.com"
+        }
+    ],
+    "national-hamburger-day": [
+        {
+            "store": "Burger King",
+            "offer": "Free Hamburger with any $3+ purchase via Royal Perks",
+            "code": "Claim in App",
+            "expiration": "Valid May 28 only",
+            "link": "https://www.bk.com"
+        },
+        {
+            "store": "Wendy's",
+            "offer": "1-cent Junior Bacon Cheeseburger with any purchase in app",
+            "code": "Claim in App",
+            "expiration": "Through May 31",
+            "link": "https://www.wendys.com"
+        },
+        {
+            "store": "Shake Shack",
+            "offer": "Buy one ShackBurger, get one free via app or website",
+            "code": "SHACKBOGO",
+            "expiration": "Valid May 28 only",
+            "link": "https://www.shakeshack.com"
+        }
+    ],
+    "national-donut-day": [
+        {
+            "store": "Dunkin'",
+            "offer": "Free Classic Donut with any beverage purchase",
+            "code": "No code needed",
+            "expiration": "First Friday of June only",
+            "link": "https://www.dunkindonuts.com"
+        },
+        {
+            "store": "Krispy Kreme",
+            "offer": "One Free Donut of choice (no purchase necessary)",
+            "code": "No code needed",
+            "expiration": "First Friday of June only",
+            "link": "https://www.krispykreme.com"
+        },
+        {
+            "store": "Duck Donuts",
+            "offer": "Free Cinnamon Sugar Donut for all in-store visitors",
+            "code": "No code needed",
+            "expiration": "First Friday of June only",
+            "link": "https://www.duckdonuts.com"
+        }
+    ],
+    "national-cookie-day": [
+        {
+            "store": "Crumbl Cookies",
+            "offer": "Free chocolate chip cookie with any 4-pack or 6-pack box purchase",
+            "code": "Claim in App",
+            "expiration": "Valid December 4 only",
+            "link": "https://www.crumblcookies.com"
+        },
+        {
+            "store": "Insomnia Cookies",
+            "offer": "Free classic cookie in-store or online with any order",
+            "code": "COOKIEDAY",
+            "expiration": "Expires December 4 at 11:59 PM",
+            "link": "https://www.insomniacookies.com"
+        },
+        {
+            "store": "Mrs. Fields",
+            "offer": "Buy 3 classic cookies, get 3 free at all participating locations",
+            "code": "No code needed",
+            "expiration": "Valid December 4 only",
+            "link": "https://www.mrsfields.com"
+        }
+    ]
+}
