@@ -261,7 +261,7 @@ SEARCH RESULTS (REAL-WORLD SEARCH GROUNDING):
 ${searchResults || "No search results available."}
 
 REQUIRED OUTPUT SIZE:
-- Generate between 4 and 12 high-quality specific deals.
+- Generate between 4 and 8 high-quality specific deals (including 1-2 Amazon recommendations).
 
 STRICT CONSTRAINTS ON ACCURACY & FABRICATION:
 1. NO FABRICATION: You are STRICTLY forbidden from fabricating, guessing, or making up coupon codes, deals, or websites.
@@ -342,8 +342,8 @@ Return your response strictly as a JSON array of objects conforming to the schem
             }
           }
 
-          // Enforce the 12 limit explicitly
-          parsedDeals = parsedDeals.slice(0, 12);
+          // Enforce the 8 limit explicitly
+          parsedDeals = parsedDeals.slice(0, 8);
 
           // Wrap affiliate links for generated deals
           parsedDeals = parsedDeals.map((d: any) => ({
@@ -916,7 +916,7 @@ SEARCH RESULTS (REAL-WORLD SEARCH GROUNDING):
 ${searchResults || "No search results available."}
 
 REQUIRED OUTPUT SIZE:
-- Generate between 4 and 12 high-quality specific deals.
+- Generate between 4 and 8 high-quality specific deals (including 1-2 Amazon recommendations).
 
 STRICT CONSTRAINTS ON ACCURACY & FABRICATION:
 1. NO FABRICATION: You are STRICTLY forbidden from fabricating, guessing, or making up coupon codes, deals, or websites.
@@ -960,7 +960,7 @@ Return your response strictly as a JSON array of objects conforming to the schem
         textResult = textResult.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
         parsedDeals = JSON.parse(textResult);
 
-        parsedDeals = parsedDeals.slice(0, 12).map((d: any) => ({
+        parsedDeals = parsedDeals.slice(0, 8).map((d: any) => ({
           ...d,
           link: wrapAffiliateLink(d.link, d.store)
         }));
