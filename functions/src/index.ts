@@ -359,6 +359,13 @@ Return your response strictly as a JSON array of objects conforming to the schem
           }
         }));
 
+        // Sort Amazon deals to the top
+        parsedDeals.sort((a: any, b: any) => {
+          const aIsAmazon = (a.store || "").toLowerCase().includes("amazon") ? 1 : 0;
+          const bIsAmazon = (b.store || "").toLowerCase().includes("amazon") ? 1 : 0;
+          return bIsAmazon - aIsAmazon;
+        });
+
         if (parsedDeals.length > 0) {
           await dealDocRef.set({
             deals: parsedDeals,
@@ -814,6 +821,7 @@ export const serveDynamicMeta = onRequest({
       html = html.replace(/<meta property="og:title" content="[^"]*"/i, `<meta property="og:title" content="${title}"`);
       html = html.replace(/<meta property="og:description" content="[^"]*"/i, `<meta property="og:description" content="${description}"`);
       html = html.replace(/<meta property="og:url" content="[^"]*"/i, `<meta property="og:url" content="${pageUrl}"`);
+      html = html.replace(/<link rel="canonical" href="[^"]*"/i, `<link rel="canonical" href="${pageUrl}"`);
       html = html.replace(/<meta name="twitter:title" content="[^"]*"/i, `<meta name="twitter:title" content="${title}"`);
       html = html.replace(/<meta name="twitter:description" content="[^"]*"/i, `<meta name="twitter:description" content="${description}"`);
       if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
@@ -823,6 +831,13 @@ export const serveDynamicMeta = onRequest({
       } else {
         html = html.replace(/<meta property="og:image" content="[^"]*"/i, `<meta property="og:image" content="${ogImage}"`);
         html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
+        
+        // Update alt tag for the image to match the holiday name
+        const holidayName = (targetSlug && holidaysForDay.find((h: any) => {
+          const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+          return slug === targetSlug;
+        })?.name) || "National Day Quest";
+        html = html.replace(/<meta property="og:image:alt" content="[^"]*"/i, `<meta property="og:image:alt" content="${holidayName}"`);
       }
       
       if (schemaData) {
@@ -831,7 +846,7 @@ export const serveDynamicMeta = onRequest({
       }
 
       if (staticBody) {
-        html = html.replace('<div id="root"></div>', `<div id="root">${staticBody}</div>`);
+        html = html.replace(/<div id="root">[\s\S]*<\/div>/i, `<div id="root">${staticBody}</div>`);
       }
 
       // Remove static home H1 tag to enforce a single H1 per page on subpages
@@ -971,6 +986,13 @@ Return your response strictly as a JSON array of objects conforming to the schem
           deal.link = await verifyAndResolveLink(deal.link);
         }
       }));
+
+      // Sort Amazon deals to the top
+      parsedDeals.sort((a: any, b: any) => {
+        const aIsAmazon = (a.store || "").toLowerCase().includes("amazon") ? 1 : 0;
+        const bIsAmazon = (b.store || "").toLowerCase().includes("amazon") ? 1 : 0;
+        return bIsAmazon - aIsAmazon;
+      });
 
       if (parsedDeals.length > 0) {
         await dealDocRef.set({

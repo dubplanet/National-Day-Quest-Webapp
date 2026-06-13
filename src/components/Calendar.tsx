@@ -9,6 +9,7 @@ import { useSearch } from '../context/SearchContext';
 import { motion, AnimatePresence } from 'motion/react';
 const HolidayDetail = React.lazy(() => import('./HolidayDetail').then(module => ({ default: module.HolidayDetail })));
 import { HolidayLogo } from './HolidayLogo';
+import { HeroSection } from './HeroSection';
 import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
 import { formatDateObjToMMDDYYYY, formatToMMDDYYYY, triggerConfetti, getTimeRemaining, getLocalTimeRemaining } from '../lib/utils';
@@ -16,9 +17,36 @@ import { signInWithGoogle, db } from '../lib/firebase';
 import { doc, updateDoc, arrayUnion, collection, query, onSnapshot } from 'firebase/firestore';
 import { Toast } from './Toast';
 import { claimHolidayReward, checkRewardStatus } from '../services/xpService';
+import holidayContent from '../data/holidayContent.json';
 const DailyTrivia = React.lazy(() => import('./DailyTrivia').then(module => ({ default: module.DailyTrivia })));
 
 const MotionLink = motion(Link);
+
+// ─── Image URL Resolution ─────────────────────────────────────────────────────
+function getHolidayImagePath(name: string): string | null {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const data = (holidayContent as any)[slug];
+  if (!data?.hasImage) return null;
+  // Prefer webp, fallback slug special-case for paperclip
+  const base = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
+  const fmt  = data.imageFormat === 'webp' ? 'webp' : 'jpg';
+  return `/holiday-images/${base}.${fmt}`;
+}
+
+// ─── Category Gradient Fallbacks ─────────────────────────────────────────────
+function getCategoryGradient(categories?: string[]): string {
+  const cat = (categories?.[0] || '').toLowerCase();
+  if (/food|beverage|drink|bake|cook/.test(cat))         return 'bg-gradient-to-br from-orange-500 via-rose-500 to-red-600';
+  if (/animal/.test(cat))                                return 'bg-gradient-to-br from-emerald-500 via-teal-500 to-green-600';
+  if (/health|wellness/.test(cat))                       return 'bg-gradient-to-br from-sky-500 via-blue-500 to-cyan-600';
+  if (/music|art/.test(cat))                             return 'bg-gradient-to-br from-purple-500 via-violet-500 to-fuchsia-600';
+  if (/science|tech|space/.test(cat))                    return 'bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700';
+  if (/sport/.test(cat))                                 return 'bg-gradient-to-br from-yellow-500 via-orange-500 to-amber-600';
+  if (/nature|environment/.test(cat))                    return 'bg-gradient-to-br from-green-500 via-emerald-600 to-teal-700';
+  if (/histor|cultur/.test(cat))                         return 'bg-gradient-to-br from-amber-500 via-yellow-500 to-orange-600';
+  if (/birthday|quest/.test(cat))                        return 'bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600';
+  return 'bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700';
+}
 
 export const CalendarView: React.FC = () => {
   const [isDark, setIsDark] = React.useState(() => document.documentElement.classList.contains('theme-dark'));
@@ -37,6 +65,7 @@ export const CalendarView: React.FC = () => {
   const navigate = useNavigate();
   const { date: dateParam, slug: slugParam } = useParams();
 
+  const calendarRef = React.useRef<HTMLDivElement>(null);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [loading, setLoading] = useState(true);
@@ -725,8 +754,15 @@ export const CalendarView: React.FC = () => {
         </AnimatePresence>
       </React.Suspense>
 
+      {/* ─── Premium Hero Section ─── */}
+      <HeroSection
+        todayEvents={todayHolidays}
+        isDark={isDark}
+        onScrollToCalendar={() => calendarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
+
       {/* NEW Restructured Hero Section */}
-      <div className="flex justify-center w-full min-h-[400px]">
+      <div ref={calendarRef} className="flex justify-center w-full min-h-[400px]">
         {/* Calendar Container */}
         <div className="w-full lg:max-w-4xl shrink-0 space-y-6 md:space-y-8">
           
@@ -948,36 +984,77 @@ export const CalendarView: React.FC = () => {
           <div className="space-y-4">
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-24 bg-slate-50 animate-pulse rounded-3xl border border-slate-100" />
+                <div key={i} className="rounded-[24px] overflow-hidden" style={{ aspectRatio: '16/7' }}>
+                  <div className="w-full h-full bg-gradient-to-r from-slate-100 via-slate-50 to-slate-100 animate-pulse" />
+                </div>
               ))
             ) : selectedHolidays.length > 0 ? (
-              selectedHolidays.map((h) => (
-                <motion.div
-                  key={h.id}
-                  layoutId={h.id}
-                  initial={{ opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  className="p-4 md:p-6 rounded-[24px] md:rounded-[32px] bg-white border-2 border-slate-100 hover:border-indigo-600 transition-all group flex items-center gap-3 md:gap-6 shadow-sm"
-                >
-                  <HolidayLogo name={h.name} categories={h.categories} size="lg" />
+              selectedHolidays.map((h) => {
+                const imgUrl = h.isPersonal ? null : getHolidayImagePath(h.name);
+                return (
+                  <motion.div
+                    key={h.id}
+                    layoutId={h.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                    className="relative overflow-hidden rounded-[24px] md:rounded-[28px] group shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+                    style={{ minHeight: '120px' }}
+                  >
+                    {/* ── Background: image or gradient ── */}
+                    {imgUrl ? (
+                      <img
+                        src={imgUrl}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className={`absolute inset-0 ${h.isPersonal ? 'bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-600' : getCategoryGradient(h.categories)} transition-transform duration-700 group-hover:scale-105`} />
+                    )}
 
-                  <div className="flex-grow min-w-0 flex items-center justify-between gap-3 md:gap-4">
-                    <div className="min-w-0">
-                      <h4 className="text-xs md:text-sm font-black text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight leading-tight break-words">{h.name}</h4>
-                      <p className="text-slate-500 font-bold text-[9px] md:text-[10px] uppercase tracking-wider mt-1 flex items-center gap-2">
-                         {h.isPersonal ? 'Your Event' : 'National Day'}
-                      </p>
+                    {/* ── Dark gradient overlay for text readability ── */}
+                    {imgUrl ? (
+                      /* Original image lighting is preserved. Minimal subtle vignette at the very bottom edge */
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
+                    ) : (
+                      <>
+                        <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/10" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                      </>
+                    )}
+
+                    {/* ── Content overlay ── */}
+                    <div className="relative z-10 p-4 md:p-5 flex items-center justify-between gap-4" style={{ minHeight: '120px' }}>
+                      <div className="min-w-0 flex-1">
+                        <p className={`!text-white text-[10px] font-black uppercase tracking-[0.2em] mb-1.5 ${imgUrl ? 'text-shadow-outline' : 'opacity-90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]'}`}>
+                          {h.isPersonal ? '⭐ Your Event' : '🎯 National Day'}
+                        </p>
+                        <h4 className={`!text-white leading-tight break-words uppercase ${imgUrl ? 'font-bebas text-xl md:text-3xl tracking-widest text-shadow-outline' : 'font-black text-base md:text-lg lg:text-xl drop-shadow-[0_2px_10px_rgba(0,0,0,1)]'}`}>
+                          {h.name}
+                        </h4>
+                        {(() => {
+                          const displayCats = (h.categories || []).filter(c => !/national day|holiday|quest/i.test(c));
+                          if (displayCats.length === 0) return null;
+                          return (
+                            <p className={`!text-white text-[10px] font-black uppercase tracking-wider mt-1.5 ${imgUrl ? 'text-shadow-outline' : 'opacity-85 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]'}`}>
+                              {displayCats.slice(0, 2).join(' · ')}
+                            </p>
+                          );
+                        })()}
+                      </div>
+
+                      <Link
+                        to={`/${h.date}/${getSlug(h.name)}`}
+                        className="shrink-0 px-4 py-2.5 rounded-2xl font-black text-[9px] uppercase tracking-widest transition-all duration-200 border border-white/30 bg-white/15 backdrop-blur-sm text-white hover:bg-white hover:text-slate-900 hover:border-white shadow-lg"
+                      >
+                        Details →
+                      </Link>
                     </div>
-
-                    <Link 
-                      to={`/${h.date}/${getSlug(h.name)}`}
-                      className="px-4 py-2.5 md:px-5 md:py-2.5 bg-indigo-600 text-white rounded-xl font-black text-[9px] md:text-[10px] uppercase tracking-widest transition-all shrink-0 shadow-sm hover:bg-indigo-700"
-                    >
-                      Details
-                    </Link>
-                  </div>
-                </motion.div>
-              ))
+                  </motion.div>
+                );
+              })
             ) : (
               <div className="py-20 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200">
                 <div className="flex justify-center mb-4">
@@ -1041,26 +1118,46 @@ export const CalendarView: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {holidaySearchResults.length > 0 ? (
-                    holidaySearchResults.map((h) => (
-                      <motion.div
-                        key={h.id}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="p-5 bg-white rounded-3xl border border-slate-200 hover:border-indigo-600 transition-all group flex items-start gap-4 shadow-sm"
-                      >
-                        <HolidayLogo name={h.name} categories={h.categories} size="sm" />
-                        <div className="flex-grow min-w-0">
-                           <h5 className="font-black text-sm text-slate-900 truncate uppercase tracking-tight">{h.name}</h5>
-                           <p className="text-[10px] font-bold text-slate-400 mt-1">{formatToMMDDYYYY(h.date)}</p>
-                           <Link 
-                             to={`/${h.date}/${getSlug(h.name)}`}
-                             className="mt-3 text-[9px] font-black uppercase text-indigo-600 hover:text-indigo-800 transition-colors tracking-widest"
-                           >
-                             View Details →
-                           </Link>
-                        </div>
-                      </motion.div>
-                    ))
+                    holidaySearchResults.map((h) => {
+                      const imgUrl = getHolidayImagePath(h.name);
+                      return (
+                        <motion.div
+                          key={h.id}
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          className="relative overflow-hidden rounded-3xl group shadow-sm hover:shadow-lg transition-all duration-300"
+                        >
+                          {/* Image or gradient thumbnail */}
+                          <div className="relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
+                            {imgUrl ? (
+                              <img
+                                src={imgUrl}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className={`w-full h-full ${getCategoryGradient(h.categories)} flex items-center justify-center transition-transform duration-500 group-hover:scale-105`}>
+                                <HolidayLogo name={h.name} categories={h.categories} size="sm" />
+                              </div>
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                            <span className="absolute bottom-2 left-3 !text-white/90 text-[10px] font-black uppercase tracking-widest drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">{formatToMMDDYYYY(h.date)}</span>
+                          </div>
+                          {/* Text info */}
+                          <div className="p-3 bg-white border-x border-b border-slate-100 rounded-b-3xl">
+                            <h5 className="font-black text-xs text-slate-900 leading-tight uppercase tracking-tight line-clamp-2">{h.name}</h5>
+                            <Link
+                              to={`/${h.date}/${getSlug(h.name)}`}
+                              className="mt-2 inline-block text-[9px] font-black uppercase text-indigo-600 hover:text-indigo-800 transition-colors tracking-widest"
+                            >
+                              View Details →
+                            </Link>
+                          </div>
+                        </motion.div>
+                      );
+                    })
                   ) : (
                     <div className="col-span-full py-12 text-center text-slate-400 font-bold">
                        No matches found. Try a different keyword!

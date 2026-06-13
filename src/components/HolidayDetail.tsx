@@ -150,7 +150,9 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       imgSrc = customImageUrl;
     } else if (hasGeneratedImage) {
       const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
-      imgSrc = `/holiday-images/${imgFilename}.jpg?v=2`;
+      // Prefer WebP (smaller/faster), fall back to jpg for older generated images
+      const fmt = localData.imageFormat === 'webp' ? 'webp' : 'jpg';
+      imgSrc = `/holiday-images/${imgFilename}.${fmt}`;
     } else if (holiday.name.toLowerCase().includes('hamburger')) {
       imgSrc = "/hamburger-day-og.jpg";
     } else if (holiday.name.toLowerCase().includes('brisket')) {
@@ -932,47 +934,6 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
             <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
               {/* Content Column */}
               <div className="flex-grow space-y-6">
-              <div className="mb-2">
-                <div className="flex items-center gap-3 mb-1.5">
-                  <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[9px] font-black uppercase tracking-widest leading-none border border-indigo-100">
-                    {holiday.category}
-                  </span>
-                  <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest">{formatToMMDDYYYY(holiday.date)}</span>
-                </div>
-                <h1 className="text-2xl md:text-3xl font-black text-slate-900 leading-tight uppercase tracking-tight">{holiday.name}</h1>
-                <div className="flex items-start justify-between gap-4 mt-3">
-                  <p className="text-slate-700 leading-relaxed font-bold text-base md:text-lg flex-grow">
-                    {holiday.description.replace(/Tap details to learn more!/gi, '').trim()}
-                  </p>
-                  {(!user || user.uid.startsWith('guest_')) ? (
-                    <button
-                      onClick={handleCopyLink}
-                      className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
-                      title="Copy page link"
-                    >
-                      {copiedLink ? (
-                        <Check className="w-4 h-4 text-emerald-500" />
-                      ) : (
-                        <LinkIcon className="w-4 h-4" />
-                      )}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={handleCopyDescription}
-                      className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
-                      title="Copy description text"
-                    >
-                      {copiedDescription ? (
-                        <Check className="w-4 h-4 text-emerald-500" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Render custom override image or dynamic generated images if available */}
               {(() => {
                 const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
                 const localData = (holidayContent as any)[slug] || {};
@@ -986,7 +947,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   imgAlt = `${holiday.name} Custom Celebration`;
                 } else if (hasGeneratedImage) {
                   const imgFilename = slug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : slug;
-                  imgSrc = `/holiday-images/${imgFilename}.jpg?v=2`;
+                  const fmt = localData.imageFormat === 'webp' ? 'webp' : 'jpg';
+                  imgSrc = `/holiday-images/${imgFilename}.${fmt}`;
                 } else if (holiday.name.toLowerCase().includes('hamburger')) {
                   imgSrc = "/hamburger-day-og.jpg";
                 } else if (holiday.name.toLowerCase().includes('brisket')) {
@@ -995,170 +957,216 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                   imgSrc = "/amnesty-day-og.jpg";
                 }
 
-                if (!imgSrc) {
-                  if (isAdmin) {
-                    return (
-                      <div className="w-full my-2 relative">
-                        <motion.div
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="w-full rounded-[2rem] border-2 border-dashed border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors relative overflow-hidden"
-                        >
-                          <button
-                            onClick={() => fileInputRef.current?.click()}
-                            className="w-full py-12 flex flex-col items-center justify-center gap-3 text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer border-none bg-transparent"
-                          >
-                            <div className="p-3 bg-white rounded-full shadow-sm border border-slate-100">
-                              <Camera className="w-6 h-6 text-slate-500" />
-                            </div>
-                            <span className="text-xs font-black uppercase tracking-wider">Add Holiday Photo</span>
-                          </button>
-                        </motion.div>
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          onChange={handleImageUpload}
-                          accept="image/*"
-                          className="hidden"
+                return (
+                  <>
+                    {imgSrc ? (
+                      <div className="w-full my-2 relative group overflow-hidden rounded-[2.5rem] border border-slate-100 shadow-md h-[260px] md:h-[380px]">
+                        <img
+                          src={imgSrc}
+                          alt={imgAlt}
+                          className="absolute inset-0 w-full h-full object-cover hover:scale-[1.01] transition-transform duration-500"
+                          style={{
+                            objectPosition: isRepositioning ? `50% ${tempYPosition}%` : (customImagePosition || '50% 50%')
+                          }}
                         />
+                        {/* CSS Text Overlay: Centered uppercase display title directly on top of original image */}
+                        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center select-none pointer-events-none z-10">
+                          <h1 className="!text-white font-bebas text-3xl md:text-5xl lg:text-6xl uppercase tracking-widest leading-none text-shadow-outline max-w-3xl">
+                            {holiday.name}
+                          </h1>
+                        </div>
+                        {/* Admin controls overlay */}
+                        {isAdmin && !isRepositioning && (
+                          <>
+                            <button
+                              onClick={() => setShowEditDropdown(!showEditDropdown)}
+                              className="absolute bottom-4 right-4 z-20 flex items-center gap-2 px-3 py-2 bg-white/90 hover:bg-white text-slate-800 rounded-full text-[10px] font-black uppercase tracking-wider shadow-lg border border-slate-200/50 backdrop-blur-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+                            >
+                              <Camera className="w-3.5 h-3.5" />
+                              <span>Edit photo</span>
+                            </button>
+
+                            {/* Dropdown Menu */}
+                            {showEditDropdown && (
+                              <div
+                                ref={dropdownRef}
+                                className="absolute bottom-14 right-4 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/50 py-1.5 min-w-[160px] z-30 transition-all origin-bottom-right duration-200"
+                              >
+                                <button
+                                  onClick={() => {
+                                    setShowEditDropdown(false);
+                                    fileInputRef.current?.click();
+                                  }}
+                                  className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-2.5 cursor-pointer border-none bg-transparent"
+                                >
+                                  <Upload className="w-3.5 h-3.5 text-slate-500" />
+                                  <span>Upload photo</span>
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setShowEditDropdown(false);
+                                    setIsRepositioning(true);
+                                  }}
+                                  className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-2.5 cursor-pointer border-none bg-transparent"
+                                >
+                                  <Move className="w-3.5 h-3.5 text-slate-500" />
+                                  <span>Reposition photo</span>
+                                </button>
+                                {customImageUrl && (
+                                  <button
+                                    onClick={() => {
+                                      setShowEditDropdown(false);
+                                      handleImageRemove();
+                                    }}
+                                    className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors flex items-center gap-2.5 cursor-pointer border-t border-slate-100/50 border-none bg-transparent"
+                                  >
+                                    <Trash className="w-3.5 h-3.5 text-rose-500" />
+                                    <span>Remove photo</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            <input
+                              type="file"
+                              ref={fileInputRef}
+                              onChange={handleImageUpload}
+                              accept="image/*"
+                              className="hidden"
+                            />
+                          </>
+                        )}
+
+                        {/* Repositioning Control Overlay */}
+                        {isRepositioning && (
+                          <div className="absolute inset-x-0 bottom-0 bg-slate-950/85 backdrop-blur-md p-4 flex flex-col gap-2 rounded-b-[2.5rem] z-20 transition-all border-t border-white/10">
+                            <div className="flex justify-between items-center text-white text-[10px] font-black uppercase tracking-wider">
+                              <span>Adjust Position (Vertical)</span>
+                              <span className="font-mono text-amber-400">{tempYPosition}%</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0"
+                              max="100"
+                              value={tempYPosition}
+                              onChange={(e) => setTempYPosition(parseInt(e.target.value, 10))}
+                              className="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                            />
+                            <div className="flex gap-2 mt-2">
+                              <button
+                                onClick={handleSavePosition}
+                                disabled={savingPosition}
+                                className="flex-grow py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer border-none font-bold"
+                              >
+                                {savingPosition ? 'Saving...' : 'Save'}
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setIsRepositioning(false);
+                                  // Reset temp to saved
+                                  const yPart = customImagePosition.split(' ')[1] || '50%';
+                                  const yVal = parseInt(yPart.replace('%', ''), 10);
+                                  setTempYPosition(isNaN(yVal) ? 50 : yVal);
+                                }}
+                                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer border-none font-bold"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Uploading progress spinner */}
                         {uploadingImage && (
-                          <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold z-20 rounded-[2rem]">
+                          <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold z-20 rounded-[2.5rem]">
                             <div className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent mb-2" />
                             <span>Uploading...</span>
                           </div>
                         )}
                       </div>
-                    );
-                  }
-                  return null;
-                }
-
-                return (
-                  <div className="w-full my-2 relative group overflow-visible">
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="w-full rounded-[2rem] overflow-hidden border border-slate-100 shadow-md"
-                    >
-                      <img
-                        src={imgSrc}
-                        alt={imgAlt}
-                        className="w-full h-[240px] md:h-[320px] object-cover hover:scale-[1.01] transition-transform duration-500"
-                        style={{
-                          objectPosition: isRepositioning ? `50% ${tempYPosition}%` : (customImagePosition || '50% 50%')
-                        }}
-                      />
-                    </motion.div>
-
-                    {/* Admin controls overlay */}
-                    {isAdmin && !isRepositioning && (
-                      <>
-                        <button
-                          onClick={() => setShowEditDropdown(!showEditDropdown)}
-                          className="absolute bottom-4 right-4 z-20 flex items-center gap-2 px-3 py-2 bg-white/90 hover:bg-white text-slate-800 rounded-full text-[10px] font-black uppercase tracking-wider shadow-lg border border-slate-200/50 backdrop-blur-md transition-all cursor-pointer hover:scale-105 active:scale-95"
-                        >
-                          <Camera className="w-3.5 h-3.5" />
-                          <span>Edit photo</span>
-                        </button>
-
-                        {/* Dropdown Menu */}
-                        {showEditDropdown && (
-                          <div
-                            ref={dropdownRef}
-                            className="absolute bottom-14 right-4 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/50 py-1.5 min-w-[160px] z-30 transition-all origin-bottom-right duration-200"
+                    ) : (
+                      isAdmin && (
+                        <div className="w-full my-2 relative">
+                          <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="w-full rounded-[2rem] border-2 border-dashed border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors relative overflow-hidden"
                           >
                             <button
-                              onClick={() => {
-                                setShowEditDropdown(false);
-                                fileInputRef.current?.click();
-                              }}
-                              className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-2.5 cursor-pointer border-none bg-transparent"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="w-full py-12 flex flex-col items-center justify-center gap-3 text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer border-none bg-transparent"
                             >
-                              <Upload className="w-3.5 h-3.5 text-slate-500" />
-                              <span>Upload photo</span>
+                              <div className="p-3 bg-white rounded-full shadow-sm border border-slate-100">
+                                <Camera className="w-6 h-6 text-slate-500" />
+                              </div>
+                              <span className="text-xs font-black uppercase tracking-wider">Add Holiday Photo</span>
                             </button>
-                            <button
-                              onClick={() => {
-                                setShowEditDropdown(false);
-                                setIsRepositioning(true);
-                              }}
-                              className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-2.5 cursor-pointer border-none bg-transparent"
-                            >
-                              <Move className="w-3.5 h-3.5 text-slate-500" />
-                              <span>Reposition photo</span>
-                            </button>
-                            {customImageUrl && (
-                              <button
-                                onClick={() => {
-                                  setShowEditDropdown(false);
-                                  handleImageRemove();
-                                }}
-                                className="w-full px-4 py-2.5 text-left text-[10px] font-black uppercase tracking-wider text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors flex items-center gap-2.5 cursor-pointer border-t border-slate-100/50 border-none bg-transparent"
-                              >
-                                <Trash className="w-3.5 h-3.5 text-rose-500" />
-                                <span>Remove</span>
-                              </button>
+                          </motion.div>
+                          <input
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleImageUpload}
+                            accept="image/*"
+                            className="hidden"
+                          />
+                          {uploadingImage && (
+                            <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold z-20 rounded-[2rem]">
+                              <div className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent mb-2" />
+                              <span>Uploading...</span>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    )}
+
+                    {/* Metadata & Description */}
+                    <div className="mb-2">
+                      <div className="flex items-center gap-3 mb-1.5">
+                        <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-600 rounded-full text-[9px] font-black uppercase tracking-widest leading-none border border-indigo-100">
+                          {holiday.category}
+                        </span>
+                        <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-widest">{formatToMMDDYYYY(holiday.date)}</span>
+                      </div>
+                      
+                      {/* Name section: Only renders below in black if there is no top image to overlay onto */}
+                      {!imgSrc && (
+                        <h1 className="text-2xl md:text-3xl font-black text-slate-900 leading-tight uppercase tracking-tight mb-2">
+                          {holiday.name}
+                        </h1>
+                      )}
+
+                      <div className="flex items-start justify-between gap-4 mt-3">
+                        <p className="text-slate-700 leading-relaxed font-bold text-base md:text-lg flex-grow">
+                          {holiday.description.replace(/Tap details to learn more!/gi, '').trim()}
+                        </p>
+                        {(!user || user.uid.startsWith('guest_')) ? (
+                          <button
+                            onClick={handleCopyLink}
+                            className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
+                            title="Copy page link"
+                          >
+                            {copiedLink ? (
+                              <Check className="w-4 h-4 text-emerald-500" />
+                            ) : (
+                              <LinkIcon className="w-4 h-4" />
                             )}
-                          </div>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={handleCopyDescription}
+                            className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all shrink-0 mt-1 cursor-pointer animate-none hover:scale-105 active:scale-95"
+                            title="Copy description text"
+                          >
+                            {copiedDescription ? (
+                              <Check className="w-4 h-4 text-emerald-500" />
+                            ) : (
+                              <Copy className="w-4 h-4" />
+                            )}
+                          </button>
                         )}
-
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          onChange={handleImageUpload}
-                          accept="image/*"
-                          className="hidden"
-                        />
-                      </>
-                    )}
-
-                    {/* Repositioning Control Overlay */}
-                    {isRepositioning && (
-                      <div className="absolute inset-x-0 bottom-0 bg-slate-950/85 backdrop-blur-md p-4 flex flex-col gap-2 rounded-b-[2rem] z-20 transition-all border-t border-white/10">
-                        <div className="flex justify-between items-center text-white text-[10px] font-black uppercase tracking-wider">
-                          <span>Adjust Position (Vertical)</span>
-                          <span className="font-mono text-amber-400">{tempYPosition}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          value={tempYPosition}
-                          onChange={(e) => setTempYPosition(parseInt(e.target.value, 10))}
-                          className="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
-                        />
-                        <div className="flex gap-2 mt-2">
-                          <button
-                            onClick={handleSavePosition}
-                            disabled={savingPosition}
-                            className="flex-grow py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer border-none font-bold"
-                          >
-                            {savingPosition ? 'Saving...' : 'Save'}
-                          </button>
-                          <button
-                            onClick={() => {
-                              setIsRepositioning(false);
-                              // Reset temp to saved
-                              const yPart = customImagePosition.split(' ')[1] || '50%';
-                              const yVal = parseInt(yPart.replace('%', ''), 10);
-                              setTempYPosition(isNaN(yVal) ? 50 : yVal);
-                            }}
-                            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-colors cursor-pointer border-none font-bold"
-                          >
-                            Cancel
-                          </button>
-                        </div>
                       </div>
-                    )}
-
-                    {/* Uploading progress spinner */}
-                    {uploadingImage && (
-                      <div className="absolute inset-0 bg-black/45 backdrop-blur-sm flex flex-col items-center justify-center text-white text-xs font-semibold z-20 rounded-[2rem]">
-                        <div className="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent mb-2" />
-                        <span>Uploading...</span>
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  </>
                 );
               })()}
 

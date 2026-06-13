@@ -437,7 +437,7 @@ async function run() {
 
     const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
     html = html.replace('</head>', `${schemaTag}\n</head>`);
-    html = html.replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
+    html = html.replace(/<div id="root">[\s\S]*<\/div>/i, `<div id="root">${page.body}</div>`);
     // Remove static home H1 tag to enforce a single H1 per page
     html = html.replace(/<h1 id="static-seo-h1"[\s\S]*?<\/h1>/i, "");
 

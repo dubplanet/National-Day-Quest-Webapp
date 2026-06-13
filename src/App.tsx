@@ -61,10 +61,10 @@ export default function App() {
           <ScrollToTop />
           <Layout>
             <Suspense fallback={
-              <div className="min-h-[60vh] flex items-center justify-center bg-slate-50">
+              <div className="min-h-[60vh] flex items-center justify-center" style={{background: 'transparent'}}>
                 <div className="flex flex-col items-center gap-4">
-                  <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-slate-400 font-bold tracking-tight text-sm uppercase">Loading Quest...</span>
+                  <div className="w-10 h-10 border-[3px] border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+                  <span className="text-slate-400 font-bold tracking-widest text-xs uppercase">Loading Quest…</span>
                 </div>
               </div>
             }>
