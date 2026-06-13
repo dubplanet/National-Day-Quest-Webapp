@@ -22,6 +22,9 @@
   ],
   "hosting": {
     "public": "dist",
+    "predeploy": [
+      "npm.cmd run build"
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",
