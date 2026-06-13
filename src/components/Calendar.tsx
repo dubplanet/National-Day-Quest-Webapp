@@ -992,14 +992,17 @@ export const CalendarView: React.FC = () => {
               selectedHolidays.map((h) => {
                 const imgUrl = h.isPersonal ? null : getHolidayImagePath(h.name);
                 return (
-                  <motion.div
+                  <MotionLink
                     key={h.id}
+                    to={`/${h.date}/${getSlug(h.name)}`}
                     layoutId={h.id}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                    className="relative overflow-hidden rounded-[24px] md:rounded-[28px] group shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+                    className="relative overflow-hidden rounded-[24px] md:rounded-[28px] group shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer block"
                     style={{ minHeight: '120px' }}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.98 }}
                   >
                     {/* ── Background: image or gradient ── */}
                     {imgUrl ? (
@@ -1016,7 +1019,6 @@ export const CalendarView: React.FC = () => {
 
                     {/* ── Dark gradient overlay for text readability ── */}
                     {imgUrl ? (
-                      /* Original image lighting is preserved. Minimal subtle vignette at the very bottom edge */
                       <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
                     ) : (
                       <>
@@ -1045,14 +1047,12 @@ export const CalendarView: React.FC = () => {
                         })()}
                       </div>
 
-                      <Link
-                        to={`/${h.date}/${getSlug(h.name)}`}
-                        className="shrink-0 px-4 py-2.5 rounded-2xl font-black text-[9px] uppercase tracking-widest transition-all duration-200 border border-white/30 bg-white/15 backdrop-blur-sm text-white hover:bg-white hover:text-slate-900 hover:border-white shadow-lg"
-                      >
-                        Details →
-                      </Link>
+                      {/* Arrow affordance — visual only, whole card is the link */}
+                      <div className="shrink-0 w-9 h-9 rounded-2xl flex items-center justify-center border border-white/30 bg-white/15 backdrop-blur-sm text-white group-hover:bg-white group-hover:text-slate-900 group-hover:border-white transition-all duration-200 shadow-lg">
+                        <span className="text-sm font-black">→</span>
+                      </div>
                     </div>
-                  </motion.div>
+                  </MotionLink>
                 );
               })
             ) : (
