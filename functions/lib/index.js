@@ -48,6 +48,7 @@ const holidayContent_json_1 = __importDefault(require("./data/holidayContent.jso
 const curatedDeals_json_1 = __importDefault(require("./data/curatedDeals.json"));
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+// Deploy hook timestamp: 2026-06-13T21:02:00-04:00
 // Initialize Firebase Admin SDK
 (0, app_1.initializeApp)();
 const db = (0, firestore_1.getFirestore)("ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a");

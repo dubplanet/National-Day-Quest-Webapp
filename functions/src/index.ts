@@ -10,6 +10,8 @@ import curatedDeals from "./data/curatedDeals.json";
 import * as fs from "fs";
 import * as path from "path";
 
+// Deploy hook timestamp: 2026-06-13T21:02:00-04:00
+
 // Initialize Firebase Admin SDK
 initializeApp();
 const db = getFirestore("ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a");
