@@ -969,7 +969,7 @@ export const CalendarView: React.FC = () => {
 
         {/* Center / Right Section Removed as requested */}
       </div>
-      <div className="pt-8">
+      <div>
         {/* List Column: Daily Quest Discovery */}
         <div className="space-y-8">
           <div className="space-y-2 border-l-4 border-indigo-600 pl-6">
