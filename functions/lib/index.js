@@ -607,7 +607,7 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
                     }
                 });
             }
-            let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
+            let ogImage = 'https://nationaldayquest.com/og-banner.jpg';
             let staticBody = "";
             if (targetSlug) {
                 // Find specific holiday matching slug
@@ -632,7 +632,7 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
                         console.warn("Firestore holiday image fetch failed, using fallbacks:", dbErr.message);
                     }
                     // 2. Fallbacks
-                    if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
+                    if (ogImage === 'https://nationaldayquest.com/og-banner.jpg') {
                         const localData = holidayContent_json_1.default[targetSlug] || {};
                         const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
                         if (hasGeneratedImage) {
@@ -827,8 +827,8 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
                 html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
                 // Inject/update image dimensions and type for full social media compliance
                 const ogImgType = ogImage.endsWith('.webp') ? 'image/webp' : ogImage.endsWith('.png') ? 'image/png' : 'image/jpeg';
-                const ogImgWidth = '1200';
-                const ogImgHeight = '630';
+                const ogImgWidth = ogImage.endsWith('.webp') ? '800' : '1200';
+                const ogImgHeight = ogImage.endsWith('.webp') ? '450' : '630';
                 if (html.includes('property="og:image:width"')) {
                     html = html.replace(/<meta property="og:image:width" content="[^"]*"/i, `<meta property="og:image:width" content="${ogImgWidth}"`);
                     html = html.replace(/<meta property="og:image:height" content="[^"]*"/i, `<meta property="og:image:height" content="${ogImgHeight}"`);

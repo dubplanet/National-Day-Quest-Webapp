@@ -341,7 +341,7 @@ async function startServer() {
               }
               
               // 2. Fallbacks
-              if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
+              if (ogImage === 'https://nationaldayquest.com/og-banner.jpg') {
                 const localData = (holidayContent as any)[targetSlug] || {};
                 const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
                 

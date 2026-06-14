@@ -613,7 +613,7 @@ export const serveDynamicMeta = onRequest({
         });
       }
       
-      let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
+      let ogImage = 'https://nationaldayquest.com/og-banner.jpg';
       let staticBody = "";
 
       if (targetSlug) {
@@ -641,7 +641,7 @@ export const serveDynamicMeta = onRequest({
           }
           
           // 2. Fallbacks
-          if (ogImage === 'https://nationaldayquest.com/logo_transparent.png') {
+          if (ogImage === 'https://nationaldayquest.com/og-banner.jpg') {
             const localData = (holidayContent as any)[targetSlug] || {};
             const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
             
@@ -839,8 +839,8 @@ export const serveDynamicMeta = onRequest({
         html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
         // Inject/update image dimensions and type for full social media compliance
         const ogImgType = ogImage.endsWith('.webp') ? 'image/webp' : ogImage.endsWith('.png') ? 'image/png' : 'image/jpeg';
-        const ogImgWidth = '1200';
-        const ogImgHeight = '630';
+        const ogImgWidth = ogImage.endsWith('.webp') ? '800' : '1200';
+        const ogImgHeight = ogImage.endsWith('.webp') ? '450' : '630';
         if (html.includes('property="og:image:width"')) {
           html = html.replace(/<meta property="og:image:width" content="[^"]*"/i, `<meta property="og:image:width" content="${ogImgWidth}"`);
           html = html.replace(/<meta property="og:image:height" content="[^"]*"/i, `<meta property="og:image:height" content="${ogImgHeight}"`);
