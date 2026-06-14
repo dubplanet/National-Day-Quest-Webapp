@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { format } from 'date-fns';
 import { Sparkles, ChevronDown, CalendarDays, Star } from 'lucide-react';
@@ -152,11 +153,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           {/* Featured event mini-card */}
           {featured && (() => {
             const imgPath = getHolidayImagePath(featured.name);
+            const slug = featured.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
             return (
-              <div className={`flex items-center gap-3 px-5 py-3 rounded-2xl border
-                ${isDark
-                  ? 'bg-gradient-to-r from-indigo-900/40 to-violet-900/30 border-indigo-700/30'
-                  : 'bg-gradient-to-r from-indigo-50 to-violet-50 border-indigo-100'}`}
+              <Link
+                to={`/${featured.date}/${slug}`}
+                className={`flex items-center gap-3 px-5 py-3 rounded-2xl border transition-all duration-300 hover:scale-[1.03] active:scale-[0.97] hover:shadow-md cursor-pointer
+                  ${isDark
+                    ? 'bg-gradient-to-r from-indigo-900/40 to-violet-900/30 border-indigo-700/30 hover:border-indigo-500/50'
+                    : 'bg-gradient-to-r from-indigo-50 to-violet-50 border-indigo-100 hover:border-indigo-300'}`}
               >
                 {imgPath ? (
                   <img
@@ -177,7 +181,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   </p>
                 </div>
                 <Star className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
-              </div>
+              </Link>
             );
           })()}
         </motion.div>

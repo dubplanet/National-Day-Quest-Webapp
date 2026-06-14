@@ -766,19 +766,7 @@ export const CalendarView: React.FC = () => {
         {/* Calendar Container */}
         <div className="w-full lg:max-w-4xl shrink-0 space-y-6 md:space-y-8">
           
-          <motion.div 
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, ease: "easeOut" }}
-            className="text-center pt-4 md:pt-8"
-          >
-            <h1 
-              className="text-3xl md:text-5xl lg:text-6xl font-light text-[#001f3f] tracking-tight leading-tight"
-              id="main-seo-header"
-            >
-              What national day is today? <span className="quest-date font-black">{format(new Date(), 'MM/dd/yyyy')}</span>
-            </h1>
-          </motion.div>
+
 
           {/* Redesigned Slim Countdown Banner */}
           <AnimatePresence mode="wait">
@@ -941,7 +929,7 @@ export const CalendarView: React.FC = () => {
                     {/* Hover Tooltip */}
                     {holidaysCount > 0 && (
                       <div className={`
-                        absolute bottom-full mb-3 w-56 bg-slate-900 text-white p-4 rounded-2xl text-[10px] pointer-events-none opacity-0 group-hover/day:opacity-100 transition-all z-50 shadow-2xl transform translate-y-1 group-hover/day:translate-y-0
+                        absolute bottom-full mb-3 w-56 bg-slate-900 text-white p-4 rounded-2xl text-[10px] pointer-events-none opacity-0 group-hover/day:opacity-100 group-focus/day:opacity-100 group-active/day:opacity-100 transition-all z-50 shadow-2xl transform translate-y-1 group-hover/day:translate-y-0
                         ${day.getDay() <= 1 ? 'left-0 translate-x-0' : day.getDay() >= 5 ? 'right-0 translate-x-0 left-auto' : 'left-1/2 -translate-x-1/2'}
                       `}>
                         <div className="text-[9px] font-black uppercase tracking-[0.2em] text-indigo-400 mb-2 font-sans">Events On This Day</div>
