@@ -311,7 +311,7 @@ async function startServer() {
             });
           }
           
-          let ogImage = 'https://nationaldayquest.com/logo_transparent.png';
+          let ogImage = 'https://nationaldayquest.com/og-banner.jpg';
 
           if (targetSlug) {
             // Find specific holiday matching slug
@@ -347,7 +347,8 @@ async function startServer() {
                 
                 if (hasGeneratedImage) {
                   const imgFilename = targetSlug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : targetSlug;
-                  ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.jpg?v=2`;
+                  const imgExt = localData.imageFormat === 'webp' ? 'webp' : 'jpg';
+                  ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.${imgExt}`;
                 } else if (targetSlug.includes('hamburger')) {
                   ogImage = "https://nationaldayquest.com/hamburger-day-og.jpg";
                 } else if (targetSlug.includes('brisket')) {
@@ -444,9 +445,28 @@ async function startServer() {
             // Remove default og:image and twitter:image tags so social platforms don't fallback to the generic logo
             html = html.replace(/<meta property="og:image"[^>]*>/i, "");
             html = html.replace(/<meta name="twitter:image"[^>]*>/i, "");
+            html = html.replace(/<meta property="og:image:width"[^>]*>/i, "");
+            html = html.replace(/<meta property="og:image:height"[^>]*>/i, "");
+            html = html.replace(/<meta property="og:image:type"[^>]*>/i, "");
           } else {
             html = html.replace(/<meta property="og:image" content="[^"]*"/i, `<meta property="og:image" content="${ogImage}"`);
             html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
+            // Inject/update image dimensions and type for full social media compliance
+            const ogImgType   = ogImage.endsWith('.webp') ? 'image/webp' : ogImage.endsWith('.png') ? 'image/png' : 'image/jpeg';
+            // WebP holiday images are 800×450; the OG-specific JPGs are 1200×630
+            const ogImgWidth  = ogImage.endsWith('.webp') ? '800'  : '1200';
+            const ogImgHeight = ogImage.endsWith('.webp') ? '450'  : '630';
+            if (html.includes('property="og:image:width"')) {
+              html = html.replace(/<meta property="og:image:width" content="[^"]*"/i, `<meta property="og:image:width" content="${ogImgWidth}"`);
+              html = html.replace(/<meta property="og:image:height" content="[^"]*"/i, `<meta property="og:image:height" content="${ogImgHeight}"`);
+              html = html.replace(/<meta property="og:image:type" content="[^"]*"/i, `<meta property="og:image:type" content="${ogImgType}"`);
+            } else {
+              // Insert after og:image:alt
+              html = html.replace(
+                /<meta property="og:image:alt" content="[^"]*"\s*\/>/i,
+                `<meta property="og:image:alt" content="National Day Quest" />\n    <meta property="og:image:width" content="${ogImgWidth}" />\n    <meta property="og:image:height" content="${ogImgHeight}" />\n    <meta property="og:image:type" content="${ogImgType}" />`
+              );
+            }
           }
           
           if (schemaData) {

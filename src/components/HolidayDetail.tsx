@@ -175,8 +175,21 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       element.setAttribute('content', content);
     };
 
+    // Determine image MIME type for og:image:type
+    const ogImgType = absoluteImgUrl.includes('.webp') ? 'image/webp'
+      : absoluteImgUrl.includes('.png') ? 'image/png'
+      : 'image/jpeg';
+
     updateMetaTag('meta[property="og:image"]', 'property', 'og:image', absoluteImgUrl);
+    // WebP holiday images are 800×450; OG-specific JPGs are 1200×630
+    const ogImgW = absoluteImgUrl.endsWith('.webp') ? '800'  : '1200';
+    const ogImgH = absoluteImgUrl.endsWith('.webp') ? '450'  : '630';
+    updateMetaTag('meta[property="og:image:width"]',  'property', 'og:image:width',  ogImgW);
+    updateMetaTag('meta[property="og:image:height"]', 'property', 'og:image:height', ogImgH);
+    updateMetaTag('meta[property="og:image:type"]', 'property', 'og:image:type', ogImgType);
+    updateMetaTag('meta[property="og:image:alt"]', 'property', 'og:image:alt', holiday.name);
     updateMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', absoluteImgUrl);
+    updateMetaTag('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', holiday.name);
 
     const formattedDate = formatToMMDDYYYY(holiday.date);
     const seoTitle = `${holiday.name} | ${formattedDate} | National Day Quest`;
@@ -193,8 +206,11 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
     return () => {
       document.title = `What national day is today? ${formattedDate}`;
-      updateMetaTag('meta[property="og:image"]', 'property', 'og:image', 'https://nationaldayquest.com/logo_transparent.png');
-      updateMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', 'https://nationaldayquest.com/logo_transparent.png');
+      updateMetaTag('meta[property="og:image"]', 'property', 'og:image', 'https://nationaldayquest.com/og-banner.jpg');
+      updateMetaTag('meta[property="og:image:type"]', 'property', 'og:image:type', 'image/jpeg');
+      updateMetaTag('meta[property="og:image:alt"]', 'property', 'og:image:alt', 'National Day Quest Logo');
+      updateMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', 'https://nationaldayquest.com/og-banner.jpg');
+      updateMetaTag('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', 'National Day Quest Logo');
       updateMetaTag('meta[property="og:title"]', 'property', 'og:title', `What national day is today? ${formattedDate}`);
       updateMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', `What national day is today? ${formattedDate}`);
       updateMetaTag('meta[property="og:url"]', 'property', 'og:url', `${window.location.origin}/${holiday.date}`);

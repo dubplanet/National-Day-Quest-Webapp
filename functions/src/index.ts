@@ -647,7 +647,8 @@ export const serveDynamicMeta = onRequest({
             
             if (hasGeneratedImage) {
               const imgFilename = targetSlug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : targetSlug;
-              ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.jpg?v=2`;
+              const imgExt = localData.imageFormat === 'webp' ? 'webp' : 'jpg';
+              ogImage = `https://nationaldayquest.com/holiday-images/${imgFilename}.${imgExt}`;
             } else if (targetSlug.includes('hamburger')) {
               ogImage = "https://nationaldayquest.com/hamburger-day-og.jpg";
             } else if (targetSlug.includes('brisket')) {
@@ -830,16 +831,42 @@ export const serveDynamicMeta = onRequest({
         // Remove default og:image and twitter:image tags so social platforms don't fallback to the generic logo
         html = html.replace(/<meta property="og:image"[^>]*>/i, "");
         html = html.replace(/<meta name="twitter:image"[^>]*>/i, "");
+        html = html.replace(/<meta property="og:image:width"[^>]*>/i, "");
+        html = html.replace(/<meta property="og:image:height"[^>]*>/i, "");
+        html = html.replace(/<meta property="og:image:type"[^>]*>/i, "");
       } else {
         html = html.replace(/<meta property="og:image" content="[^"]*"/i, `<meta property="og:image" content="${ogImage}"`);
         html = html.replace(/<meta name="twitter:image" content="[^"]*"/i, `<meta name="twitter:image" content="${ogImage}"`);
-        
+        // Inject/update image dimensions and type for full social media compliance
+        const ogImgType = ogImage.endsWith('.webp') ? 'image/webp' : ogImage.endsWith('.png') ? 'image/png' : 'image/jpeg';
+        const ogImgWidth = '1200';
+        const ogImgHeight = '630';
+        if (html.includes('property="og:image:width"')) {
+          html = html.replace(/<meta property="og:image:width" content="[^"]*"/i, `<meta property="og:image:width" content="${ogImgWidth}"`);
+          html = html.replace(/<meta property="og:image:height" content="[^"]*"/i, `<meta property="og:image:height" content="${ogImgHeight}"`);
+          html = html.replace(/<meta property="og:image:type" content="[^"]*"/i, `<meta property="og:image:type" content="${ogImgType}"`);
+        } else {
+          // Insert after og:image:alt
+          html = html.replace(
+            /<meta property="og:image:alt" content="[^"]*"\s*\/>/i,
+            `<meta property="og:image:alt" content="National Day Quest" />\n    <meta property="og:image:width" content="${ogImgWidth}" />\n    <meta property="og:image:height" content="${ogImgHeight}" />\n    <meta property="og:image:type" content="${ogImgType}" />`
+          );
+        }
         // Update alt tag for the image to match the holiday name
         const holidayName = (targetSlug && holidaysForDay.find((h: any) => {
           const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
           return slug === targetSlug;
         })?.name) || "National Day Quest";
         html = html.replace(/<meta property="og:image:alt" content="[^"]*"/i, `<meta property="og:image:alt" content="${holidayName}"`);
+        // Also update twitter:image:alt if present, or insert it
+        if (html.includes('name="twitter:image:alt"')) {
+          html = html.replace(/<meta name="twitter:image:alt" content="[^"]*"/i, `<meta name="twitter:image:alt" content="${holidayName}"`);
+        } else {
+          html = html.replace(
+            /<meta name="twitter:image" content="[^"]*"\s*\/>/i,
+            `<meta name="twitter:image" content="${ogImage}" />\n    <meta name="twitter:image:alt" content="${holidayName}" />`
+          );
+        }
       }
       
       if (schemaData) {
