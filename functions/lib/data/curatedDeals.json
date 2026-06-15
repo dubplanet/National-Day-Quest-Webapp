@@ -224,5 +224,21 @@
             "expiration": "Ongoing promotion",
             "link": "https://www.amazon.com/s?k=bobs+big+boy+collectibles"
         }
+    ],
+    "national-cherry-tart-day": [
+        {
+            "store": "Amazon",
+            "offer": "Shop for Cherry Tart Ingredients & Baking Kits",
+            "code": "No code needed",
+            "expiration": "Ongoing",
+            "link": "https://www.amazon.com/s?k=cherry+tart+ingredients"
+        },
+        {
+            "store": "Amazon",
+            "offer": "Find Cherry Tart Pans & Baking Dishes",
+            "code": "No code needed",
+            "expiration": "Ongoing",
+            "link": "https://www.amazon.com/s?k=cherry+tart+pan"
+        }
     ]
 }
