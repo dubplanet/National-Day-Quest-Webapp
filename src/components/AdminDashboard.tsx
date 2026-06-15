@@ -1395,8 +1395,10 @@ export const AdminDashboard: React.FC = () => {
                           <a href={`mailto:${msg.email}`} className="text-xs text-indigo-600 hover:underline">{msg.email}</a>
                         </div>
                       </td>
-                      <td className="px-10 py-6 max-w-lg">
-                        <p className="text-xs text-slate-650 leading-relaxed whitespace-pre-wrap">{msg.message}</p>
+                      <td className="px-10 py-6 max-w-xs md:max-w-md">
+                        <div className="max-h-24 overflow-y-auto pr-2 text-xs text-slate-650 leading-relaxed whitespace-pre-wrap break-all md:break-words">
+                          {msg.message}
+                        </div>
                       </td>
                       <td className="px-10 py-6 text-xs text-slate-400 font-medium">
                         {msg.createdAt?.seconds ? format(new Date(msg.createdAt.seconds * 1000), 'MMM d, yyyy h:mm a') : 'Just now'}
