@@ -194,5 +194,35 @@
       "expiration": "Valid December 4 only",
       "link": "https://www.mrsfields.com"
     }
+  ],
+  "national-big-boy-day": [
+    {
+      "store": "Big Boy Restaurants",
+      "offer": "Get a Free Big Boy Double-Decker Hamburger with purchase of any drink and side.",
+      "code": "No code needed",
+      "expiration": "Valid June 15 only",
+      "link": "https://www.bigboy.com"
+    },
+    {
+      "store": "Frisch's Big Boy",
+      "offer": "Free Slice of Frisch's famous Hot Fudge Cake with purchase of any adult entrée.",
+      "code": "Claim in App",
+      "expiration": "Valid June 15 only",
+      "link": "https://www.frischs.com"
+    },
+    {
+      "store": "Big Boy Store",
+      "offer": "15% Off Retro Bob's Big Boy Merchandise, Collectibles, and Apparel.",
+      "code": "BIGBOY15",
+      "expiration": "Expires tonight at 11:59 PM",
+      "link": "https://www.bigboy.com"
+    },
+    {
+      "store": "Amazon",
+      "offer": "Shop Retro Bob's Big Boy Collectibles, Banks, and Apparel",
+      "code": "No code needed",
+      "expiration": "Ongoing promotion",
+      "link": "https://www.amazon.com/s?k=bobs+big+boy+collectibles"
+    }
   ]
 }

@@ -124,7 +124,7 @@ async function verifyAndResolveLink(url) {
  * Queries Tavily API for active deals for a given holiday and date.
  */
 async function searchActiveDealsOnWeb(holidayName, dateStr, apiKey) {
-    const query = `"${holidayName}" deals coupons promotions specials ${dateStr.split('-')[0]}`;
+    const query = `${holidayName} deals coupons promotions specials ${dateStr.split('-')[0]}`;
     console.log(`Querying Tavily Search API for: "${query}"`);
     try {
         const response = await fetch("https://api.tavily.com/search", {
@@ -278,7 +278,7 @@ REQUIRED OUTPUT SIZE:
 
 STRICT CONSTRAINTS ON ACCURACY & FABRICATION:
 1. NO FABRICATION: You are STRICTLY forbidden from fabricating, guessing, or making up coupon codes, deals, or websites.
-2. SOURCE GROUNDING: Base your deals on the real-world search results provided above. If the search results do not contain valid deals, return only deals from well-known national brands (such as Dunkin', Domino's, Mrs. Fields, target/retail brands) that are known to run recurring promotions for this national day.
+2. SOURCE GROUNDING: Base your deals strictly on the real-world search results provided above. If the search results do not contain any valid promotions or discounts for this specific holiday, you must NOT invent fake brand deals (do not make up promotions for unrelated brands like Dunkin', Domino's, Burger King, etc.). Under no circumstances should you generate a deal for a brand that is not explicitly verified in the search results. If no specific promotions exist, you must ONLY output the 1-2 Amazon product recommendations and leave other deals out.
 3. CODE STRICTNESS: Only output a specific promo code (e.g. "BOGO", "TREAT15") if it is explicitly verified in the search results or official brand announcements. If no specific code is verified, you MUST output "No code needed" or "Claim in App" for the code field. Do NOT invent codes.
 4. EXCLUSIONS: Do NOT include generic placeholder deals, random advertisements, or non-themed promotions. Every deal must be directly relevant to the theme of "${holidayName}".
 5. AMAZON PRODUCT RECOMMENDATIONS: You MUST include 1-2 highly relevant Amazon product recommendations (such as themed ingredients, baking mixes, tools, gear, gift baskets, books, or decorations) that users can purchase to celebrate this day. Use 'Amazon' as the store name, a direct Amazon search query URL (e.g. https://www.amazon.com/s?k=peanut+butter+cookie+mix), 'No code needed' for the code, and a descriptive offer title (e.g. 'Shop Peanut Butter Cookie Mixes & Supplies' or 'Gourmet Beef Jerky Gift Boxes & Samplers').
