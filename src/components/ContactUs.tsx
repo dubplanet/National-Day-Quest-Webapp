@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, MessageSquare, Send, CheckCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 const ContactUs: React.FC = () => {
   const navigate = useNavigate();
@@ -11,17 +13,27 @@ const ContactUs: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate API request
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await addDoc(collection(db, 'contact_messages'), {
+        name,
+        email,
+        message,
+        status: 'unread',
+        createdAt: serverTimestamp()
+      });
       setSubmitted(true);
       setName('');
       setEmail('');
       setMessage('');
-    }, 1000);
+    } catch (err) {
+      console.error("Error submitting contact form:", err);
+      alert("Failed to send message. Please try again or contact us directly at support@nationaldayquest.com.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

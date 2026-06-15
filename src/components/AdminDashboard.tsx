@@ -3,7 +3,7 @@ import { collection, query, limit, onSnapshot, doc, updateDoc, deleteDoc, setDoc
 import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Post, UserProfile, Holiday } from '../types';
-import { Shield, Trash2, CheckCircle, Flag, Users, Image as ImageIcon, Plus, Calendar as CalendarIcon, Save, X, Sparkles, Search, Upload, Move, Trash, Camera } from 'lucide-react';
+import { Shield, Trash2, CheckCircle, Flag, Users, Image as ImageIcon, Plus, Calendar as CalendarIcon, Save, X, Sparkles, Search, Upload, Move, Trash, Camera, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { format } from 'date-fns';
 import { generateHolidayDetails } from '../services/deepseekService';
@@ -16,7 +16,8 @@ export const AdminDashboard: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [manualHolidays, setManualHolidays] = useState<Holiday[]>([]);
   const { isAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState<'content' | 'users' | 'holidays' | 'moderation'>('moderation');
+  const [activeTab, setActiveTab] = useState<'content' | 'users' | 'holidays' | 'moderation' | 'messages'>('moderation');
+  const [messages, setMessages] = useState<any[]>([]);
 
   // Holiday Override State
   const [showOverride, setShowOverride] = useState(false);
@@ -71,10 +72,22 @@ export const AdminDashboard: React.FC = () => {
       setManualHolidays(snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Holiday)));
     }, (err) => handleFirestoreError(err, OperationType.LIST, 'holidays'));
 
+    const qMessages = query(collection(db, 'contact_messages'), limit(100));
+    const unsubMessages = onSnapshot(qMessages, (snap) => {
+      const msgs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
+      msgs.sort((a, b) => {
+        const tA = a.createdAt?.seconds || 0;
+        const tB = b.createdAt?.seconds || 0;
+        return tB - tA;
+      });
+      setMessages(msgs);
+    }, (err) => handleFirestoreError(err, OperationType.LIST, 'contact_messages'));
+
     return () => {
       unsubPosts();
       unsubUsers();
       unsubHolidays();
+      unsubMessages();
     };
   }, [isAdmin]);
 
@@ -128,6 +141,25 @@ export const AdminDashboard: React.FC = () => {
       }
     } catch (err) {
       console.error("Error deleting holiday override:", err);
+    }
+  };
+
+  const handleDeleteMessage = async (msgId: string) => {
+    if (!confirm('Are you sure you want to delete this message?')) return;
+    try {
+      await deleteDoc(doc(db, 'contact_messages', msgId));
+    } catch (err) {
+      console.error("Error deleting message:", err);
+    }
+  };
+
+  const handleToggleMessageRead = async (msgId: string, currentStatus: string) => {
+    try {
+      await updateDoc(doc(db, 'contact_messages', msgId), {
+        status: currentStatus === 'read' ? 'unread' : 'read'
+      });
+    } catch (err) {
+      console.error("Error updating message status:", err);
     }
   };
 
@@ -568,7 +600,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
         <div className="flex bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm overflow-x-auto">
-           {(['moderation', 'content', 'users', 'holidays'] as const).map(tab => (
+           {(['moderation', 'content', 'users', 'holidays', 'messages'] as const).map(tab => (
              <button
                key={tab}
                onClick={() => setActiveTab(tab)}
@@ -580,13 +612,16 @@ export const AdminDashboard: React.FC = () => {
                {tab === 'moderation' && allPosts.filter(p => p.status === 'flagged').length > 0 && (
                  <span className="bg-rose-500 text-white text-[8px] px-1.5 py-0.5 rounded-full">{allPosts.filter(p => p.status === 'flagged').length}</span>
                )}
+               {tab === 'messages' && messages.filter(m => m.status === 'unread').length > 0 && (
+                 <span className="bg-amber-500 text-white text-[8px] px-1.5 py-0.5 rounded-full">{messages.filter(m => m.status === 'unread').length}</span>
+               )}
              </button>
            ))}
         </div>
       </div>
 
       {/* Overview Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
         <div className="bento-card p-8 bg-white">
           <p className="text-xs font-black text-indigo-600 uppercase tracking-widest mb-2">Celebrators</p>
           <div className="flex items-end gap-2">
@@ -606,6 +641,13 @@ export const AdminDashboard: React.FC = () => {
           <div className="flex items-end gap-2">
             <span className="text-5xl font-black text-slate-900">{allPosts.filter(p => p.status === 'flagged').length}</span>
             <Flag className="w-6 h-6 text-slate-200 mb-2" />
+          </div>
+        </div>
+        <div className="bento-card p-8 bg-white">
+          <p className="text-xs font-black text-amber-600 uppercase tracking-widest mb-2">Unread Messages</p>
+          <div className="flex items-end gap-2">
+            <span className="text-5xl font-black text-slate-900">{messages.filter(m => m.status === 'unread').length}</span>
+            <Mail className="w-6 h-6 text-slate-200 mb-2" />
           </div>
         </div>
         <div className="bg-indigo-900 rounded-4xl p-8 text-white flex flex-col justify-center shadow-xl shadow-indigo-100">
@@ -1320,6 +1362,79 @@ export const AdminDashboard: React.FC = () => {
                    </p>
                 </div>
               )}
+          </div>
+        )}
+
+        {activeTab === 'messages' && (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="p-8 border-b border-slate-50 flex justify-between items-center bg-slate-50/20">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900">Contact Messages</h2>
+                <p className="text-xs font-bold text-amber-500 uppercase tracking-widest mt-1">Visitor Inquiries</p>
+              </div>
+              <div className="text-[10px] font-black text-slate-400 bg-white px-3 py-1 rounded-full border border-slate-100 uppercase tracking-widest">
+                {messages.length} Messages Total
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[10px] font-black text-slate-900 uppercase tracking-widest">
+                    <th className="px-10 py-6">Sender Info</th>
+                    <th className="px-10 py-6">Message Content</th>
+                    <th className="px-10 py-6">Received</th>
+                    <th className="px-10 py-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {messages.map((msg) => (
+                    <tr key={msg.id} className={`hover:bg-slate-50/30 transition-colors ${msg.status === 'unread' ? 'bg-amber-50/10 font-medium' : ''}`}>
+                      <td className="px-10 py-6">
+                        <div className="flex flex-col">
+                          <span className="text-sm font-black text-slate-900">{msg.name}</span>
+                          <a href={`mailto:${msg.email}`} className="text-xs text-indigo-600 hover:underline">{msg.email}</a>
+                        </div>
+                      </td>
+                      <td className="px-10 py-6 max-w-lg">
+                        <p className="text-xs text-slate-650 leading-relaxed whitespace-pre-wrap">{msg.message}</p>
+                      </td>
+                      <td className="px-10 py-6 text-xs text-slate-400 font-medium">
+                        {msg.createdAt?.seconds ? format(new Date(msg.createdAt.seconds * 1000), 'MMM d, yyyy h:mm a') : 'Just now'}
+                      </td>
+                      <td className="px-10 py-6 text-right">
+                        <div className="flex justify-end items-center gap-2">
+                          <button
+                            onClick={() => handleToggleMessageRead(msg.id, msg.status)}
+                            className={`px-4 py-2 rounded-xl text-xs font-black border transition-all ${
+                              msg.status === 'read' ? 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200' : 'bg-amber-500 border-amber-500 text-white hover:bg-amber-600'
+                            }`}
+                          >
+                            {msg.status === 'read' ? 'Mark Unread' : 'Mark Read'}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteMessage(msg.id)}
+                            className="p-2.5 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl hover:bg-rose-600 hover:text-white transition-all shadow-sm"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {messages.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-10 py-20 text-center">
+                        <div className="bg-slate-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                          <Mail className="w-8 h-8 text-slate-400" />
+                        </div>
+                        <h3 className="text-lg font-black text-slate-900">No Messages</h3>
+                        <p className="text-sm font-medium text-slate-400 mt-1">You haven't received any contact form inquiries yet.</p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
