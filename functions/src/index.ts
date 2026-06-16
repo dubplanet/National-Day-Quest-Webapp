@@ -1119,13 +1119,20 @@ export const generateBanner = onRequest({
       ? 'portrait orientation, vertical composition' 
       : 'landscape orientation, horizontal composition';
 
+    const cleanSubject = holidayName
+      .replace(/national/gi, '')
+      .replace(/day/gi, '')
+      .replace(/eve/gi, '')
+      .replace(/month/gi, '')
+      .trim();
+
     // Construct prompt
     const visualPrompt = scenePrompt 
       ? `${scenePrompt}.` 
-      : `A professional scene representing the subject of "${holidayName}".`;
+      : `A professional scene representing the theme of ${cleanSubject}.`;
     
-    // Do NOT ask FLUX to generate text, it will misspell it or overlap.
-    const prompt = `Cinematic professional photograph, 3d render, ${orientationDesc}. ${visualPrompt} Clean and modern composition, studio lighting, highly detailed.`;
+    // Do NOT ask FLUX to generate text, and explicitly command it not to output lettering/typography
+    const prompt = `Cinematic professional photograph, 3d render, ${orientationDesc}. ${visualPrompt} Clean and modern composition, studio lighting, highly detailed. Absolutely no text, no lettering, no typography, no words, no signatures, no watermarks, no writing, no labels, no logos.`;
 
     // Call Hugging Face
     const hfResult: any = await new Promise((resolve, reject) => {
@@ -1166,12 +1173,14 @@ export const generateBanner = onRequest({
 
     // Optimize image format and quality using Sharp
     const sharp = require("sharp");
-    let optimizedBuffer = hfResult;
     
-    // Process the raw background image buffer
-    const bgBuffer = await sharp(hfResult).toBuffer();
+    // Process and crop/resize the background image to the exact requested aspect ratio
+    const bgBuffer = await sharp(hfResult)
+      .resize(width, height, { fit: 'cover' })
+      .toBuffer();
     let sharpObj = sharp(bgBuffer);
 
+    let optimizedBuffer;
     if (exportFormat === 'jpeg') {
       const quality = Math.round((exportQuality || 0.8) * 100);
       optimizedBuffer = await sharpObj.jpeg({ quality }).toBuffer();
