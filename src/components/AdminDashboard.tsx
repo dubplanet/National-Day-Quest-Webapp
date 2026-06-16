@@ -412,7 +412,7 @@ export const AdminDashboard: React.FC = () => {
       }
 
       setNewHoliday(fetchedHoliday);
-      setEditingId(holidaySnap.exists() ? id : null);
+      setEditingId(id);
     } catch (err: any) {
       console.error("Error loading holiday details:", err);
       setErrorDetails("Failed to load holiday details. Please try again.");
