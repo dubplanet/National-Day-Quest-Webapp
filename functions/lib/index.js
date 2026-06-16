@@ -653,7 +653,7 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
                         }
                     }
                     if (ogImage !== 'https://nationaldayquest.com/og-banner.jpg' && holiday.name) {
-                        ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=2`;
+                        ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=3`;
                     }
                     // Fetch facts, history, and deals for rich static HTML injection
                     const { fact, history, deals } = await getHolidayContentForSEO(targetSlug, holiday.name, targetDate, holiday.description || "");
@@ -1175,8 +1175,8 @@ exports.generateOgImage = (0, https_1.onRequest)({
         // Safely escape text for SVG
         const safeText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         // Calculate a dynamic font size to prevent text overflow for long holiday names
-        // 1200px width / (~0.55 width-to-height char ratio). Max 80px, Min 45px.
-        const fontSize = Math.max(45, Math.min(80, Math.floor(1200 / (safeText.length * 0.55))));
+        // 1100px safe width / (~0.8 width-to-height char ratio for bold Arial). Max 80px, Min 35px.
+        const fontSize = Math.max(35, Math.min(80, Math.floor(1100 / (safeText.length * 0.8))));
         // Add text towards the bottom with a slight gradient overlay for readability
         const svgOverlay = `
       <svg width="${width}" height="${height}">
@@ -1187,7 +1187,11 @@ exports.generateOgImage = (0, https_1.onRequest)({
             font-family: 'Arial', sans-serif;
             font-weight: 900;
             text-anchor: middle;
-            text-shadow: 0px 4px 20px rgba(0,0,0,0.9), 0px 0px 10px rgba(0,0,0,0.5);
+            stroke: #000000;
+            stroke-width: 4px;
+            stroke-linejoin: round;
+            paint-order: stroke fill;
+            text-shadow: 0px 10px 30px rgba(0,0,0,1), 0px 5px 15px rgba(0,0,0,0.9);
             letter-spacing: 2px;
           }
         </style>

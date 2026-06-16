@@ -481,7 +481,7 @@ async function startServer() {
               }
               
               if (ogImage !== 'https://nationaldayquest.com/og-banner.jpg' && holiday.name) {
-                ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=2`;
+                ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=3`;
               }
               
               schemaData = {
