@@ -20,6 +20,7 @@ import { AdminSection } from './AdminSection';
 import { HolidayLogo } from './HolidayLogo';
 import { ShareModal } from './ShareModal';
 import { BannerMaker } from './BannerMaker';
+import { PhotoBooth } from './PhotoBooth';
 
 const POPULAR_CITIES = [
   'Tampa, FL',
@@ -956,6 +957,9 @@ export const ProfileDashboard: React.FC = () => {
 
         {/* National Day Banner Pro Maker */}
         <BannerMaker />
+
+        {/* National Day Photo Booth */}
+        <PhotoBooth />
 
       </div>
 
