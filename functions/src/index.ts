@@ -1076,7 +1076,7 @@ export const generateBanner = onRequest({
   cors: true,
   invoker: "public"
 }, async (req, res) => {
-  const { userId, holidayName, scenePrompt, fontStyle, aspectRatio, exportFormat, exportQuality } = req.body || {};
+  const { holidayName, scenePrompt, aspectRatio, exportFormat, exportQuality, userId } = req.body;
 
   if (!userId) {
     res.status(400).json({ error: "Missing userId" });
@@ -1115,22 +1115,24 @@ export const generateBanner = onRequest({
     const width = aspectRatio === '9:16' ? 576 : 1024;
     const height = aspectRatio === '9:16' ? 1024 : 576;
 
+    const orientationDesc = aspectRatio === '9:16' 
+      ? 'portrait orientation, vertical composition' 
+      : 'landscape orientation, horizontal composition';
+
     // Construct prompt
     const visualPrompt = scenePrompt 
       ? `${scenePrompt}.` 
-      : `A festive and atmospheric celebration background inspired by "${holidayName}".`;
+      : `A professional scene representing the subject of "${holidayName}".`;
     
-    const themeText = holidayName.trim()
-      ? `Prominent typography overlay perfectly spelling the text: "${holidayName.toUpperCase()}". Ensure every single letter is present exactly as written in "${holidayName.toUpperCase()}". Do not miss or duplicate any letters. Font style: ${fontStyle || 'Modern'} and highly legible.`
-      : '';
-
-    const prompt = `Cinematic professional photograph, 3d render. ${visualPrompt} ${themeText} Clean and modern composition, studio lighting, highly detailed.`;
+    // Do NOT ask FLUX to generate text, it will misspell it or overlap.
+    const prompt = `Cinematic professional photograph, 3d render, ${orientationDesc}. ${visualPrompt} Clean and modern composition, studio lighting, highly detailed.`;
 
     // Call Hugging Face
     const hfResult: any = await new Promise((resolve, reject) => {
+      const seed = Math.floor(Math.random() * 1000000);
       const postData = JSON.stringify({
         inputs: prompt,
-        parameters: { width, height }
+        parameters: { width, height, seed }
       });
       const options = {
         hostname: 'router.huggingface.co',
@@ -1140,7 +1142,8 @@ export const generateBanner = onRequest({
         headers: {
           'Authorization': `Bearer ${keyVal}`,
           'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(postData)
+          'Content-Length': Buffer.byteLength(postData),
+          'X-Use-Cache': 'false'
         },
         timeout: 90000
       };
@@ -1164,10 +1167,10 @@ export const generateBanner = onRequest({
     // Optimize image format and quality using Sharp
     const sharp = require("sharp");
     let optimizedBuffer = hfResult;
-    const resizeWidth = aspectRatio === '9:16' ? 450 : 800;
-    const resizeHeight = aspectRatio === '9:16' ? 800 : 450;
     
-    const sharpObj = sharp(hfResult).resize(resizeWidth, resizeHeight, { fit: 'cover', position: 'centre' });
+    // Process the raw background image buffer
+    const bgBuffer = await sharp(hfResult).toBuffer();
+    let sharpObj = sharp(bgBuffer);
 
     if (exportFormat === 'jpeg') {
       const quality = Math.round((exportQuality || 0.8) * 100);

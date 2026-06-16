@@ -65,13 +65,122 @@ export const BannerMaker: React.FC = () => {
 
   const handleDownload = () => {
     if (!resultImage) return;
-    const link = document.createElement('a');
-    link.href = resultImage;
-    const ext = exportFormat === 'jpeg' ? 'jpg' : 'png';
-    link.download = `${holidayName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'banner'}-${aspectRatio.replace(':', '_')}.${ext}`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const width = img.naturalWidth;
+      const height = img.naturalHeight;
+      canvas.width = width;
+      canvas.height = height;
+
+      // Draw background
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Merge text
+      if (holidayName && holidayName.trim()) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.fillRect(0, 0, width, height);
+
+        const fontName = 
+          fontStyle === 'Modern' ? '"Outfit", "Inter", sans-serif' :
+          fontStyle === 'Elegant' ? '"Playfair Display", Georgia, serif' :
+          fontStyle === 'Impact' ? '"Bebas Neue", "Montserrat", "Arial Black", sans-serif' :
+          fontStyle === 'Festive' ? '"Pacifico", cursive' :
+          fontStyle === 'Classic' ? '"Cinzel", Georgia, serif' :
+          fontStyle === 'Playful' ? '"Fredoka", "Comic Sans MS", sans-serif' : 'sans-serif';
+
+        const baseFontSize = width === 1024 ? 72 : 54;
+        
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const weight = 
+          fontStyle === 'Modern' ? '900' :
+          fontStyle === 'Elegant' ? 'bold italic' :
+          fontStyle === 'Impact' ? '900' :
+          fontStyle === 'Festive' ? 'normal' :
+          fontStyle === 'Classic' ? 'bold' :
+          fontStyle === 'Playful' ? '800' : 'normal';
+
+        ctx.font = `${weight} ${baseFontSize}px ${fontName}`;
+
+        let textToDraw = holidayName;
+        if (fontStyle === 'Modern' || fontStyle === 'Impact' || fontStyle === 'Classic') {
+          textToDraw = textToDraw.toUpperCase();
+        }
+
+        const maxTextWidth = width * 0.85;
+        const words = textToDraw.split(' ');
+        const lines: string[] = [];
+        let currentLine = '';
+
+        for (let n = 0; n < words.length; n++) {
+          const testLine = currentLine + words[n] + ' ';
+          const metrics = ctx.measureText(testLine);
+          const testWidth = metrics.width;
+          if (testWidth > maxTextWidth && n > 0) {
+            lines.push(currentLine.trim());
+            currentLine = words[n] + ' ';
+          } else {
+            currentLine = testLine;
+          }
+        }
+        lines.push(currentLine.trim());
+
+        const lineHeight = baseFontSize * 1.15;
+        const totalHeight = lines.length * lineHeight;
+        let y = (height - totalHeight) / 2 + lineHeight / 2;
+
+        lines.forEach((line) => {
+          ctx.fillStyle = '#ffffff';
+          
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 8;
+          ctx.fillText(line, width / 2, y);
+
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 4;
+          ctx.fillText(line, width / 2, y);
+
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 2;
+          ctx.fillText(line, width / 2, y);
+
+          ctx.shadowColor = 'transparent';
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(line, width / 2, y);
+
+          y += lineHeight;
+        });
+      }
+
+      const mime = exportFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const quality = exportFormat === 'jpeg' ? exportQuality : undefined;
+      const dataUrl = canvas.toDataURL(mime, quality);
+
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      const ext = exportFormat === 'jpeg' ? 'jpg' : 'png';
+      link.download = `${holidayName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'banner'}-${aspectRatio.replace(':', '_')}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+    img.src = resultImage;
   };
 
   return (
@@ -278,6 +387,39 @@ export const BannerMaker: React.FC = () => {
                   aspectRatio === '9:16' ? 'h-[400px] aspect-[9/16]' : 'w-full aspect-[16/9]'
                 }`}>
                   <img src={resultImage} className="w-full h-full object-cover" alt="Generated Banner" />
+                  {/* Dynamic Typography Overlay */}
+                  {holidayName && holidayName.trim() && (
+                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center p-6 text-center select-none pointer-events-none">
+                      <div 
+                        className="text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.9)] drop-shadow-[0_4px_12px_rgba(0,0,0,0.7)] drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] leading-tight max-w-[90%]"
+                        style={{
+                          fontSize: aspectRatio === '9:16' ? '1.8rem' : '2.5rem',
+                          fontFamily: 
+                            fontStyle === 'Modern' ? '"Outfit", "Inter", sans-serif' :
+                            fontStyle === 'Elegant' ? '"Playfair Display", Georgia, serif' :
+                            fontStyle === 'Impact' ? '"Bebas Neue", "Montserrat", sans-serif' :
+                            fontStyle === 'Festive' ? '"Pacifico", cursive' :
+                            fontStyle === 'Classic' ? '"Cinzel", Georgia, serif' :
+                            fontStyle === 'Playful' ? '"Fredoka", "Comic Sans MS", sans-serif' : 'sans-serif',
+                          fontWeight: 
+                            fontStyle === 'Modern' ? 900 :
+                            fontStyle === 'Elegant' ? 700 :
+                            fontStyle === 'Impact' ? 900 :
+                            fontStyle === 'Festive' ? 400 :
+                            fontStyle === 'Classic' ? 700 :
+                            fontStyle === 'Playful' ? 800 : 'normal',
+                          fontStyle: fontStyle === 'Elegant' ? 'italic' : 'normal',
+                          textTransform: (fontStyle === 'Modern' || fontStyle === 'Impact' || fontStyle === 'Classic') ? 'uppercase' : 'none',
+                          letterSpacing: 
+                            fontStyle === 'Modern' ? '0.05em' :
+                            fontStyle === 'Impact' ? '0.02em' :
+                            fontStyle === 'Classic' ? '0.1em' : 'normal',
+                        }}
+                      >
+                        {holidayName}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <button
                   onClick={handleDownload}
