@@ -857,7 +857,26 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
                 html = html.replace('</head>', `${schemaTag}\n</head>`);
             }
             if (staticBody) {
-                html = html.replace(/<div id="root">[\s\S]*<\/div>/i, `<div id="root">${staticBody}</div>`);
+                // Use split-based replacement to avoid greedy regex consuming closing </body></html> tags
+                const rootOpenTag = '<div id="root">';
+                const rootStart = html.indexOf(rootOpenTag);
+                if (rootStart !== -1) {
+                    // Find the matching closing </div> by tracking nesting depth
+                    let depth = 1;
+                    let i = rootStart + rootOpenTag.length;
+                    while (i < html.length && depth > 0) {
+                        if (html.startsWith('<div', i))
+                            depth++;
+                        else if (html.startsWith('</div>', i)) {
+                            depth--;
+                            if (depth === 0)
+                                break;
+                        }
+                        i++;
+                    }
+                    const rootEnd = html.indexOf('</div>', i) + '</div>'.length;
+                    html = html.slice(0, rootStart) + `${rootOpenTag}${staticBody}</div>` + html.slice(rootEnd);
+                }
             }
             // Remove static home H1 tag to enforce a single H1 per page on subpages
             html = html.replace(/<h1 id="static-seo-h1"[\s\S]*?<\/h1>/i, "");

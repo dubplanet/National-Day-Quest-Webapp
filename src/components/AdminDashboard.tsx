@@ -126,14 +126,42 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleDeleteOverride = async (holidayId: string) => {
-    if (!confirm('Are you sure you want to delete this manual holiday override?')) return;
+    if (!confirm('Are you sure you want to delete this event/holiday?')) return;
     try {
-      await deleteDoc(doc(db, 'holidays', holidayId));
-
-      const match = holidayId.match(/^(\d{4}-\d{2}-\d{2})-(.+)$/);
+      const match = holidayId.match(/^(\d{4})-(\d{2}-\d{2})-(.+)$/);
+      let isRegistryOrFloating = false;
+      let slug = '';
+      let date = '';
       if (match) {
-        const date = match[1];
-        const slug = match[2].replace(/[^a-z0-9]+/g, '-');
+        const year = parseInt(match[1], 10);
+        const mmDd = match[2];
+        date = `${match[1]}-${mmDd}`;
+        slug = match[3];
+
+        if (nationalRegistry[mmDd]) {
+          isRegistryOrFloating = true;
+        }
+
+        const floatForYear = floatingHolidays[year] || [];
+        if (floatForYear.some(fh => fh.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug)) {
+          isRegistryOrFloating = true;
+        }
+      }
+
+      if (isRegistryOrFloating) {
+        const holidaySnap = await getDoc(doc(db, 'holidays', holidayId));
+        const currentData = holidaySnap.exists() ? holidaySnap.data() : {};
+        await setDoc(doc(db, 'holidays', holidayId), {
+          ...currentData,
+          id: holidayId,
+          isDeleted: true,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await deleteDoc(doc(db, 'holidays', holidayId));
+      }
+
+      if (match && !isRegistryOrFloating) {
         const dealCacheId = `deal-${slug}-${date}`;
         await deleteDoc(doc(db, 'holiday_deals', dealCacheId));
         await deleteDoc(doc(db, 'holiday_history', `history-${slug}`));
@@ -1294,10 +1322,43 @@ export const AdminDashboard: React.FC = () => {
                      >
                        Cancel
                      </button>
+                     {editingId && (
+                       <button
+                         type="button"
+                         onClick={async () => {
+                           await handleDeleteOverride(editingId);
+                           setShowOverride(false);
+                           setEditingId(null);
+                           setNewHoliday({
+                             name: '',
+                             date: format(new Date(), 'yyyy-MM-dd'),
+                             description: '',
+                             categories: ['General'],
+                             emoji: '🎉',
+                             themeGradient: 'steel',
+                             isFoodDeal: false,
+                             isRetailDeal: false,
+                             isFreeEvent: false,
+                             isKidFriendly: false,
+                             deals: [],
+                             history: '',
+                             fact: '',
+                             customImageUrl: '',
+                             customStoragePath: '',
+                             customImagePosition: '50% 50%',
+                             tempYPosition: 50
+                           });
+                         }}
+                         className="bg-rose-600 hover:bg-rose-700 text-white px-8 py-3 rounded-2xl font-black flex items-center gap-2 transition-all cursor-pointer border-none ml-auto"
+                       >
+                         <Trash2 className="w-5 h-5" />
+                         Delete Event
+                       </button>
+                     )}
                   </div>
                 </div>
               )}
-             {manualHolidays.length > 0 ? (
+             {manualHolidays.filter(h => !h.isDeleted).length > 0 ? (
                 <div className="mt-8 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm text-left">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
@@ -1310,7 +1371,7 @@ export const AdminDashboard: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50">
-                        {manualHolidays.map((h) => (
+                        {manualHolidays.filter(h => !h.isDeleted).map((h) => (
                           <tr key={h.id} className="hover:bg-slate-50/50 transition-colors">
                             <td className="px-8 py-5">
                               <div className="font-black text-slate-900 text-sm">{h.name}</div>

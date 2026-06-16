@@ -76,6 +76,7 @@ export interface Holiday {
   customStoragePath?: string;
   customImagePosition?: string;
   tempYPosition?: number;
+  isDeleted?: boolean;
 }
 
 export interface Post {

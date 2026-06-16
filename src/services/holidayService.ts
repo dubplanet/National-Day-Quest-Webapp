@@ -68,13 +68,19 @@ export async function getHolidays(month: number, year: number, forceRefresh = fa
   }
 
   const applyOverrides = (list: Holiday[]) => {
-    const result = [...list];
+    let result = [...list];
     overrides.forEach(ov => {
       const idx = result.findIndex(h => h.name.toLowerCase() === ov.name.toLowerCase() && h.date === ov.date);
       if (idx !== -1) {
-        result[idx] = { ...result[idx], ...ov };
+        if (ov.isDeleted) {
+          result.splice(idx, 1);
+        } else {
+          result[idx] = { ...result[idx], ...ov };
+        }
       } else {
-        result.push(ov);
+        if (!ov.isDeleted) {
+          result.push(ov);
+        }
       }
     });
     return result;
