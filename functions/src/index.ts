@@ -661,7 +661,7 @@ export const serveDynamicMeta = onRequest({
           }
           
           if (ogImage !== 'https://nationaldayquest.com/og-banner.jpg' && holiday.name) {
-            ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=3`;
+            ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=4`;
           }
           
           // Fetch facts, history, and deals for rich static HTML injection
@@ -1234,7 +1234,7 @@ export const generateOgImage = onRequest({
     // 1100px safe width / (~0.8 width-to-height char ratio for bold Arial). Max 80px, Min 35px.
     const fontSize = Math.max(35, Math.min(80, Math.floor(1100 / (safeText.length * 0.8))));
     
-    // Add text towards the bottom with a slight gradient overlay for readability
+    // Add text exactly in the center with a very strong, clean drop shadow to make it pop
     const svgOverlay = `
       <svg width="${width}" height="${height}">
         <style>
@@ -1244,22 +1244,13 @@ export const generateOgImage = onRequest({
             font-family: 'Arial', sans-serif;
             font-weight: 900;
             text-anchor: middle;
-            stroke: #000000;
-            stroke-width: 4px;
-            stroke-linejoin: round;
-            paint-order: stroke fill;
-            text-shadow: 0px 10px 30px rgba(0,0,0,1), 0px 5px 15px rgba(0,0,0,0.9);
+            text-shadow: 0px 4px 12px rgba(0,0,0,0.9), 0px 2px 4px rgba(0,0,0,0.7), 0px 8px 24px rgba(0,0,0,0.5);
             letter-spacing: 2px;
           }
         </style>
-        <rect width="${width}" height="200" y="${height - 200}" fill="url(#grad1)" />
-        <defs>
-          <linearGradient id="grad1" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" style="stop-color:rgba(0,0,0,0);stop-opacity:0" />
-            <stop offset="100%" style="stop-color:rgba(0,0,0,0.7);stop-opacity:1" />
-          </linearGradient>
-        </defs>
-        <text x="50%" y="90%" class="title">${safeText.toUpperCase()}</text>
+        <!-- Optional: A very subtle dark overlay over the entire image to ensure white text always pops -->
+        <rect width="${width}" height="${height}" fill="rgba(0,0,0,0.2)" />
+        <text x="50%" y="55%" class="title">${safeText.toUpperCase()}</text>
       </svg>
     `;
 
