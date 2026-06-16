@@ -36,7 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.forceSyncDeals = exports.serveDynamicMeta = exports.midnightDealsSync = void 0;
+exports.generateOgImage = exports.generateBanner = exports.forceSyncDeals = exports.serveDynamicMeta = exports.midnightDealsSync = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
@@ -48,6 +48,7 @@ const holidayContent_json_1 = __importDefault(require("./data/holidayContent.jso
 const curatedDeals_json_1 = __importDefault(require("./data/curatedDeals.json"));
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+const https = __importStar(require("https"));
 // Deploy hook timestamp: 2026-06-13T21:02:00-04:00
 // Initialize Firebase Admin SDK
 (0, app_1.initializeApp)();
@@ -55,6 +56,7 @@ const db = (0, firestore_1.getFirestore)("ai-studio-2b83eb33-5329-463e-a541-11b7
 // Define Kimi API Key Secret injection
 const kimiApiKey = (0, params_1.defineSecret)("KIMI_API_KEY");
 const tavilyApiKey = (0, params_1.defineSecret)("TAVILY_API_KEY");
+const hfApiKey = (0, params_1.defineSecret)("HF_API_KEY");
 /**
  * Returns today's active date components aligned exactly to America/New_York timezone
  */
@@ -650,6 +652,9 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
                             ogImage = "https://nationaldayquest.com/amnesty-day-og.jpg";
                         }
                     }
+                    if (ogImage !== 'https://nationaldayquest.com/og-banner.jpg' && holiday.name) {
+                        ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=2`;
+                    }
                     // Fetch facts, history, and deals for rich static HTML injection
                     const { fact, history, deals } = await getHolidayContentForSEO(targetSlug, holiday.name, targetDate, holiday.description || "");
                     const historyHtml = markdownToHtml(history);
@@ -1028,6 +1033,190 @@ Return your response strictly as a JSON array of objects conforming to the schem
     catch (err) {
         console.error("Force sync failed:", err);
         res.status(500).send("Force sync failed: " + err.message);
+    }
+});
+exports.generateBanner = (0, https_1.onRequest)({
+    secrets: [hfApiKey],
+    memory: "512MiB",
+    timeoutSeconds: 120,
+    cors: true,
+    invoker: "public"
+}, async (req, res) => {
+    const { userId, holidayName, scenePrompt, fontStyle, aspectRatio, exportFormat, exportQuality } = req.body || {};
+    if (!userId) {
+        res.status(400).json({ error: "Missing userId" });
+        return;
+    }
+    try {
+        const userRef = db.collection("users").doc(userId);
+        const userSnap = await userRef.get();
+        if (!userSnap.exists) {
+            res.status(404).json({ error: "User not found" });
+            return;
+        }
+        const userData = userSnap.data() || {};
+        const isAdmin = userData.role === 'admin' || userData.email?.toLowerCase() === 'hparsonsmoney@gmail.com';
+        const generationsCount = userData.bannerGenerationsCount || 0;
+        const currentCoins = userData.coins !== undefined ? userData.coins : 100;
+        const isFree = isAdmin || generationsCount < 3;
+        const cost = 20;
+        if (!isFree && currentCoins < cost) {
+            res.status(403).json({ error: "Insufficient coins", code: "INSUFFICIENT_COINS" });
+            return;
+        }
+        // ─── Call HF FLUX ────────────────────────────────────────────────────────
+        const keyVal = hfApiKey.value()?.trim();
+        if (!keyVal) {
+            res.status(500).json({ error: "HF API Key not configured on server" });
+            return;
+        }
+        // Generate size based on aspect ratio
+        const width = aspectRatio === '9:16' ? 576 : 1024;
+        const height = aspectRatio === '9:16' ? 1024 : 576;
+        // Construct prompt
+        const visualPrompt = scenePrompt
+            ? `${scenePrompt}.`
+            : `A festive and atmospheric celebration background inspired by "${holidayName}".`;
+        const themeText = holidayName.trim()
+            ? `Prominent typography overlay perfectly spelling the text: "${holidayName.toUpperCase()}". Ensure every single letter is present exactly as written in "${holidayName.toUpperCase()}". Do not miss or duplicate any letters. Font style: ${fontStyle || 'Modern'} and highly legible.`
+            : '';
+        const prompt = `Cinematic professional photograph, 3d render. ${visualPrompt} ${themeText} Clean and modern composition, studio lighting, highly detailed.`;
+        // Call Hugging Face
+        const hfResult = await new Promise((resolve, reject) => {
+            const postData = JSON.stringify({
+                inputs: prompt,
+                parameters: { width, height }
+            });
+            const options = {
+                hostname: 'router.huggingface.co',
+                port: 443,
+                path: '/hf-inference/models/black-forest-labs/FLUX.1-schnell',
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${keyVal}`,
+                    'Content-Type': 'application/json',
+                    'Content-Length': Buffer.byteLength(postData)
+                },
+                timeout: 90000
+            };
+            const hfReq = https.request(options, (hfRes) => {
+                if (hfRes.statusCode !== 200) {
+                    let body = '';
+                    hfRes.on('data', chunk => body += chunk);
+                    hfRes.on('end', () => reject(new Error(`HF status ${hfRes.statusCode}: ${body}`)));
+                    return;
+                }
+                const chunks = [];
+                hfRes.on('data', chunk => chunks.push(chunk));
+                hfRes.on('end', () => resolve(Buffer.concat(chunks)));
+            });
+            hfReq.on('error', err => reject(err));
+            hfReq.write(postData);
+            hfReq.end();
+        });
+        // Optimize image format and quality using Sharp
+        const sharp = require("sharp");
+        let optimizedBuffer = hfResult;
+        const resizeWidth = aspectRatio === '9:16' ? 450 : 800;
+        const resizeHeight = aspectRatio === '9:16' ? 800 : 450;
+        const sharpObj = sharp(hfResult).resize(resizeWidth, resizeHeight, { fit: 'cover', position: 'centre' });
+        if (exportFormat === 'jpeg') {
+            const quality = Math.round((exportQuality || 0.8) * 100);
+            optimizedBuffer = await sharpObj.jpeg({ quality }).toBuffer();
+        }
+        else {
+            optimizedBuffer = await sharpObj.png().toBuffer();
+        }
+        // Deduct coins & increment count in Firestore
+        const updateData = {
+            bannerGenerationsCount: firestore_1.FieldValue.increment(1)
+        };
+        if (!isFree) {
+            updateData.coins = firestore_1.FieldValue.increment(-cost);
+        }
+        await userRef.update(updateData);
+        const mimeType = exportFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
+        res.json({
+            success: true,
+            base64: optimizedBuffer.toString('base64'),
+            mimeType,
+            newCoins: isFree ? currentCoins : currentCoins - cost,
+            newGenerationsCount: generationsCount + 1
+        });
+    }
+    catch (err) {
+        console.error("Banner generation error:", err);
+        res.status(500).json({ error: err.message || "Failed to generate banner" });
+    }
+});
+exports.generateOgImage = (0, https_1.onRequest)({
+    memory: "512MiB",
+    timeoutSeconds: 30,
+    cors: true,
+    invoker: "public"
+}, async (req, res) => {
+    const bgUrl = req.query.bg;
+    const text = req.query.text;
+    if (!bgUrl || !text) {
+        res.status(400).send("Missing bg or text query parameters");
+        return;
+    }
+    try {
+        const sharp = require("sharp");
+        // Fetch background image
+        const bgRes = await fetch(bgUrl);
+        if (!bgRes.ok) {
+            throw new Error(`Failed to fetch background image: ${bgRes.statusText}`);
+        }
+        const bgBuffer = await bgRes.arrayBuffer();
+        // Standard OG size
+        const width = 1200;
+        const height = 630;
+        // Safely escape text for SVG
+        const safeText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        // Calculate a dynamic font size to prevent text overflow for long holiday names
+        // 1200px width / (~0.55 width-to-height char ratio). Max 80px, Min 45px.
+        const fontSize = Math.max(45, Math.min(80, Math.floor(1200 / (safeText.length * 0.55))));
+        // Add text towards the bottom with a slight gradient overlay for readability
+        const svgOverlay = `
+      <svg width="${width}" height="${height}">
+        <style>
+          .title {
+            fill: #ffffff;
+            font-size: ${fontSize}px;
+            font-family: 'Arial', sans-serif;
+            font-weight: 900;
+            text-anchor: middle;
+            text-shadow: 0px 4px 20px rgba(0,0,0,0.9), 0px 0px 10px rgba(0,0,0,0.5);
+            letter-spacing: 2px;
+          }
+        </style>
+        <rect width="${width}" height="200" y="${height - 200}" fill="url(#grad1)" />
+        <defs>
+          <linearGradient id="grad1" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:rgba(0,0,0,0);stop-opacity:0" />
+            <stop offset="100%" style="stop-color:rgba(0,0,0,0.7);stop-opacity:1" />
+          </linearGradient>
+        </defs>
+        <text x="50%" y="90%" class="title">${safeText.toUpperCase()}</text>
+      </svg>
+    `;
+        // Composite using sharp
+        const resultBuffer = await sharp(Buffer.from(bgBuffer))
+            .resize(width, height, { fit: 'cover', position: 'centre' })
+            .composite([{
+                input: Buffer.from(svgOverlay),
+                blend: 'over'
+            }])
+            .jpeg({ quality: 85 })
+            .toBuffer();
+        res.set('Content-Type', 'image/jpeg');
+        res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+        res.send(resultBuffer);
+    }
+    catch (err) {
+        console.error("OG Image generation error:", err);
+        res.status(500).send("Error generating image: " + err.message);
     }
 });
 //# sourceMappingURL=index.js.map

@@ -38,6 +38,7 @@ export interface UserProfile {
   unlockedThemes?: string[];
   xpBoostExpiresAt?: string | null;
   brokenStreakCount?: number | null;
+  bannerGenerationsCount?: number;
 }
 
 export interface PersonalEvent {

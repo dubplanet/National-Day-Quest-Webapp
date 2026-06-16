@@ -175,18 +175,13 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       element.setAttribute('content', content);
     };
 
-    // Determine image MIME type for og:image:type
-    const ogImgType = absoluteImgUrl.includes('.webp') ? 'image/webp'
-      : absoluteImgUrl.includes('.png') ? 'image/png'
-      : 'image/jpeg';
-
-    updateMetaTag('meta[property="og:image"]', 'property', 'og:image', absoluteImgUrl);
-    // WebP holiday images are 800×450; OG-specific JPGs are 1200×630
-    const ogImgW = absoluteImgUrl.endsWith('.webp') ? '800'  : '1200';
-    const ogImgH = absoluteImgUrl.endsWith('.webp') ? '450'  : '630';
+    const ogImgUrl = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(absoluteImgUrl)}&text=${encodeURIComponent(holiday.name)}`;
+    updateMetaTag('meta[property="og:image"]', 'property', 'og:image', ogImgUrl);
+    const ogImgW = '1200';
+    const ogImgH = '630';
     updateMetaTag('meta[property="og:image:width"]',  'property', 'og:image:width',  ogImgW);
     updateMetaTag('meta[property="og:image:height"]', 'property', 'og:image:height', ogImgH);
-    updateMetaTag('meta[property="og:image:type"]', 'property', 'og:image:type', ogImgType);
+    updateMetaTag('meta[property="og:image:type"]', 'property', 'og:image:type', 'image/jpeg');
     updateMetaTag('meta[property="og:image:alt"]', 'property', 'og:image:alt', holiday.name);
     updateMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', absoluteImgUrl);
     updateMetaTag('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', holiday.name);

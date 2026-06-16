@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import { AdminSection } from './AdminSection';
 import { HolidayLogo } from './HolidayLogo';
 import { ShareModal } from './ShareModal';
+import { BannerMaker } from './BannerMaker';
 
 const POPULAR_CITIES = [
   'Tampa, FL',
@@ -952,6 +953,9 @@ export const ProfileDashboard: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* National Day Banner Pro Maker */}
+        <BannerMaker />
 
       </div>
 

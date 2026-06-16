@@ -48,6 +48,14 @@
         "function": "serveDynamicMeta"
       },
       {
+        "source": "/api/generate-banner",
+        "function": "generateBanner"
+      },
+      {
+        "source": "/api/og-image",
+        "function": "generateOgImage"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

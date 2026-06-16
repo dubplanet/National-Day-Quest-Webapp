@@ -6,6 +6,8 @@ import admin from "firebase-admin";
 import { getFirestore } from "firebase-admin/firestore";
 import { format, addDays } from "date-fns";
 import dotenv from "dotenv";
+import https from "https";
+import sharp from "sharp";
 import { nationalRegistry } from "./src/data/nationalRegistry";
 import { floatingHolidays } from "./src/data/floatingHolidays";
 import holidayContent from "./src/data/holidayContent.json";
@@ -190,6 +192,126 @@ async function startServer() {
     res.json({ status: "ok", message: "National Day Quest API is online" });
   });
 
+  app.post("/api/generate-banner", async (req, res) => {
+    const { userId, holidayName, scenePrompt, fontStyle, aspectRatio, exportFormat, exportQuality } = req.body;
+
+    if (!userId) {
+      return res.status(400).json({ error: "Missing userId" });
+    }
+
+    try {
+      const firestore = getDb();
+      const userRef = firestore.collection("users").doc(userId);
+      const userSnap = await userRef.get();
+
+      if (!userSnap.exists) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const userData = userSnap.data() || {};
+      const generationsCount = userData.bannerGenerationsCount || 0;
+      const currentCoins = userData.coins !== undefined ? userData.coins : 100;
+      const isFree = generationsCount < 3;
+      const cost = 20;
+
+      if (!isFree && currentCoins < cost) {
+        return res.status(403).json({ error: "Insufficient coins", code: "INSUFFICIENT_COINS" });
+      }
+
+      // ─── Call HF FLUX ────────────────────────────────────────────────────────
+      const hfApiKey = process.env.HF_API_KEY || process.env.HF_TOKEN;
+      if (!hfApiKey) {
+        return res.status(500).json({ error: "HF API Key not configured on server" });
+      }
+
+      // Generate size based on aspect ratio
+      const width = aspectRatio === '9:16' ? 576 : 1024;
+      const height = aspectRatio === '9:16' ? 1024 : 576;
+
+      // Construct a very clear visual prompt combining everything and emphasizing correct spelling
+      const visualPrompt = scenePrompt 
+        ? `${scenePrompt}.` 
+        : `A festive and atmospheric celebration background inspired by "${holidayName}".`;
+      
+      const themeText = holidayName.trim()
+        ? `The words "${holidayName.toUpperCase()}" are written in a stylish ${fontStyle || 'Modern'} typography design, centered on the image. It is critical that the text is spelled exactly "${holidayName.toUpperCase()}" with no spelling errors, typos, or duplicate letters.`
+        : '';
+
+      const prompt = `Cinematic professional photograph, 3d render. ${visualPrompt} ${themeText} Clean and modern composition, studio lighting, highly detailed.`;
+
+      // Call Hugging Face
+      const hfResult: any = await new Promise((resolve, reject) => {
+        const postData = JSON.stringify({
+          inputs: prompt,
+          parameters: { width, height }
+        });
+        const options = {
+          hostname: 'router.huggingface.co',
+          port: 443,
+          path: '/hf-inference/models/black-forest-labs/FLUX.1-schnell',
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${hfApiKey}`,
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(postData)
+          },
+          timeout: 90000
+        };
+
+        const hfReq = https.request(options, (hfRes) => {
+          if (hfRes.statusCode !== 200) {
+            let body = '';
+            hfRes.on('data', chunk => body += chunk);
+            hfRes.on('end', () => reject(new Error(`HF status ${hfRes.statusCode}: ${body}`)));
+            return;
+          }
+          const chunks: any[] = [];
+          hfRes.on('data', chunk => chunks.push(chunk));
+          hfRes.on('end', () => resolve(Buffer.concat(chunks)));
+        });
+        hfReq.on('error', err => reject(err));
+        hfReq.write(postData);
+        hfReq.end();
+      });
+
+      // Optimize image format and quality using Sharp
+      let optimizedBuffer = hfResult;
+      const resizeWidth = aspectRatio === '9:16' ? 450 : 800;
+      const resizeHeight = aspectRatio === '9:16' ? 800 : 450;
+      
+      const sharpObj = sharp(hfResult).resize(resizeWidth, resizeHeight, { fit: 'cover', position: 'centre' });
+
+      if (exportFormat === 'jpeg') {
+        const quality = Math.round((exportQuality || 0.8) * 100);
+        optimizedBuffer = await sharpObj.jpeg({ quality }).toBuffer();
+      } else {
+        optimizedBuffer = await sharpObj.png().toBuffer();
+      }
+
+      // Deduct coins & increment count in Firestore
+      const updateData: any = {
+        bannerGenerationsCount: admin.firestore.FieldValue.increment(1)
+      };
+      if (!isFree) {
+        updateData.coins = admin.firestore.FieldValue.increment(-cost);
+      }
+      await userRef.update(updateData);
+
+      const mimeType = exportFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
+      res.json({
+        success: true,
+        base64: optimizedBuffer.toString('base64'),
+        mimeType,
+        newCoins: isFree ? currentCoins : currentCoins - cost,
+        newGenerationsCount: generationsCount + 1
+      });
+
+    } catch (err: any) {
+      console.error("Banner generation error:", err);
+      res.status(500).json({ error: err.message || "Failed to generate banner" });
+    }
+  });
+
   app.get("/api/config", (req, res) => {
     res.json({
       appName: "National Day Quest",
@@ -356,6 +478,10 @@ async function startServer() {
                 } else if (targetSlug.includes('amnesty')) {
                   ogImage = "https://nationaldayquest.com/amnesty-day-og.jpg";
                 }
+              }
+              
+              if (ogImage !== 'https://nationaldayquest.com/og-banner.jpg' && holiday.name) {
+                ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=2`;
               }
               
               schemaData = {

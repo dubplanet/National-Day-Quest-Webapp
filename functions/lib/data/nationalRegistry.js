@@ -168,7 +168,7 @@ exports.nationalRegistry = {
     "06-12": ["National Jerky Day", "National Loving Day", "National Movie Night", "National Peanut Butter Cookie Day", "National Red Rose Day"],
     "06-13": ["National Golf Cart Day", "National Kitchen Klutzes of America Day", "National Outlet Shopping Day", "National Random Acts Of Light Day", "National Sewing Machine Day", "National Weed Your Garden Day"],
     "06-14": ["Army Birthday", "Children's Day", "Flag Day", "National Bourbon Day", "National Cucumber Day", "National Flag Day", "National New Mexico Day", "National Pop Goes The Weasel Day", "National Strawberry Shortcake Day", "World Blood Donor Day"],
-    "06-15": ["National Big Boy Day", "National Cherry Tart Day", "National Foam Party Day", "National Megalodon Day", "National Nature Photography Day", "National Smile Power Day", "Nature Photography Day"],
+    "06-15": ["National Big Boy Day", "National Cherry Tart Day", "National Foam Party Day", "National Megalodon Day", "National Nature Photography Day", "National Smile Power Day"],
     "06-16": ["National Fudge Day", "National Vinegar Day"],
     "06-17": ["National Apple Strudel Day", "National Eat Your Vegetables Day", "National Mascot Day", "National Root Beer Day", "National Stewart's Root Beer Day"],
     "06-18": ["National Dump The Pump Day", "National Go Fishing Day", "National Picnic Day", "National Splurge Day", "National Wanna Be a Millionaire Day", "National Wanna Get Away Day"],
