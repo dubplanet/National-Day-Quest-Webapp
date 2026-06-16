@@ -125,17 +125,17 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleDeleteOverride = async (holidayId: string) => {
+  const handleDeleteOverride = async (holidayId: string, name?: string, date?: string) => {
     if (!confirm('Are you sure you want to delete this event/holiday?')) return;
     try {
       const match = holidayId.match(/^(\d{4})-(\d{2}-\d{2})-(.+)$/);
       let isRegistryOrFloating = false;
       let slug = '';
-      let date = '';
+      let extractedDate = '';
       if (match) {
         const year = parseInt(match[1], 10);
         const mmDd = match[2];
-        date = `${match[1]}-${mmDd}`;
+        extractedDate = `${match[1]}-${mmDd}`;
         slug = match[3];
 
         if (nationalRegistry[mmDd]) {
@@ -151,9 +151,14 @@ export const AdminDashboard: React.FC = () => {
       if (isRegistryOrFloating) {
         const holidaySnap = await getDoc(doc(db, 'holidays', holidayId));
         const currentData = holidaySnap.exists() ? holidaySnap.data() : {};
+        const holidayName = name || currentData.name || '';
+        const holidayDate = date || extractedDate || currentData.date || '';
+
         await setDoc(doc(db, 'holidays', holidayId), {
           ...currentData,
           id: holidayId,
+          name: holidayName,
+          date: holidayDate,
           isDeleted: true,
           updatedAt: serverTimestamp()
         });
@@ -162,7 +167,7 @@ export const AdminDashboard: React.FC = () => {
       }
 
       if (match && !isRegistryOrFloating) {
-        const dealCacheId = `deal-${slug}-${date}`;
+        const dealCacheId = `deal-${slug}-${extractedDate}`;
         await deleteDoc(doc(db, 'holiday_deals', dealCacheId));
         await deleteDoc(doc(db, 'holiday_history', `history-${slug}`));
         await deleteDoc(doc(db, 'holiday_facts', `fact-${slug}`));
@@ -1326,7 +1331,7 @@ export const AdminDashboard: React.FC = () => {
                        <button
                          type="button"
                          onClick={async () => {
-                           await handleDeleteOverride(editingId);
+                           await handleDeleteOverride(editingId, newHoliday.name, newHoliday.date);
                            setShowOverride(false);
                            setEditingId(null);
                            setNewHoliday({
@@ -1399,7 +1404,7 @@ export const AdminDashboard: React.FC = () => {
                             </td>
                             <td className="px-8 py-5 text-right">
                               <button
-                                onClick={() => handleDeleteOverride(h.id)}
+                                onClick={() => handleDeleteOverride(h.id, h.name, h.date)}
                                 className="p-2.5 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl hover:bg-rose-600 hover:text-white transition-all shadow-sm"
                                 title="Delete Override"
                               >
