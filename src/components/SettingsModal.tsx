@@ -85,9 +85,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             : 'Permission was not granted.';
           setTestPushResult({ message: msg, type: 'error' });
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error(err);
-        setTestPushResult({ message: 'Error enabling push notifications.', type: 'error' });
+        setTestPushResult({ message: `Error: ${err.message || err}`, type: 'error' });
       }
     } else {
       // Disable push notification logic

@@ -85,7 +85,7 @@ export async function requestPushPermissionAndRegister(userId: string): Promise<
   try {
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
-      return null;
+      throw new Error('Notification permission was denied by browser settings.');
     }
 
     // Register service worker explicitly and pass it to getToken
@@ -93,9 +93,12 @@ export async function requestPushPermissionAndRegister(userId: string): Promise<
     if ('serviceWorker' in navigator) {
       try {
         serviceWorkerRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-        console.log('Service Worker registered successfully:', serviceWorkerRegistration);
-      } catch (swErr) {
+        // Wait until service worker is active and ready
+        await navigator.serviceWorker.ready;
+        console.log('Service Worker registered and ready:', serviceWorkerRegistration);
+      } catch (swErr: any) {
         console.error('Service Worker registration failed:', swErr);
+        throw new Error('Service Worker registration failed: ' + swErr.message);
       }
     }
 
@@ -110,10 +113,10 @@ export async function requestPushPermissionAndRegister(userId: string): Promise<
       await saveTokenToFirestore(userId, fcmToken);
       return fcmToken;
     }
-    return null;
+    throw new Error('FCM returned an empty token.');
   } catch (err) {
     console.error('Failed to register web push: ', err);
-    return null;
+    throw err;
   }
 }
 
