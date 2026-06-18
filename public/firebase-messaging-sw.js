@@ -7,7 +7,7 @@ firebase.initializeApp({
   projectId: "my-project-1491456266657",
   storageBucket: "my-project-1491456266657.firebasestorage.app",
   messagingSenderId: "646909029309",
-  appId: "1:646909029309:web:e64792be5df9db587b00d4"
+  appId: "1:646909029309:web:63849d2f334bc0b57b00d4"
 });
 
 const messaging = firebase.messaging();

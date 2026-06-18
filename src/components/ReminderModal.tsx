@@ -5,7 +5,7 @@ import { Holiday } from '../types';
 import { setReminder, getUserReminders, deleteReminder, Reminder } from '../services/reminderService';
 import { useAuth } from '../context/AuthContext';
 import { addXP, XP_REWARDS } from '../services/xpService';
-import { requestPushPermissionAndRegister } from '../services/pushNotificationService';
+import { requestPushPermissionAndRegister, checkPushNotificationSupport } from '../services/pushNotificationService';
 
 interface ReminderModalProps {
   holiday: Holiday;
@@ -42,7 +42,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
         holidayActive.forEach(r => {
           typesMap.set(r.type, r.id);
           sel.add(r.type);
-          setDaysBefore(r.daysBefore || 0);
+          setDaysBefore(r.remindDaysBefore || 0);
         });
 
         setInitialReminders(holidayActive);
@@ -79,7 +79,7 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
           typesToDelete.push(id);
         } else {
           const existingRem = initialReminders.find(r => r.id === id);
-          if (existingRem && existingRem.daysBefore !== daysBefore) {
+          if (existingRem && existingRem.remindDaysBefore !== daysBefore) {
             typesToDelete.push(id);
             typesToSet.push(typeVal);
           }
@@ -97,10 +97,13 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
       }
 
       for (const typeVal of typesToSet) {
-        if (typeVal === 'push' && Notification.permission !== 'granted') {
-          const status = await requestPushPermissionAndRegister(user.uid);
-          if (status.permission !== 'granted') {
-            throw new Error('Push permission is required to enable Push Alerts.');
+        if (typeVal === 'push') {
+          const support = await checkPushNotificationSupport();
+          if (support.permission !== 'granted') {
+            const token = await requestPushPermissionAndRegister(user.uid);
+            if (!token) {
+              throw new Error('Push permission is required to enable Push Alerts.');
+            }
           }
         }
 

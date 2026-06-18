@@ -15,8 +15,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const { user } = useAuth();
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [pushStatus, setPushStatus] = useState<PushStatus>({ supported: false, permission: 'prompt', token: null });
+  const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(false);
   const [testPushLoading, setTestPushLoading] = useState(false);
   const [testPushResult, setTestPushResult] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Sync notifications toggle state with actual status
+  useEffect(() => {
+    setIsNotificationsEnabled(pushStatus.permission === 'granted' && !!pushStatus.token);
+  }, [pushStatus]);
 
   // Sync initial theme
   useEffect(() => {
@@ -71,6 +77,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const handlePushToggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!user) return;
     const enable = e.target.checked;
+    
+    // Set optimistically so toggle switch shows checked state immediately
+    setIsNotificationsEnabled(enable);
 
     if (enable) {
       try {
@@ -80,6 +89,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         if (token) {
           setTestPushResult({ message: 'Push notifications enabled successfully!', type: 'success' });
         } else {
+          setIsNotificationsEnabled(false);
           const msg = Notification.permission === 'granted'
             ? 'Token registration failed. Please try again.'
             : 'Permission was not granted.';
@@ -87,6 +97,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         }
       } catch (err: any) {
         console.error(err);
+        setIsNotificationsEnabled(false);
         setTestPushResult({ message: `Error: ${err.message || err}`, type: 'error' });
       }
     } else {
@@ -117,6 +128,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         setTestPushResult({ message: 'Push notifications disabled for this device.', type: 'success' });
       } catch (err) {
         console.error(err);
+        setIsNotificationsEnabled(true); // Revert on failure
         setTestPushResult({ message: 'Error disabling push notifications.', type: 'error' });
       }
     }
@@ -262,16 +274,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <label className="relative inline-flex items-center cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={isRegistered}
+                    checked={isNotificationsEnabled}
                     onChange={handlePushToggle}
                     className="sr-only peer"
-                    disabled={pushStatus.permission === 'denied' && !isRegistered}
+                    disabled={pushStatus.permission === 'denied' && !isNotificationsEnabled}
                   />
                   <div className={`w-12 h-7 rounded-full transition-colors duration-200 ${
-                    isRegistered ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'
+                    isNotificationsEnabled ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'
                   } peer-focus:outline-none relative`}>
                     <div className={`absolute top-0.5 left-0.5 bg-white w-6 h-6 rounded-full transition-transform duration-200 shadow ${
-                      isRegistered ? 'translate-x-5' : 'translate-x-0'
+                      isNotificationsEnabled ? 'translate-x-5' : 'translate-x-0'
                     }`} />
                   </div>
                 </label>

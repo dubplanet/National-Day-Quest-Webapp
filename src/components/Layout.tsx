@@ -13,6 +13,7 @@ import { getProfileTitle } from '../services/xpService';
 import { THEMES } from '../services/coinService';
 import { MagneticButton } from './MagneticButton';
 import { SettingsModal } from './SettingsModal';
+import { setupForegroundNotificationListener } from '../services/pushNotificationService';
 
 const CookieBanner = React.lazy(() => import('./CookieBanner'));
 const CoinShop = React.lazy(() => import('./CoinShop').then(module => ({ default: module.CoinShop })));
@@ -147,6 +148,20 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       return () => clearTimeout(timer);
     }
   }, [xpAnimation]);
+
+  React.useEffect(() => {
+    const unsubscribe = setupForegroundNotificationListener((title, body) => {
+      setActiveToast({
+        message: `🔔 ${title}: ${body}`,
+        type: 'success'
+      });
+    });
+    return () => {
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    };
+  }, []);
   
   // Human Verification State
   const [verificationChallenge, setVerificationChallenge] = React.useState({ a: 0, b: 0, answer: '' });

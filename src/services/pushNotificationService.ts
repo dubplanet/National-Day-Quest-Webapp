@@ -6,7 +6,7 @@ import { db, auth } from '../lib/firebase';
 
 // Web Push VAPID key - Placeholder key. If the user generates a key in Firebase console, they can configure it.
 // Default fallback allows local testing.
-const VAPID_KEY = 'BFnQjAliJ__vfdAhzbaxFy1CuO13uYJlj_nORK1o9LAJ3giRD6Gt-zYCLJg2nf3hOVsTcSw5ca--63VHYDnm3Bw';
+const VAPID_KEY = 'BDt4_nPx_ASZeq12MMb3wvxYXVOG9H2lykBGDyj6WHoZhMuLyDXh6taVW2FdQ4hOE9KYq0yOXN3bEo71gg4A32o';
 
 export interface PushStatus {
   supported: boolean;
@@ -93,6 +93,8 @@ export async function requestPushPermissionAndRegister(userId: string): Promise<
     if ('serviceWorker' in navigator) {
       try {
         serviceWorkerRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+        // Force service worker update check to refresh cached scripts
+        await serviceWorkerRegistration.update();
         // Wait until service worker is active and ready
         await navigator.serviceWorker.ready;
         console.log('Service Worker registered and ready:', serviceWorkerRegistration);
