@@ -88,10 +88,21 @@ export async function requestPushPermissionAndRegister(userId: string): Promise<
       return null;
     }
 
-    // Register service worker if needed (standard CRA/Vite apps might have sw, but we ensure firebase-messaging-sw.js)
+    // Register service worker explicitly and pass it to getToken
+    let serviceWorkerRegistration;
+    if ('serviceWorker' in navigator) {
+      try {
+        serviceWorkerRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+        console.log('Service Worker registered successfully:', serviceWorkerRegistration);
+      } catch (swErr) {
+        console.error('Service Worker registration failed:', swErr);
+      }
+    }
+
     const messaging = getMessaging();
     const fcmToken = await getToken(messaging, {
-      vapidKey: VAPID_KEY.includes('PLACEHOLDER') ? undefined : VAPID_KEY
+      vapidKey: VAPID_KEY.includes('PLACEHOLDER') ? undefined : VAPID_KEY,
+      serviceWorkerRegistration
     });
 
     if (fcmToken) {

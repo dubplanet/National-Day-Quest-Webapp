@@ -80,7 +80,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         if (token) {
           setTestPushResult({ message: 'Push notifications enabled successfully!', type: 'success' });
         } else {
-          setTestPushResult({ message: 'Permission was not granted.', type: 'error' });
+          const msg = Notification.permission === 'granted'
+            ? 'Token registration failed. Please try again.'
+            : 'Permission was not granted.';
+          setTestPushResult({ message: msg, type: 'error' });
         }
       } catch (err) {
         console.error(err);
