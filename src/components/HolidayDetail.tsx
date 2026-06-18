@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check, Upload, Trash, Move } from 'lucide-react';
+import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check, Upload, Trash, Move, Trophy } from 'lucide-react';
 import { isToday, differenceInHours, startOfDay } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { Holiday } from '../types';
@@ -10,7 +10,7 @@ import { CelebrationItinerary } from './CelebrationItinerary';
 import { ReminderModal } from './ReminderModal';
 import { Toast } from './Toast';
 import { formatToMMDDYYYY, getTimeRemaining, triggerConfetti } from '../lib/utils';
-import { getUserReminders } from '../services/reminderService';
+import { getUserReminders, Reminder } from '../services/reminderService';
 import { addXP, XP_REWARDS, claimHolidayReward, checkRewardStatus } from '../services/xpService';
 import Markdown from 'react-markdown';
 import { GlareCard } from './GlareCard';
@@ -74,7 +74,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const [showShareModal, setShowShareModal] = useState(false);
   const [showItinerary, setShowItinerary] = useState(false);
   const [showReminder, setShowReminder] = useState(false);
-  const [hasReminder, setHasReminder] = useState(false);
+  const [activeReminders, setActiveReminders] = useState<Reminder[]>([]);
   const [timeLeft, setTimeLeft] = useState(getTimeRemaining(holiday.date));
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error'; duration?: number } | null>(null);
   const [allianceClaimed, setAllianceClaimed] = useState(false);
@@ -548,8 +548,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       if (!user) return;
       try {
         const reminders = await getUserReminders();
-        const exists = reminders.some(r => r.holidayId === holiday.id);
-        setHasReminder(exists);
+        const active = reminders.filter(r => r.holidayId === holiday.id && r.status === 'active');
+        setActiveReminders(active);
       } catch (err) {
         console.error("Error fetching reminders", err);
       }
@@ -1241,24 +1241,50 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
               {/* Action Button Row */}
               <div className="flex flex-wrap items-center gap-3 py-2">
-                {user ? (
-                  <MagneticButton
-                    onClick={() => setShowReminder(true)}
-                    disabled={hasReminder}
-                    className={`h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-[0.98] relative group overflow-hidden ${hasReminder
-                      ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
-                      : 'bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/10'
-                      }`}
-                  >
-                    {hasReminder ? <BellCheck className="w-4 h-4" /> : <BellRing className="w-4 h-4" />}
-                    <span>{hasReminder ? 'Alert Active' : 'Set Reminder'}</span>
-                    {!hasReminder && (
-                      <div className="absolute -top-1 -left-1 bg-white text-slate-900 px-1.5 py-0.5 rounded-full text-[8px] font-black shadow-sm border border-rose-100 transform -rotate-12">
-                        +10
+                {user ? (() => {
+                  const activeCount = activeReminders.length;
+                  const allComplete = activeCount >= 3;
+
+                  if (allComplete) {
+                    return (
+                      <MagneticButton
+                        onClick={() => setShowReminder(true)}
+                        className="h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-[0.98] relative group overflow-hidden bg-gradient-to-r from-amber-500 via-emerald-500 to-amber-500 text-white border-none shadow-lg shadow-emerald-500/20"
+                      >
+                        <Trophy className="w-4 h-4 animate-bounce" />
+                        <span>Quest Completed 🏆</span>
+                      </MagneticButton>
+                    );
+                  } else if (activeCount > 0) {
+                    return (
+                      <div className="flex flex-col gap-1 items-start">
+                        <MagneticButton
+                          onClick={() => setShowReminder(true)}
+                          className="h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-[0.98] relative group overflow-hidden bg-emerald-50 text-emerald-600 border border-emerald-100"
+                        >
+                          <BellCheck className="w-4 h-4" />
+                          <span>Alert Active ({activeCount}/3)</span>
+                        </MagneticButton>
+                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider pl-1">
+                          Complete all 3 alert types for maximum XP!
+                        </span>
                       </div>
-                    )}
-                  </MagneticButton>
-                ) : (
+                    );
+                  } else {
+                    return (
+                      <MagneticButton
+                        onClick={() => setShowReminder(true)}
+                        className="h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-[0.98] relative group overflow-hidden bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/10"
+                      >
+                        <BellRing className="w-4 h-4" />
+                        <span>Set Reminder</span>
+                        <div className="absolute -top-1 -left-1 bg-white text-slate-900 px-1.5 py-0.5 rounded-full text-[8px] font-black shadow-sm border border-rose-100 transform -rotate-12">
+                          +10 XP/option
+                        </div>
+                      </MagneticButton>
+                    );
+                  }
+                })() : (
                   <MagneticButton
                     onClick={() => setShowReminder(true)}
                     className="h-12 px-6 flex items-center justify-center gap-2.5 rounded-2xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest relative group overflow-hidden"
@@ -1266,7 +1292,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                     <BellRing className="w-4 h-4" />
                     <span>Set Reminder</span>
                     <div className="absolute -top-1 -left-1 bg-white text-slate-900 px-1.5 py-0.5 rounded-full text-[8px] font-black shadow-sm border border-rose-100 transform -rotate-12">
-                      +10
+                      +10 XP/option
                     </div>
                   </MagneticButton>
                 )}
@@ -1397,7 +1423,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                         </motion.div>
                       </div>
 
-                      {!hasReminder && user && (
+                      {activeReminders.length === 0 && user && (
                         <button
                           onClick={() => setShowReminder(true)}
                           className="px-8 h-12 bg-[var(--primary-theme)] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-2 mx-auto"

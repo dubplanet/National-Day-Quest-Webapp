@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus } from 'lucide-react';
+import { Calendar, Shield, PartyPopper, LogIn, LogOut, Search, X, Flame, User, BellRing, Sparkles, Mail, UserPlus, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
 import { signInWithGoogle, auth } from '../lib/firebase';
@@ -12,6 +12,7 @@ import { getDailyThemeColor, triggerConfetti } from '../lib/utils';
 import { getProfileTitle } from '../services/xpService';
 import { THEMES } from '../services/coinService';
 import { MagneticButton } from './MagneticButton';
+import { SettingsModal } from './SettingsModal';
 
 const CookieBanner = React.lazy(() => import('./CookieBanner'));
 const CoinShop = React.lazy(() => import('./CoinShop').then(module => ({ default: module.CoinShop })));
@@ -32,6 +33,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [themeColor, setThemeColor] = React.useState(getDailyThemeColor());
   const [xpAnimation, setXpAnimation] = React.useState<{ amount: number; id: number } | null>(null);
   const [showCoinShop, setShowCoinShop] = React.useState(false);
+  const [showSettingsModal, setShowSettingsModal] = React.useState(false);
 
   React.useLayoutEffect(() => {
     // Set initial theme variable instantly on load
@@ -380,8 +382,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     </div>
                   </Link>
                   <MagneticButton
+                    onClick={() => setShowSettingsModal(true)}
+                    className="px-4 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-indigo-500 hover:bg-indigo-50/10 transition-all"
+                    title="Settings"
+                  >
+                    <Settings className="w-4 h-4" />
+                  </MagneticButton>
+                  <MagneticButton
                     onClick={logout}
-                    className="px-5 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-rose-500 hover:bg-rose-50 transition-all"
+                    className="px-5 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-rose-500 hover:bg-rose-50/10 transition-all"
                     title="Logout"
                   >
                     <LogOut className="w-4 h-4" />
@@ -629,6 +638,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         )}
       </AnimatePresence>
 
+      {/* Settings Modal */}
+      <SettingsModal isOpen={showSettingsModal} onClose={() => setShowSettingsModal(false)} />
 
       </div>
     </div>

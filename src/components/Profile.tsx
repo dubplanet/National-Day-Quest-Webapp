@@ -4,7 +4,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, updateDoc, collection, query, where, getDocs, orderBy, arrayUnion, arrayRemove, increment, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { Post, PersonalEvent } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles, Shield, Camera, Edit, Star } from 'lucide-react';
+import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles, Shield, Camera, Edit, Star, Settings } from 'lucide-react';
 import { AdminDashboard } from './AdminDashboard';
 import { CelebrationItinerary } from './CelebrationItinerary';
 import { Toast } from './Toast';
@@ -12,6 +12,7 @@ import { ReminderModal } from './ReminderModal';
 import { getUserReminders, deleteReminder, Reminder, subscribeToUserReminders } from '../services/reminderService';
 import { addXP, XP_REWARDS, getXPForLevel, getProfileTitle } from '../services/xpService';
 import { AchievementGallery } from './AchievementGallery';
+import { SettingsModal } from './SettingsModal';
 
 import { formatToMMDDYYYY, triggerConfetti } from '../lib/utils';
 import { MiniCalendar } from './MiniCalendar';
@@ -88,7 +89,8 @@ export const ProfileDashboard: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [showAppSettingsModal, setShowAppSettingsModal] = useState(false);
   const [showTrophyModal, setShowTrophyModal] = useState(false);
   const [showLevelUpCelebration, setShowLevelUpCelebration] = useState(false);
   const celebratedLevelRef = useRef<number>(0);
@@ -237,7 +239,7 @@ export const ProfileDashboard: React.FC = () => {
         updatedAt: new Date().toISOString(),
       });
       setToast({ message: 'Profile updated successfully!', type: 'success' });
-      setShowSettingsModal(false);
+      setShowEditProfileModal(false);
     } catch (err) {
       setToast({ message: 'Failed to update preferences.', type: 'error' });
       handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
@@ -588,17 +590,25 @@ export const ProfileDashboard: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mb-8 w-full max-w-2xl mx-auto px-4">
         <button
-          onClick={() => setShowSettingsModal(true)}
-          className={`w-full ${isAdmin ? 'sm:w-1/2' : 'max-w-md'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
+          onClick={() => setShowEditProfileModal(true)}
+          className={`w-full ${isAdmin ? 'sm:w-1/3' : 'sm:w-1/2'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
         >
           <User className="w-5 h-5 text-indigo-500 group-hover:scale-110 transition-transform" />
           Edit Profile
         </button>
 
+        <button
+          onClick={() => setShowAppSettingsModal(true)}
+          className={`w-full ${isAdmin ? 'sm:w-1/3' : 'sm:w-1/2'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
+        >
+          <Settings className="w-5 h-5 text-slate-500 group-hover:rotate-45 transition-transform" />
+          Settings
+        </button>
+
         {isAdmin && (
           <button
             onClick={() => setShowAdminModal(true)}
-            className="w-full sm:w-1/2 h-16 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-[2rem] flex items-center justify-center gap-4 font-black text-sm uppercase tracking-[0.2em] hover:shadow-lg hover:shadow-emerald-500/20 transition-all border-none group"
+            className="w-full sm:w-1/3 h-16 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-[2rem] flex items-center justify-center gap-4 font-black text-sm uppercase tracking-[0.2em] hover:shadow-lg hover:shadow-emerald-500/20 transition-all border-none group"
           >
             <Shield className="w-5 h-5 text-emerald-200 group-hover:scale-110 group-hover:rotate-12 transition-transform" />
             Admin Portal
@@ -1122,7 +1132,7 @@ export const ProfileDashboard: React.FC = () => {
 
       {/* User Settings Modal */}
       <AnimatePresence>
-        {showSettingsModal && (
+        {showEditProfileModal && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -1132,7 +1142,7 @@ export const ProfileDashboard: React.FC = () => {
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-indigo-600" />
               <button
-                onClick={() => setShowSettingsModal(false)}
+                onClick={() => setShowEditProfileModal(false)}
                 className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
               >
                 <X className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -1299,7 +1309,7 @@ export const ProfileDashboard: React.FC = () => {
 
               <div className="mt-6 sm:mt-8 md:mt-10 flex gap-3 sm:gap-4">
                 <button
-                  onClick={() => setShowSettingsModal(false)}
+                  onClick={() => setShowEditProfileModal(false)}
                   className="flex-1 py-3.5 sm:py-4.5 bg-slate-100 text-slate-500 rounded-2xl sm:rounded-3xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest hover:bg-slate-200 transition-all active:scale-95"
                 >
                   Cancel
@@ -1316,6 +1326,9 @@ export const ProfileDashboard: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
+
+      {/* App Settings Modal */}
+      <SettingsModal isOpen={showAppSettingsModal} onClose={() => setShowAppSettingsModal(false)} />
 
       <AnimatePresence>
         {showEventModal && (

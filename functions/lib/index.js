@@ -32,9 +32,6 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendTestPushNotification = exports.generateOgImage = exports.generateBanner = exports.forceSyncDeals = exports.serveDynamicMeta = exports.midnightDealsSync = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
@@ -45,11 +42,23 @@ const firestore_1 = require("firebase-admin/firestore");
 const messaging_1 = require("firebase-admin/messaging");
 const nationalRegistry_1 = require("./data/nationalRegistry");
 const floatingHolidays_1 = require("./data/floatingHolidays");
-const holidayContent_json_1 = __importDefault(require("./data/holidayContent.json"));
-const curatedDeals_json_1 = __importDefault(require("./data/curatedDeals.json"));
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const https = __importStar(require("https"));
+let holidayContentData = null;
+function getHolidayContent() {
+    if (!holidayContentData) {
+        holidayContentData = require("./data/holidayContent.json");
+    }
+    return holidayContentData;
+}
+let curatedDealsData = null;
+function getCuratedDeals() {
+    if (!curatedDealsData) {
+        curatedDealsData = require("./data/curatedDeals.json");
+    }
+    return curatedDealsData;
+}
 // Deploy hook timestamp: 2026-06-13T21:02:00-04:00
 // Initialize Firebase Admin SDK
 (0, app_1.initializeApp)();
@@ -246,7 +255,7 @@ exports.midnightDealsSync = (0, scheduler_1.onSchedule)({
             const dealSnap = await dealDocRef.get();
             if (!dealSnap.exists) {
                 // First tier: Check curated fallbacks
-                const curatedList = curatedDeals_json_1.default[slug];
+                const curatedList = getCuratedDeals()[slug];
                 let parsedDeals = [];
                 if (curatedList && Array.isArray(curatedList) && curatedList.length > 0) {
                     console.log(`Found curated deals for holiday "${holidayName}" (slug: ${slug})`);
@@ -457,7 +466,7 @@ async function getHolidayContentForSEO(slug, holidayName, targetDate, descriptio
         console.warn(`Failed to fetch fact for ${slug}:`, err.message);
     }
     if (!fact) {
-        const localData = holidayContent_json_1.default[slug];
+        const localData = getHolidayContent()[slug];
         fact = localData?.fact || `"${holidayName}" is a widely observed celebration with deep cultural roots.`;
     }
     // 2. Fetch history
@@ -472,7 +481,7 @@ async function getHolidayContentForSEO(slug, holidayName, targetDate, descriptio
         console.warn(`Failed to fetch history for ${slug}:`, err.message);
     }
     if (!history) {
-        const localData = holidayContent_json_1.default[slug];
+        const localData = getHolidayContent()[slug];
         history = localData?.history || "";
     }
     if (!history) {
@@ -493,7 +502,7 @@ async function getHolidayContentForSEO(slug, holidayName, targetDate, descriptio
     }
     // Check curated deals first as a solid fallback
     if (deals.length === 0) {
-        const curatedList = curatedDeals_json_1.default[slug];
+        const curatedList = getCuratedDeals()[slug];
         if (curatedList && Array.isArray(curatedList)) {
             deals = curatedList.map((d) => ({
                 ...d,
@@ -636,7 +645,7 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
                     }
                     // 2. Fallbacks
                     if (ogImage === 'https://nationaldayquest.com/og-banner.jpg') {
-                        const localData = holidayContent_json_1.default[targetSlug] || {};
+                        const localData = getHolidayContent()[targetSlug] || {};
                         const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
                         if (hasGeneratedImage) {
                             const imgFilename = targetSlug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : targetSlug;
@@ -936,7 +945,7 @@ exports.forceSyncDeals = (0, https_1.onRequest)({
             const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
             const dealCacheId = `deal-${slug}-${yyyyMmDd}`;
             const dealDocRef = db.collection("holiday_deals").doc(dealCacheId);
-            const curatedList = curatedDeals_json_1.default[slug];
+            const curatedList = getCuratedDeals()[slug];
             let parsedDeals = [];
             if (curatedList && Array.isArray(curatedList) && curatedList.length > 0) {
                 parsedDeals = curatedList.map((d) => ({

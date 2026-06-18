@@ -6,11 +6,25 @@ import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { nationalRegistry } from "./data/nationalRegistry";
 import { floatingHolidays } from "./data/floatingHolidays";
-import holidayContent from "./data/holidayContent.json";
-import curatedDeals from "./data/curatedDeals.json";
 import * as fs from "fs";
 import * as path from "path";
 import * as https from "https";
+
+let holidayContentData: any = null;
+function getHolidayContent() {
+  if (!holidayContentData) {
+    holidayContentData = require("./data/holidayContent.json");
+  }
+  return holidayContentData;
+}
+
+let curatedDealsData: any = null;
+function getCuratedDeals() {
+  if (!curatedDealsData) {
+    curatedDealsData = require("./data/curatedDeals.json");
+  }
+  return curatedDealsData;
+}
 
 // Deploy hook timestamp: 2026-06-13T21:02:00-04:00
 
@@ -236,7 +250,7 @@ export const midnightDealsSync = onSchedule({
       const dealSnap = await dealDocRef.get();
       if (!dealSnap.exists) {
         // First tier: Check curated fallbacks
-        const curatedList = (curatedDeals as any)[slug];
+        const curatedList = (getCuratedDeals() as any)[slug];
         let parsedDeals: any[] = [];
 
         if (curatedList && Array.isArray(curatedList) && curatedList.length > 0) {
@@ -451,7 +465,7 @@ async function getHolidayContentForSEO(slug: string, holidayName: string, target
     console.warn(`Failed to fetch fact for ${slug}:`, err.message);
   }
   if (!fact) {
-    const localData = (holidayContent as any)[slug];
+    const localData = (getHolidayContent() as any)[slug];
     fact = localData?.fact || `"${holidayName}" is a widely observed celebration with deep cultural roots.`;
   }
 
@@ -466,7 +480,7 @@ async function getHolidayContentForSEO(slug: string, holidayName: string, target
     console.warn(`Failed to fetch history for ${slug}:`, err.message);
   }
   if (!history) {
-    const localData = (holidayContent as any)[slug];
+    const localData = (getHolidayContent() as any)[slug];
     history = localData?.history || "";
   }
   if (!history) {
@@ -488,7 +502,7 @@ async function getHolidayContentForSEO(slug: string, holidayName: string, target
 
   // Check curated deals first as a solid fallback
   if (deals.length === 0) {
-    const curatedList = (curatedDeals as any)[slug];
+    const curatedList = (getCuratedDeals() as any)[slug];
     if (curatedList && Array.isArray(curatedList)) {
       deals = curatedList.map((d: any) => ({
         ...d,
@@ -645,7 +659,7 @@ export const serveDynamicMeta = onRequest({
           
           // 2. Fallbacks
           if (ogImage === 'https://nationaldayquest.com/og-banner.jpg') {
-            const localData = (holidayContent as any)[targetSlug] || {};
+            const localData = (getHolidayContent() as any)[targetSlug] || {};
             const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
             
             if (hasGeneratedImage) {
@@ -962,7 +976,7 @@ export const forceSyncDeals = onRequest({
       const dealCacheId = `deal-${slug}-${yyyyMmDd}`;
       const dealDocRef = db.collection("holiday_deals").doc(dealCacheId);
 
-      const curatedList = (curatedDeals as any)[slug];
+      const curatedList = (getCuratedDeals() as any)[slug];
       let parsedDeals: any[] = [];
 
       if (curatedList && Array.isArray(curatedList) && curatedList.length > 0) {

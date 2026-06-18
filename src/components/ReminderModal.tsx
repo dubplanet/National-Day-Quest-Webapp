@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bell, X, Calendar, Mail, BellRing, CheckCircle2, Smartphone } from 'lucide-react';
 import { Holiday } from '../types';
-import { setReminder } from '../services/reminderService';
+import { setReminder, getUserReminders, deleteReminder, Reminder } from '../services/reminderService';
 import { useAuth } from '../context/AuthContext';
 import { addXP, XP_REWARDS } from '../services/xpService';
+import { requestPushPermissionAndRegister } from '../services/pushNotificationService';
 
 interface ReminderModalProps {
   holiday: Holiday;
@@ -14,8 +15,11 @@ interface ReminderModalProps {
 export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }) => {
   const { user } = useAuth();
   const [daysBefore, setDaysBefore] = useState(0);
-  const [type, setType] = useState<'email' | 'in-app' | 'push'>('in-app');
+  const [selectedTypes, setSelectedTypes] = useState<Set<'email' | 'in-app' | 'push'>>(new Set());
+  const [initialReminders, setInitialReminders] = useState<Reminder[]>([]);
+  const [initialTypes, setInitialTypes] = useState<Map<'email' | 'in-app' | 'push', string>>(new Map());
   const [loading, setLoading] = useState(false);
+  const [loadingReminders, setLoadingReminders] = useState(true);
   const [success, setSuccess] = useState(false);
 
   const isUpcoming = (() => {
@@ -23,20 +27,99 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
     return holiday.date >= todayEST;
   })();
 
+  useEffect(() => {
+    async function loadActiveReminders() {
+      if (!user) {
+        setLoadingReminders(false);
+        return;
+      }
+      try {
+        const active = await getUserReminders();
+        const holidayActive = active.filter(r => r.holidayName === holiday.name && r.date === holiday.date && r.status === 'active');
+        const typesMap = new Map<'email' | 'in-app' | 'push', string>();
+        const sel = new Set<'email' | 'in-app' | 'push'>();
+        
+        holidayActive.forEach(r => {
+          typesMap.set(r.type, r.id);
+          sel.add(r.type);
+          setDaysBefore(r.daysBefore || 0);
+        });
+
+        setInitialReminders(holidayActive);
+        setInitialTypes(typesMap);
+        setSelectedTypes(sel);
+      } catch (err) {
+        console.error("Error loading active reminders:", err);
+      } finally {
+        setLoadingReminders(false);
+      }
+    }
+    loadActiveReminders();
+  }, [user, holiday.name, holiday.date]);
+
+  const toggleType = (typeVal: 'email' | 'in-app' | 'push') => {
+    const next = new Set(selectedTypes);
+    if (next.has(typeVal)) {
+      next.delete(typeVal);
+    } else {
+      next.add(typeVal);
+    }
+    setSelectedTypes(next);
+  };
+
   const handleSetReminder = async () => {
     if (!user || !isUpcoming) return;
     setLoading(true);
     try {
-      await setReminder(holiday, daysBefore, type);
-      if (user?.uid && !holiday.isPersonal) {
-        await addXP(user.uid, XP_REWARDS.PREPAREDNESS, 'reminders');
+      const typesToSet: ('email' | 'in-app' | 'push')[] = [];
+      const typesToDelete: string[] = [];
+
+      for (const [typeVal, id] of initialTypes.entries()) {
+        if (!selectedTypes.has(typeVal)) {
+          typesToDelete.push(id);
+        } else {
+          const existingRem = initialReminders.find(r => r.id === id);
+          if (existingRem && existingRem.daysBefore !== daysBefore) {
+            typesToDelete.push(id);
+            typesToSet.push(typeVal);
+          }
+        }
       }
+
+      for (const typeVal of selectedTypes) {
+        if (!initialTypes.has(typeVal)) {
+          typesToSet.push(typeVal);
+        }
+      }
+
+      for (const id of typesToDelete) {
+        await deleteReminder(id);
+      }
+
+      for (const typeVal of typesToSet) {
+        if (typeVal === 'push' && Notification.permission !== 'granted') {
+          const status = await requestPushPermissionAndRegister(user.uid);
+          if (status.permission !== 'granted') {
+            throw new Error('Push permission is required to enable Push Alerts.');
+          }
+        }
+
+        await setReminder(holiday, daysBefore, typeVal);
+
+        if (!initialTypes.has(typeVal)) {
+          if (user?.uid && !holiday.isPersonal) {
+            await addXP(user.uid, XP_REWARDS.PREPAREDNESS, 'reminders');
+          }
+        }
+      }
+
       setSuccess(true);
       setTimeout(() => {
         onClose();
       }, 2000);
-    } catch (error) {
-      console.error("Error setting reminder:", error);
+    } catch (error: any) {
+      console.error("Error setting reminders:", error);
+      alert(error.message || "Failed to save reminders");
     } finally {
       setLoading(false);
     }
@@ -79,8 +162,13 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
             <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle2 className="w-10 h-10 text-green-500" />
             </div>
-            <h3 className="text-2xl font-black text-slate-900 mb-2">Reminder Set!</h3>
-            <p className="text-slate-500 font-bold">We'll alert you about {holiday.name}.</p>
+            <h3 className="text-2xl font-black text-slate-900 mb-2">Reminders Updated!</h3>
+            <p className="text-slate-500 font-bold">We'll alert you about {holiday.name} using your chosen methods.</p>
+          </div>
+        ) : loadingReminders ? (
+          <div className="text-center py-12">
+            <div className="w-10 h-10 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4" />
+            <p className="text-slate-500 font-bold">Loading reminder preferences...</p>
           </div>
         ) : (
           <>
@@ -128,8 +216,8 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
                 <label className="text-xs font-black uppercase text-slate-400 tracking-widest mb-4 block">Delivery Method</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
-                    onClick={() => setType('in-app')}
-                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${type === 'in-app'
+                    onClick={() => toggleType('in-app')}
+                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${selectedTypes.has('in-app')
                         ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
                         : 'border-slate-100 text-slate-500 hover:border-slate-200'
                       }`}
@@ -138,8 +226,8 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
                     In-App Alert
                   </button>
                   <button
-                    onClick={() => setType('email')}
-                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${type === 'email'
+                    onClick={() => toggleType('email')}
+                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${selectedTypes.has('email')
                         ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
                         : 'border-slate-100 text-slate-500 hover:border-slate-200'
                       }`}
@@ -148,8 +236,8 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
                     Email Alert
                   </button>
                   <button
-                    onClick={() => setType('push')}
-                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${type === 'push'
+                    onClick={() => toggleType('push')}
+                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${selectedTypes.has('push')
                         ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
                         : 'border-slate-100 text-slate-500 hover:border-slate-200'
                       }`}

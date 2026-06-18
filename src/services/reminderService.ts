@@ -25,11 +25,12 @@ export async function setReminder(holiday: Holiday, daysBefore: number, type: 'e
   if (guest) {
     const localReminders = JSON.parse(localStorage.getItem('local_reminders') || '[]');
     
-    // Check if an active reminder for the same holiday and date already exists
+    // Check if an active reminder for the same holiday, date and type already exists
     const existing = localReminders.find((r: any) => 
       r.userId === guest.uid && 
       r.holidayName === holiday.name && 
       r.date === holiday.date && 
+      r.type === type &&
       r.status === 'active'
     );
     if (existing) {
@@ -56,12 +57,13 @@ export async function setReminder(holiday: Holiday, daysBefore: number, type: 'e
 
   if (!auth.currentUser) throw new Error('Must be logged in');
 
-  // Check if an active reminder for the same holiday and date already exists in Firestore
+  // Check if an active reminder for the same holiday, date and type already exists in Firestore
   const q = query(
     collection(db, 'reminders'),
     where('userId', '==', auth.currentUser.uid),
     where('holidayName', '==', holiday.name),
     where('date', '==', holiday.date),
+    where('type', '==', type),
     where('status', '==', 'active')
   );
   const snap = await getDocs(q);

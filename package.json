@@ -11,7 +11,7 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "verify-deploy": "node scripts/post-deploy-verify.cjs",
-    "deploy": "firebase deploy --only hosting",
+    "deploy": "npm run build && firebase deploy --only hosting",
     "cap:sync": "vite build && npx cap sync",
     "cap:open:android": "npx cap open android",
     "cap:open:ios": "npx cap open ios"
@@ -53,6 +53,7 @@
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
     "eslint": "^10.3.0",
+    "firebase-tools": "^15.21.0",
     "jimp": "^1.6.1",
     "sharp": "^0.34.5",
     "tailwindcss": "^4.1.14",
