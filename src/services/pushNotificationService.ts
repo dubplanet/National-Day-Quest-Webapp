@@ -6,7 +6,7 @@ import { db, auth } from '../lib/firebase';
 
 // Web Push VAPID key - Placeholder key. If the user generates a key in Firebase console, they can configure it.
 // Default fallback allows local testing.
-const VAPID_KEY = 'BDM_PLACEHOLDER_VAPID_KEY_PLEASE_REPLACE_WITH_YOUR_FIREBASE_CONSOLE_VAPID_KEY';
+const VAPID_KEY = 'BFnQjAliJ__vfdAhzbaxFy1CuO13uYJlj_nORK1o9LAJ3giRD6Gt-zYCLJg2nf3hOVsTcSw5ca--63VHYDnm3Bw';
 
 export interface PushStatus {
   supported: boolean;
