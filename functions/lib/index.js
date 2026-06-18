@@ -36,12 +36,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.generateOgImage = exports.generateBanner = exports.forceSyncDeals = exports.serveDynamicMeta = exports.midnightDealsSync = void 0;
+exports.sendTestPushNotification = exports.generateOgImage = exports.generateBanner = exports.forceSyncDeals = exports.serveDynamicMeta = exports.midnightDealsSync = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const https_1 = require("firebase-functions/v2/https");
 const params_1 = require("firebase-functions/params");
 const app_1 = require("firebase-admin/app");
 const firestore_1 = require("firebase-admin/firestore");
+const messaging_1 = require("firebase-admin/messaging");
 const nationalRegistry_1 = require("./data/nationalRegistry");
 const floatingHolidays_1 = require("./data/floatingHolidays");
 const holidayContent_json_1 = __importDefault(require("./data/holidayContent.json"));
@@ -1223,6 +1224,38 @@ exports.generateOgImage = (0, https_1.onRequest)({
     catch (err) {
         console.error("OG Image generation error:", err);
         res.status(500).send("Error generating image: " + err.message);
+    }
+});
+exports.sendTestPushNotification = (0, https_1.onRequest)({
+    memory: "256MiB",
+    invoker: "public",
+    cors: true
+}, async (req, res) => {
+    const { token, title, body } = req.body;
+    if (!token || !title || !body) {
+        res.status(400).send("Missing token, title, or body parameters");
+        return;
+    }
+    try {
+        const message = {
+            token,
+            notification: {
+                title,
+                body
+            },
+            webpush: {
+                notification: {
+                    icon: 'https://nationaldayquest.com/logo_transparent_mobile.png'
+                }
+            }
+        };
+        const response = await (0, messaging_1.getMessaging)().send(message);
+        console.log("Successfully sent test push message:", response);
+        res.status(200).send({ success: true, response });
+    }
+    catch (err) {
+        console.error("Error sending test push notification:", err);
+        res.status(500).send("Error sending test push: " + err.message);
     }
 });
 //# sourceMappingURL=index.js.map

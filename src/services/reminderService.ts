@@ -9,7 +9,7 @@ export interface Reminder {
   holidayName: string;
   date: string; // YYYY-MM-DD
   remindDaysBefore: number;
-  type: 'email' | 'in-app';
+  type: 'email' | 'in-app' | 'push';
   status: 'active' | 'sent';
   createdAt: any;
 }
@@ -20,7 +20,7 @@ function getLocalGuestUser() {
   return saved ? JSON.parse(saved) : null;
 }
 
-export async function setReminder(holiday: Holiday, daysBefore: number, type: 'email' | 'in-app') {
+export async function setReminder(holiday: Holiday, daysBefore: number, type: 'email' | 'in-app' | 'push') {
   const guest = getLocalGuestUser();
   if (guest) {
     const localReminders = JSON.parse(localStorage.getItem('local_reminders') || '[]');

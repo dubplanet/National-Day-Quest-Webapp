@@ -3,6 +3,7 @@ import { onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
 import { nationalRegistry } from "./data/nationalRegistry";
 import { floatingHolidays } from "./data/floatingHolidays";
 import holidayContent from "./data/holidayContent.json";
@@ -1282,6 +1283,41 @@ export const generateOgImage = onRequest({
   } catch (err: any) {
     console.error("OG Image generation error:", err);
     res.status(500).send("Error generating image: " + err.message);
+  }
+});
+
+export const sendTestPushNotification = onRequest({
+  memory: "256MiB",
+  invoker: "public",
+  cors: true
+}, async (req, res) => {
+  const { token, title, body } = req.body;
+
+  if (!token || !title || !body) {
+    res.status(400).send("Missing token, title, or body parameters");
+    return;
+  }
+
+  try {
+    const message = {
+      token,
+      notification: {
+        title,
+        body
+      },
+      webpush: {
+        notification: {
+          icon: 'https://nationaldayquest.com/logo_transparent_mobile.png'
+        }
+      }
+    };
+
+    const response = await getMessaging().send(message);
+    console.log("Successfully sent test push message:", response);
+    res.status(200).send({ success: true, response });
+  } catch (err: any) {
+    console.error("Error sending test push notification:", err);
+    res.status(500).send("Error sending test push: " + err.message);
   }
 });
 

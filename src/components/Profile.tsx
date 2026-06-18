@@ -21,6 +21,7 @@ import { HolidayLogo } from './HolidayLogo';
 import { ShareModal } from './ShareModal';
 import { BannerMaker } from './BannerMaker';
 import { PhotoBooth } from './PhotoBooth';
+import { checkPushNotificationSupport, requestPushPermissionAndRegister } from '../services/pushNotificationService';
 
 const POPULAR_CITIES = [
   'Tampa, FL',
@@ -102,6 +103,61 @@ export const ProfileDashboard: React.FC = () => {
   const [newEvent, setNewEvent] = useState({ name: '', type: 'birthday' as any, date: '', isRecurring: true });
   const [editingEvent, setEditingEvent] = useState<PersonalEvent | null>(null);
   const [selectedEventForReminder, setSelectedEventForReminder] = useState<PersonalEvent | null>(null);
+
+  // Push Notifications state
+  const [pushStatus, setPushStatus] = useState<{ supported: boolean; permission: 'granted' | 'denied' | 'prompt' | 'default'; token: string | null }>({ supported: false, permission: 'prompt', token: null });
+  const [testPushLoading, setTestPushLoading] = useState(false);
+
+  useEffect(() => {
+    checkPushNotificationSupport().then(status => {
+      setPushStatus(status);
+    });
+  }, []);
+
+  const handleEnablePush = async () => {
+    if (!user) return;
+    try {
+      const token = await requestPushPermissionAndRegister(user.uid);
+      const status = await checkPushNotificationSupport();
+      setPushStatus(status);
+      if (token) {
+        setToast({ message: 'Push notifications enabled successfully!', type: 'success' });
+      } else {
+        setToast({ message: 'Push notification permission was not granted.', type: 'error' });
+      }
+    } catch (err) {
+      console.error(err);
+      setToast({ message: 'Error enabling push notifications.', type: 'error' });
+    }
+  };
+
+  const handleSendTestPush = async () => {
+    if (!user || !pushStatus.token) return;
+    setTestPushLoading(true);
+    try {
+      const response = await fetch('https://us-central1-my-project-1491456266657.cloudfunctions.net/sendTestPushNotification', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          token: pushStatus.token,
+          title: 'Test Notification 🔔',
+          body: 'It works! You are ready to receive National Day alerts on your device.'
+        })
+      });
+      if (response.ok) {
+        setToast({ message: 'Test push notification sent successfully!', type: 'success' });
+      } else {
+        const errorText = await response.text();
+        setToast({ message: `Failed to send test push: ${errorText}`, type: 'error' });
+      }
+    } catch (err: any) {
+      setToast({ message: `Error sending test push: ${err.message}`, type: 'error' });
+    } finally {
+      setTestPushLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!profile) return;
@@ -1207,6 +1263,39 @@ export const ProfileDashboard: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {pushStatus.supported && (
+                <div className="mt-6 pt-6 border-t border-slate-100">
+                  <label className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 sm:mb-2 block">Push Alerts (Web & Mobile)</label>
+                  <div className="bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-black text-slate-900 uppercase">Status: <span className={pushStatus.permission === 'granted' ? 'text-emerald-500' : 'text-amber-500'}>{pushStatus.permission.toUpperCase()}</span></p>
+                        <p className="text-[10px] text-slate-400 font-bold leading-tight mt-0.5">Receive reminders directly on this device.</p>
+                      </div>
+                      {pushStatus.permission !== 'granted' && (
+                        <button
+                          type="button"
+                          onClick={handleEnablePush}
+                          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all active:scale-95 shadow-md shadow-indigo-600/10 cursor-pointer"
+                        >
+                          Enable
+                        </button>
+                      )}
+                    </div>
+                    {pushStatus.permission === 'granted' && pushStatus.token && (
+                      <button
+                        type="button"
+                        onClick={handleSendTestPush}
+                        disabled={testPushLoading}
+                        className="w-full py-2.5 bg-slate-900 hover:bg-indigo-650 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        {testPushLoading ? 'Sending...' : 'Send Test Push Notification'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="mt-6 sm:mt-8 md:mt-10 flex gap-3 sm:gap-4">
                 <button

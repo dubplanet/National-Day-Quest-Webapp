@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Bell, X, Calendar, Mail, BellRing, CheckCircle2 } from 'lucide-react';
+import { Bell, X, Calendar, Mail, BellRing, CheckCircle2, Smartphone } from 'lucide-react';
 import { Holiday } from '../types';
 import { setReminder } from '../services/reminderService';
 import { useAuth } from '../context/AuthContext';
@@ -14,7 +14,7 @@ interface ReminderModalProps {
 export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }) => {
   const { user } = useAuth();
   const [daysBefore, setDaysBefore] = useState(0);
-  const [type, setType] = useState<'email' | 'in-app'>('in-app');
+  const [type, setType] = useState<'email' | 'in-app' | 'push'>('in-app');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -126,26 +126,36 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
 
               <div>
                 <label className="text-xs font-black uppercase text-slate-400 tracking-widest mb-4 block">Delivery Method</label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     onClick={() => setType('in-app')}
-                    className={`flex flex-col items-center gap-2 py-4 px-4 rounded-xl border-2 font-black text-sm transition-all ${type === 'in-app'
+                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${type === 'in-app'
                         ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
                         : 'border-slate-100 text-slate-500 hover:border-slate-200'
                       }`}
                   >
-                    <Bell className="w-5 h-5" />
+                    <Bell className="w-4 h-4" />
                     In-App Alert
                   </button>
                   <button
                     onClick={() => setType('email')}
-                    className={`flex flex-col items-center gap-2 py-4 px-4 rounded-xl border-2 font-black text-sm transition-all ${type === 'email'
+                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${type === 'email'
                         ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
                         : 'border-slate-100 text-slate-500 hover:border-slate-200'
                       }`}
                   >
-                    <Mail className="w-5 h-5" />
+                    <Mail className="w-4 h-4" />
                     Email Alert
+                  </button>
+                  <button
+                    onClick={() => setType('push')}
+                    className={`flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 font-black text-xs transition-all ${type === 'push'
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-600'
+                        : 'border-slate-100 text-slate-500 hover:border-slate-200'
+                      }`}
+                  >
+                    <Smartphone className="w-4 h-4" />
+                    Push Alert
                   </button>
                 </div>
               </div>

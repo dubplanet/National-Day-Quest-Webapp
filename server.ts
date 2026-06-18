@@ -2,8 +2,8 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import fs from "fs";
-import admin from "firebase-admin";
-import { getFirestore } from "firebase-admin/firestore";
+import { initializeApp, getApps } from "firebase-admin/app";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { format, addDays } from "date-fns";
 import dotenv from "dotenv";
 import https from "https";
@@ -26,9 +26,9 @@ let db: any = null;
 
 function getDb() {
   if (!db) {
-    if (!admin.apps.length) {
+    if (!getApps().length) {
       try {
-        admin.initializeApp();
+        initializeApp();
       } catch (err) {
         console.error("Failed to initialize Firebase Admin:", err);
       }
@@ -290,10 +290,10 @@ async function startServer() {
 
       // Deduct coins & increment count in Firestore
       const updateData: any = {
-        bannerGenerationsCount: admin.firestore.FieldValue.increment(1)
+        bannerGenerationsCount: FieldValue.increment(1)
       };
       if (!isFree) {
-        updateData.coins = admin.firestore.FieldValue.increment(-cost);
+        updateData.coins = FieldValue.increment(-cost);
       }
       await userRef.update(updateData);
 
