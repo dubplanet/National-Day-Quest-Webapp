@@ -92,7 +92,7 @@ service cloud.firestore {
           && data.date is string && data.date.size() == 10
           && data.remindDaysBefore is number 
           && data.status in ['active', 'sent']
-          && data.type in ['email', 'in-app']
+          && data.type in ['email', 'in-app', 'push']
           && data.createdAt == request.time
           && data.keys().hasAll(['userId', 'holidayId', 'holidayName', 'date', 'remindDaysBefore', 'status', 'type', 'createdAt'])
           && data.keys().size() == 8;
