@@ -1321,7 +1321,7 @@ export const sendTestPushNotification = onRequest({
       },
       webpush: {
         notification: {
-          icon: 'https://nationaldayquest.com/logo_transparent_mobile.png'
+          icon: 'https://nationaldayquest.com/logo_transparent_mobile.webp'
         }
       }
     };
