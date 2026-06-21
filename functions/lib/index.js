@@ -927,7 +927,9 @@ exports.serveDynamicMeta = (0, https_1.onRequest)({
 exports.forceSyncDeals = (0, https_1.onRequest)({
     secrets: [kimiApiKey, tavilyApiKey],
     memory: "256MiB",
-    timeoutSeconds: 300
+    timeoutSeconds: 300,
+    cors: true,
+    invoker: "public"
 }, async (req, res) => {
     const apiKey = kimiApiKey.value();
     if (!apiKey) {
