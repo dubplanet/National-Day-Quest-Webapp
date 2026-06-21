@@ -63,7 +63,7 @@ function getCuratedDeals() {
 // Initialize Firebase Admin SDK
 (0, app_1.initializeApp)();
 const db = (0, firestore_1.getFirestore)("ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a");
-// Define Kimi API Key Secret injection
+// API Key Secrets
 const kimiApiKey = (0, params_1.defineSecret)("KIMI_API_KEY");
 const tavilyApiKey = (0, params_1.defineSecret)("TAVILY_API_KEY");
 const hfApiKey = (0, params_1.defineSecret)("HF_API_KEY");
@@ -134,6 +134,7 @@ async function verifyAndResolveLink(url) {
 }
 /**
  * Queries Tavily API for active deals for a given holiday and date.
+ * Uses time_range="day" and topic="general" for ultra-fresh real-time results.
  */
 async function searchActiveDealsOnWeb(holidayName, dateStr, apiKey) {
     const query = `${holidayName} deals coupons promotions specials ${dateStr.split('-')[0]}`;
@@ -146,8 +147,10 @@ async function searchActiveDealsOnWeb(holidayName, dateStr, apiKey) {
             },
             body: JSON.stringify({
                 api_key: apiKey,
-                query: query,
+                query,
+                topic: "general",
                 search_depth: "advanced",
+                time_range: "day",
                 max_results: 5,
                 include_answer: false
             })
@@ -172,6 +175,110 @@ async function searchActiveDealsOnWeb(holidayName, dateStr, apiKey) {
         console.error("Failed to query Tavily search:", err.message);
         return "";
     }
+}
+/**
+ * Deterministic E-Commerce Deal Extraction Engine powered by Kimi K2 (Moonshot AI).
+ * Passes raw Tavily real-time search text through Kimi with zero-hallucination guardrails.
+ * Returns a normalized array of {store, offer, code, link, expiration} objects.
+ */
+async function extractDealsWithKimi(holidayName, dateStr, searchResults, kimiKey) {
+    const modelName = process.env.KIMI_MODEL_NAME || "kimi-k2-5";
+    const systemPrompt = `<system_instructions>
+- Role: Deterministic E-Commerce Deal Extraction Engine.
+- Task: Isolate and extract up to 12 authentic, live real-time discounts or coupon codes from raw search and scraping text.
+
+<strict_guardrails>
+1. ZERO HALLUCINATION MANDATE: Do not infer, assume, or invent any deals, coupon codes, or promotions. Every single item in the output array MUST map directly to an explicit statement in the provided text payload. If the input text contains zero valid deals, return an empty array [].
+2. NO PRICE EXTRACTION: Completely omit any numeric sale prices or original retail prices from the dataset. Focus entirely on the promotional mechanic (e.g., "BOGO", "Free Shipping", "20% off site-wide") and the code itself.
+3. MAX CAP: Limit the output to a maximum of 12 distinct deals per event.
+4. ABSOLUTE CONCISENESS: Output *only* the minified JSON array. Do not include markdown formatting code fences, preambles, notes, or concluding conversational remarks.
+5. AMAZON FALLBACK: If the input text contains zero valid deals, you MUST still output 1-2 highly relevant Amazon product recommendations (themed ingredients, tools, gear, gift baskets, or supplies) using 'Amazon' as the merchant name, a direct Amazon search query URL (e.g., https://www.amazon.com/s?k=${encodeURIComponent(holidayName)}) as the source_url, null as the coupon_code, and a descriptive offer (e.g., 'Shop celebration supplies & items') as the deal_mechanic.
+</strict_guardrails>
+
+<execution_rules>
+- Scan the raw web data inputs (Google Search/Tavily extracts and Krazy Coupon Lady DOM layouts).
+- For each valid deal found, map to the following exact schema variables:
+  - \`event_name\`: The specific themed holiday or product event.
+  - \`merchant\`: The retail brand or store name.
+  - \`deal_mechanic\`: The exact discount structure (e.g., "Take 30% off any order", "Buy one get one free on select items").
+  - \`coupon_code\`: The exact alphanumeric string needed at checkout. Set to null if the discount applies automatically without a code.
+  - \`source_url\`: The precise URL from the source payload where this specific deal was identified.
+</execution_rules>
+
+<output_schema>
+[
+  {
+    "event_name": "string",
+    "merchant": "string",
+    "deal_mechanic": "string",
+    "coupon_code": "string or null",
+    "source_url": "string"
+  }
+]
+</output_schema>
+</system_instructions>`;
+    const userPrompt = `Event: "${holidayName}" (date: ${dateStr})\n\nRAW SEARCH TEXT payload:\n${searchResults || "No search results available."}`;
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            console.log(`Querying Kimi K2 (${modelName}) for deals on "${holidayName}" (attempt ${attempt}/${maxAttempts})`);
+            const response = await fetch("https://api.moonshot.ai/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${kimiKey}`
+                },
+                body: JSON.stringify({
+                    model: modelName,
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: userPrompt }
+                    ],
+                    temperature: 0.1
+                })
+            });
+            if (!response.ok) {
+                const errText = await response.text();
+                const isRetryable = response.status === 429 || response.status >= 500;
+                if (isRetryable && attempt < maxAttempts) {
+                    const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+                    console.warn(`Kimi K2 status ${response.status}. Retrying in ${Math.round(delay)}ms...`);
+                    await new Promise(r => setTimeout(r, delay));
+                    continue;
+                }
+                throw new Error(`Kimi K2 returned status ${response.status}: ${errText}`);
+            }
+            const data = await response.json();
+            let text = data.choices?.[0]?.message?.content?.trim() || "[]";
+            text = text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/m, "").trim();
+            const parsed = JSON.parse(text);
+            return Array.isArray(parsed) ? parsed : [];
+        }
+        catch (err) {
+            console.error(`Kimi K2 extraction attempt ${attempt}/${maxAttempts} failed:`, err.message);
+            if (attempt < maxAttempts) {
+                await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            }
+        }
+    }
+    return [];
+}
+/**
+ * Normalizes raw Kimi output (merchant/deal_mechanic/coupon_code/source_url schema)
+ * to the Firestore {store, offer, code, link, expiration} schema.
+ */
+function normalizeDealSchema(raw) {
+    return raw.slice(0, 12).map((d) => {
+        const storeName = d.merchant || d.store || "Offer";
+        const rawLink = d.source_url || d.link || "https://nationaldayquest.com";
+        return {
+            store: storeName,
+            offer: d.deal_mechanic || d.offer || "Special Discount",
+            code: d.coupon_code !== undefined && d.coupon_code !== null ? String(d.coupon_code) : "No code needed",
+            link: wrapAffiliateLink(rawLink, storeName),
+            expiration: d.expiration || "Today only"
+        };
+    });
 }
 /**
  * Wraps a target merchant URL in our affiliate link format to monetize clicks.
@@ -218,8 +325,8 @@ exports.midnightDealsSync = (0, scheduler_1.onSchedule)({
     memory: "256MiB",
     timeoutSeconds: 300
 }, async (event) => {
-    const apiKey = kimiApiKey.value();
-    if (!apiKey) {
+    const kimiKey = kimiApiKey.value();
+    if (!kimiKey) {
         console.error("KIMI_API_KEY secret is not populated or defined!");
         return;
     }
@@ -245,7 +352,6 @@ exports.midnightDealsSync = (0, scheduler_1.onSchedule)({
     }
     // Daily trivia is served via offline local fallback or pre-existing Firestore documents. No live API generation is run.
     console.log(`Syncing content for ${activeHolidays.length} active holidays: ${activeHolidays.join(", ")}`);
-    const modelName = process.env.KIMI_MODEL_NAME || "moonshot-v1-8k";
     for (const holidayName of activeHolidays) {
         const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
         // 1. Process Deals
@@ -279,96 +385,9 @@ exports.midnightDealsSync = (0, scheduler_1.onSchedule)({
                     else {
                         console.warn("Tavily API key is not set. Skipping search grounding step.");
                     }
-                    const prompt = `You are a high-performance Real-Time Deals & Discounts Research Engine for National Day Quest (nationaldayquest.com).
-Your task is to extract, verify, and return the absolute best deals, promotions, specials, and freebies for the holiday "${holidayName}" (date: ${yyyyMmDd}) using the provided search results below.
-
-SEARCH RESULTS (REAL-WORLD SEARCH GROUNDING):
-${searchResults || "No search results available."}
-
-REQUIRED OUTPUT SIZE:
-- Generate between 4 and 8 high-quality specific deals (including 1-2 Amazon recommendations).
-
-STRICT CONSTRAINTS ON ACCURACY & FABRICATION:
-1. NO FABRICATION: You are STRICTLY forbidden from fabricating, guessing, or making up coupon codes, deals, or websites.
-2. SOURCE GROUNDING: Base your deals strictly on the real-world search results provided above. If the search results do not contain any valid promotions or discounts for this specific holiday, you must NOT invent fake brand deals (do not make up promotions for unrelated brands like Dunkin', Domino's, Burger King, etc.). Under no circumstances should you generate a deal for a brand that is not explicitly verified in the search results. If no specific promotions exist, you must ONLY output the 1-2 Amazon product recommendations and leave other deals out.
-3. CODE STRICTNESS: Only output a specific promo code (e.g. "BOGO", "TREAT15") if it is explicitly verified in the search results or official brand announcements. If no specific code is verified, you MUST output "No code needed" or "Claim in App" for the code field. Do NOT invent codes.
-4. EXCLUSIONS: Do NOT include generic placeholder deals, random advertisements, or non-themed promotions. Every deal must be directly relevant to the theme of "${holidayName}".
-5. AMAZON PRODUCT RECOMMENDATIONS: You MUST include 1-2 highly relevant Amazon product recommendations (such as themed ingredients, baking mixes, tools, gear, gift baskets, books, or decorations) that users can purchase to celebrate this day. Use 'Amazon' as the store name, a direct Amazon search query URL (e.g. https://www.amazon.com/s?k=peanut+butter+cookie+mix), 'No code needed' for the code, and a descriptive offer title (e.g. 'Shop Peanut Butter Cookie Mixes & Supplies' or 'Gourmet Beef Jerky Gift Boxes & Samplers').
-
-DATA FORMAT REQUIREMENT:
-- For each deal, you MUST provide:
-  * store: The real brand or merchant name.
-  * offer: A descriptive, exciting title of the deal/discount (e.g., "BOGO Pizza", "20% Off all activewear").
-  * link: The merchant's main official homepage URL (e.g. https://www.guitarcenter.com) or a highly verified permanent deal page. Avoid deep, custom promotion paths that might cause 404 errors. If in doubt, use the root domain.
-  * code: The active coupon/promo code or "No code needed".
-  * expiration: Specific expiration details (e.g., "Expires tonight at 11:59 PM").
-
-Return your response strictly as a JSON array of objects conforming to the schema. Do not wrap in markdown code blocks or add any additional explanation.`;
-                    const maxAttempts = 4; // 1 initial + 3 retries
-                    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-                        try {
-                            console.log(`Querying Kimi API (${modelName}) for deals on holiday: "${holidayName}" (Attempt ${attempt}/${maxAttempts})`);
-                            const response = await fetch("https://api.moonshot.ai/v1/chat/completions", {
-                                method: "POST",
-                                headers: {
-                                    "Content-Type": "application/json",
-                                    "Authorization": `Bearer ${apiKey}`
-                                },
-                                body: JSON.stringify({
-                                    model: modelName,
-                                    messages: [
-                                        {
-                                            role: "system",
-                                            content: "You are an expert QA and SEO automation assistant. You must respond with a raw JSON array matching the requested schema."
-                                        },
-                                        {
-                                            role: "user",
-                                            content: prompt
-                                        }
-                                    ],
-                                    temperature: 1
-                                })
-                            });
-                            if (!response.ok) {
-                                const errText = await response.text();
-                                const isRetryable = response.status === 429 || (response.status >= 500 && response.status < 600);
-                                if (isRetryable && attempt < maxAttempts) {
-                                    const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
-                                    console.warn(`Kimi API returned status ${response.status}: ${errText}. Retrying in ${Math.round(delay)}ms...`);
-                                    await new Promise(resolve => setTimeout(resolve, delay));
-                                    continue;
-                                }
-                                throw new Error(`Kimi API returned status ${response.status}: ${errText}`);
-                            }
-                            const responseData = await response.json();
-                            let textResult = responseData.choices?.[0]?.message?.content || "[]";
-                            // Clean markdown code blocks if present
-                            textResult = textResult.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
-                            parsedDeals = JSON.parse(textResult);
-                            if (!Array.isArray(parsedDeals)) {
-                                parsedDeals = [];
-                            }
-                            break; // Success! Break out of retry loop.
-                        }
-                        catch (err) {
-                            console.error(`Kimi API call error on attempt ${attempt}/${maxAttempts}:`, err.message);
-                            if (attempt < maxAttempts) {
-                                const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
-                                console.log(`Retrying in ${Math.round(delay)}ms...`);
-                                await new Promise(resolve => setTimeout(resolve, delay));
-                            }
-                            else {
-                                throw err; // Re-throw if it was the last attempt
-                            }
-                        }
-                    }
-                    // Enforce the 8 limit explicitly
-                    parsedDeals = parsedDeals.slice(0, 8);
-                    // Wrap affiliate links for generated deals
-                    parsedDeals = parsedDeals.map((d) => ({
-                        ...d,
-                        link: wrapAffiliateLink(d.link, d.store)
-                    }));
+                    // ── Kimi K2 extraction (Tavily → Kimi K2 pipeline) ──
+                    const rawDeals = await extractDealsWithKimi(holidayName, yyyyMmDd, searchResults, kimiKey);
+                    parsedDeals = normalizeDealSchema(rawDeals);
                 }
                 // Verify and resolve links to avoid 404s in parallel
                 await Promise.all(parsedDeals.map(async (deal) => {
@@ -939,7 +958,6 @@ exports.forceSyncDeals = (0, https_1.onRequest)({
             return;
         }
         console.log(`Force-syncing deals for: ${activeHolidays.join(", ")} on date ${yyyyMmDd}`);
-        const modelName = process.env.KIMI_MODEL_NAME || "moonshot-v1-8k";
         const resultsSummary = [];
         for (const holidayName of activeHolidays) {
             const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -959,57 +977,9 @@ exports.forceSyncDeals = (0, https_1.onRequest)({
                 if (searchApiKey) {
                     searchResults = await searchActiveDealsOnWeb(holidayName, yyyyMmDd, searchApiKey);
                 }
-                const prompt = `You are a high-performance Real-Time Deals & Discounts Research Engine for National Day Quest (nationaldayquest.com).
-Your task is to extract, verify, and return the absolute best deals, promotions, specials, and freebies for the holiday "${holidayName}" (date: ${yyyyMmDd}) using the provided search results below.
-
-SEARCH RESULTS (REAL-WORLD SEARCH GROUNDING):
-${searchResults || "No search results available."}
-
-REQUIRED OUTPUT SIZE:
-- Generate between 4 and 8 high-quality specific deals (including 1-2 Amazon recommendations).
-
-STRICT CONSTRAINTS ON ACCURACY & FABRICATION:
-1. NO FABRICATION: You are STRICTLY forbidden from fabricating, guessing, or making up coupon codes, deals, or websites.
-2. SOURCE GROUNDING: Base your deals on the real-world search results provided above. If the search results do not contain valid deals, return only deals from well-known national brands (such as Dunkin', Domino's, Mrs. Fields, target/retail brands) that are known to run recurring promotions for this national day.
-3. CODE STRICTNESS: Only output a specific promo code (e.g. "BOGO", "TREAT15") if it is explicitly verified in the search results or official brand announcements. If no specific code is verified, you MUST output "No code needed" or "Claim in App" for the code field. Do NOT invent codes.
-4. EXCLUSIONS: Do NOT include generic placeholder deals, random advertisements, or non-themed promotions. Every deal must be directly relevant to the theme of "${holidayName}".
-5. AMAZON PRODUCT RECOMMENDATIONS: You MUST include 1-2 highly relevant Amazon product recommendations (such as themed ingredients, baking mixes, tools, gear, gift baskets, books, or decorations) that users can purchase to celebrate this day. Use 'Amazon' as the store name, a direct Amazon search query URL (e.g. https://www.amazon.com/s?k=peanut+butter+cookie+mix), 'No code needed' for the code, and a descriptive offer title (e.g. 'Shop Peanut Butter Cookie Mixes & Supplies' or 'Gourmet Beef Jerky Gift Boxes & Samplers').
-
-DATA FORMAT REQUIREMENT:
-- For each deal, you MUST provide:
-  * store: The real brand or merchant name.
-  * offer: A descriptive, exciting title of the deal/discount.
-  * link: The merchant's main official homepage URL.
-  * code: The active coupon/promo code or "No code needed".
-  * expiration: Specific expiration details.
-
-Return your response strictly as a JSON array of objects conforming to the schema. Do not wrap in markdown code blocks or add any additional explanation.`;
-                const response = await fetch("https://api.moonshot.ai/v1/chat/completions", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${apiKey}`
-                    },
-                    body: JSON.stringify({
-                        model: modelName,
-                        messages: [
-                            { role: "system", content: "You are an expert QA and SEO automation assistant. You must respond with a raw JSON array matching the requested schema." },
-                            { role: "user", content: prompt }
-                        ],
-                        temperature: 1
-                    })
-                });
-                if (!response.ok) {
-                    throw new Error(`Kimi API returned status ${response.status}: ${await response.text()}`);
-                }
-                const responseData = await response.json();
-                let textResult = responseData.choices?.[0]?.message?.content || "[]";
-                textResult = textResult.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
-                parsedDeals = JSON.parse(textResult);
-                parsedDeals = parsedDeals.slice(0, 8).map((d) => ({
-                    ...d,
-                    link: wrapAffiliateLink(d.link, d.store)
-                }));
+                // ── Kimi K2 extraction (Tavily → Kimi K2 pipeline) ──
+                const rawDeals = await extractDealsWithKimi(holidayName, yyyyMmDd, searchResults, apiKey);
+                parsedDeals = normalizeDealSchema(rawDeals);
             }
             await Promise.all(parsedDeals.map(async (deal) => {
                 if (deal.link) {
@@ -1254,7 +1224,7 @@ exports.sendTestPushNotification = (0, https_1.onRequest)({
             },
             webpush: {
                 notification: {
-                    icon: 'https://nationaldayquest.com/logo_transparent_mobile.png'
+                    icon: 'https://nationaldayquest.com/logo_transparent_mobile.webp'
                 }
             }
         };

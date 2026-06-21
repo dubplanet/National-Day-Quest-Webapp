@@ -253,7 +253,14 @@ export const CalendarView: React.FC = () => {
 
   const getHolidaysForDay = React.useCallback((day: Date) => {
     const dayStr = format(day, 'yyyy-MM-dd');
-    return holidaysByDate.get(dayStr) || [];
+    const dayHolidays = holidaysByDate.get(dayStr) || [];
+    return [...dayHolidays].sort((a, b) => {
+      const aIsFather = a.name.toLowerCase() === "father's day";
+      const bIsFather = b.name.toLowerCase() === "father's day";
+      if (aIsFather && !bIsFather) return -1;
+      if (!aIsFather && bIsFather) return 1;
+      return 0;
+    });
   }, [holidaysByDate]);
 
   const todayHolidays = React.useMemo(() => getHolidaysForDay(new Date()), [holidays, profile]);

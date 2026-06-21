@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { collection, query, limit, onSnapshot, doc, updateDoc, deleteDoc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Post, UserProfile, Holiday } from '../types';
-import { Shield, Trash2, CheckCircle, Flag, Users, Image as ImageIcon, Plus, Calendar as CalendarIcon, Save, X, Sparkles, Search, Upload, Move, Trash, Camera, Mail } from 'lucide-react';
+import { Shield, Trash2, CheckCircle, Flag, Users, Image as ImageIcon, Plus, Calendar as CalendarIcon, Save, X, Sparkles, Search, Upload, Move, Trash, Camera, Mail, Zap, RefreshCw, Tag, ExternalLink, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { format } from 'date-fns';
 import { generateHolidayDetails } from '../services/deepseekService';
@@ -16,8 +16,16 @@ export const AdminDashboard: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [manualHolidays, setManualHolidays] = useState<Holiday[]>([]);
   const { isAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState<'content' | 'users' | 'holidays' | 'moderation' | 'messages'>('moderation');
+  const [activeTab, setActiveTab] = useState<'content' | 'users' | 'holidays' | 'moderation' | 'messages' | 'deals'>('moderation');
   const [messages, setMessages] = useState<any[]>([]);
+
+  // ── Deals Refresh State ──
+  const [dealsDate, setDealsDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
+  const [dealsSyncStatus, setDealsSyncStatus] = useState<Record<string, 'idle' | 'loading' | 'success' | 'error'>>({});
+  const [dealsSyncResult, setDealsSyncResult] = useState<Record<string, any[]>>({});
+  const [dealsSyncError, setDealsSyncError] = useState<Record<string, string>>({});
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
+  const [dealsDateHolidays, setDealsDateHolidays] = useState<string[]>([]);
 
   // Holiday Override State
   const [showOverride, setShowOverride] = useState(false);
@@ -607,6 +615,74 @@ export const AdminDashboard: React.FC = () => {
       alert(`Save failed: ${err.message || err}`);
     }
   };
+  // ── Deal Refresh Handlers ──
+  const getHolidaysForDate = useCallback((dateStr: string): string[] => {
+    if (!dateStr) return [];
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const mmDd = `${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const found: string[] = [];
+    if ((nationalRegistry as any)[mmDd]) {
+      found.push(...(nationalRegistry as any)[mmDd]);
+    }
+    const yearFloats = (floatingHolidays as any)[y] || [];
+    yearFloats.forEach((fh: any) => {
+      if (fh.month === m - 1 && fh.dayOfMonth === d) found.push(fh.name);
+    });
+    return found;
+  }, []);
+
+  useEffect(() => {
+    setDealsDateHolidays(getHolidaysForDate(dealsDate));
+    setDealsSyncStatus({});
+    setDealsSyncResult({});
+    setDealsSyncError({});
+  }, [dealsDate, getHolidaysForDate]);
+
+  const FORCE_SYNC_URL = 'https://forcesyncdeals-xtoctcag7q-uc.a.run.app';
+
+  const handleRefreshDeals = async (holidayName: string) => {
+    const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    setDealsSyncStatus(prev => ({ ...prev, [slug]: 'loading' }));
+    setDealsSyncError(prev => ({ ...prev, [slug]: '' }));
+
+    try {
+      // Delete the cached doc first so forceSyncDeals regenerates it fresh
+      const dealCacheId = `deal-${slug}-${dealsDate}`;
+      try { await deleteDoc(doc(db, 'holiday_deals', dealCacheId)); } catch (_) {}
+
+      const res = await fetch(`${FORCE_SYNC_URL}?date=${dealsDate}`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || `HTTP ${res.status}`);
+      }
+
+      // Read the freshly written Firestore doc
+      const freshSnap = await getDoc(doc(db, 'holiday_deals', dealCacheId));
+      const freshDeals = freshSnap.exists() ? freshSnap.data().deals || [] : [];
+
+      setDealsSyncResult(prev => ({ ...prev, [slug]: freshDeals }));
+      setDealsSyncStatus(prev => ({ ...prev, [slug]: 'success' }));
+
+      // Clear client-side localStorage cache
+      try { localStorage.removeItem(`ndq_deals_${dealsDate}-${slug}`); } catch (_) {}
+    } catch (err: any) {
+      setDealsSyncStatus(prev => ({ ...prev, [slug]: 'error' }));
+      setDealsSyncError(prev => ({ ...prev, [slug]: err.message || 'Unknown error' }));
+    }
+  };
+
+  const handleRefreshAllDeals = async () => {
+    setIsSyncingAll(true);
+    for (const name of dealsDateHolidays) {
+      await handleRefreshDeals(name);
+    }
+    setIsSyncingAll(false);
+  };
+
   if (!isAdmin) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-4">
@@ -633,14 +709,17 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
         <div className="flex bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm overflow-x-auto">
-           {(['moderation', 'content', 'users', 'holidays', 'messages'] as const).map(tab => (
+           {(['moderation', 'content', 'users', 'holidays', 'messages', 'deals'] as const).map(tab => (
              <button
                key={tab}
                onClick={() => setActiveTab(tab)}
                className={`px-6 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${
-                 activeTab === tab ? 'bg-slate-900 text-white' : 'text-slate-400 hover:text-slate-900'
+                 activeTab === tab
+                   ? tab === 'deals' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'
+                   : 'text-slate-400 hover:text-slate-900'
                }`}
              >
+               {tab === 'deals' && <Zap className="w-3 h-3" />}
                {tab}
                {tab === 'moderation' && allPosts.filter(p => p.status === 'flagged').length > 0 && (
                  <span className="bg-rose-500 text-white text-[8px] px-1.5 py-0.5 rounded-full">{allPosts.filter(p => p.status === 'flagged').length}</span>
@@ -1502,6 +1581,151 @@ export const AdminDashboard: React.FC = () => {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        )}
+        {activeTab === 'deals' && (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Header */}
+            <div className="p-8 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-emerald-50/30">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <Zap className="w-6 h-6 text-emerald-500" />
+                  Live Deals Refresh
+                </h2>
+                <p className="text-xs font-bold text-emerald-600 uppercase tracking-widest mt-1">Tavily → Kimi K2 Pipeline</p>
+              </div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm">
+                  <CalendarIcon className="w-4 h-4 text-slate-400" />
+                  <input
+                    type="date"
+                    value={dealsDate}
+                    onChange={e => setDealsDate(e.target.value)}
+                    className="text-sm font-bold text-slate-900 outline-none bg-transparent"
+                    id="deals-date-picker"
+                  />
+                </div>
+                <button
+                  id="admin-refresh-all-deals-btn"
+                  onClick={handleRefreshAllDeals}
+                  disabled={isSyncingAll || dealsDateHolidays.length === 0}
+                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-500/20"
+                >
+                  {isSyncingAll
+                    ? <><Loader2 className="w-4 h-4 animate-spin" /> Syncing All...</>
+                    : <><RefreshCw className="w-4 h-4" /> Refresh All</>}
+                </button>
+              </div>
+            </div>
+
+            {/* Holiday List */}
+            <div className="p-6 space-y-4">
+              {dealsDateHolidays.length === 0 ? (
+                <div className="text-center py-20">
+                  <div className="bg-slate-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CalendarIcon className="w-8 h-8 text-slate-300" />
+                  </div>
+                  <h3 className="text-lg font-black text-slate-900">No holidays on this date</h3>
+                  <p className="text-sm font-medium text-slate-400 mt-1">Pick a different date to see active holidays.</p>
+                </div>
+              ) : (
+                dealsDateHolidays.map(name => {
+                  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  const status = dealsSyncStatus[slug] || 'idle';
+                  const deals = dealsSyncResult[slug] || [];
+                  const errMsg = dealsSyncError[slug] || '';
+                  return (
+                    <div key={slug} className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
+                      {/* Holiday row */}
+                      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-50">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-2.5 h-2.5 rounded-full ${
+                            status === 'success' ? 'bg-emerald-400' :
+                            status === 'error'   ? 'bg-rose-400' :
+                            status === 'loading' ? 'bg-amber-400 animate-pulse' :
+                            'bg-slate-200'
+                          }`} />
+                          <div>
+                            <p className="text-sm font-black text-slate-900">{name}</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{slug}</p>
+                          </div>
+                        </div>
+                        <button
+                          id={`admin-refresh-deal-${slug}`}
+                          onClick={() => handleRefreshDeals(name)}
+                          disabled={status === 'loading' || isSyncingAll}
+                          className="flex items-center gap-2 bg-slate-900 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
+                        >
+                          {status === 'loading'
+                            ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Fetching...</>
+                            : <><Zap className="w-3.5 h-3.5" /> Refresh Deals</>}
+                        </button>
+                      </div>
+
+                      {/* Status feedback */}
+                      {status === 'error' && (
+                        <div className="flex items-center gap-2 px-6 py-3 bg-rose-50 border-b border-rose-100">
+                          <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                          <p className="text-xs font-bold text-rose-600">{errMsg}</p>
+                        </div>
+                      )}
+                      {status === 'success' && deals.length === 0 && (
+                        <div className="flex items-center gap-2 px-6 py-3 bg-amber-50 border-b border-amber-100">
+                          <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                          <p className="text-xs font-bold text-amber-600">No deals extracted — check Tavily results or curated fallbacks.</p>
+                        </div>
+                      )}
+
+                      {/* Deals preview */}
+                      {status === 'success' && deals.length > 0 && (
+                        <div className="p-4 space-y-2">
+                          <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest px-2 pb-1">
+                            ✓ {deals.length} deal{deals.length !== 1 ? 's' : ''} synced to Firestore
+                          </p>
+                          {deals.map((deal: any, i: number) => (
+                            <div key={i} className="flex items-start justify-between gap-4 bg-slate-50 rounded-xl px-4 py-3">
+                              <div className="flex items-start gap-3 min-w-0">
+                                <Tag className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                                <div className="min-w-0">
+                                  <p className="text-xs font-black text-slate-900">{deal.store}</p>
+                                  <p className="text-xs font-medium text-slate-500 mt-0.5 leading-snug">{deal.offer}</p>
+                                  {deal.code && deal.code !== 'No code needed' && (
+                                    <span className="inline-block mt-1 bg-emerald-100 text-emerald-700 text-[10px] font-black px-2 py-0.5 rounded-lg tracking-wider">
+                                      CODE: {deal.code}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              {deal.link && (
+                                <a
+                                  href={deal.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="shrink-0 text-slate-400 hover:text-slate-900 transition-colors"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Info footer */}
+            <div className="mx-6 mb-6 bg-slate-50 border border-slate-100 rounded-2xl p-5 flex items-start gap-3">
+              <Zap className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-black text-slate-900 mb-1">How it works</p>
+                <p className="text-xs font-medium text-slate-500 leading-relaxed">
+                  Hitting Refresh clears the Firestore cache, calls the <strong>forceSyncDeals</strong> Cloud Function which searches Tavily in real-time (<code>time_range: day</code>), then runs the results through <strong>Kimi K2</strong> using your deterministic extraction guardrails. The fresh deals are written back to Firestore and immediately served to all users.
+                </p>
+              </div>
             </div>
           </div>
         )}

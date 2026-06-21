@@ -13,15 +13,15 @@ export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
 
 // Connect to emulators if running locally on web
-if (typeof window !== 'undefined' && !Capacitor.isNativePlatform() && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-  try {
-    connectFirestoreEmulator(db, 'localhost', 8080);
-    connectAuthEmulator(auth, 'http://localhost:9099');
-    console.log("Connected to Firebase Emulators");
-  } catch (e) {
-    console.warn("Emulators already connected or failed to connect:", e);
-  }
-}
+// if (typeof window !== 'undefined' && !Capacitor.isNativePlatform() && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+//   try {
+//     connectFirestoreEmulator(db, 'localhost', 8080);
+//     connectAuthEmulator(auth, 'http://localhost:9099');
+//     console.log("Connected to Firebase Emulators");
+//   } catch (e) {
+//     console.warn("Emulators already connected or failed to connect:", e);
+//   }
+// }
 
 
 export async function signInWithGoogle() {

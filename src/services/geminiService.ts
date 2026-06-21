@@ -428,27 +428,55 @@ export async function fetchRealTimeDeals(
 
   const cacheId = `deal-${holidayName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${date}`;
 
-  // Retry up to 3 times for today's date to handle transient network issues
-  const maxAttempts = isToday ? 3 : 1;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const cacheRef = doc(db, 'holiday_deals', cacheId);
-      const cachedSnap = await getDoc(cacheRef);
-      if (cachedSnap.exists()) {
-        const data = cachedSnap.data();
-        const cachedDeals = (data.deals || []).map((deal: any) => ({
-          ...deal,
-          link: normalizeUrl(deal.link)
-        }));
-        if (cachedDeals.length > 0) return cachedDeals;
-      }
-      break; // Doc doesn't exist — no point retrying
-    } catch (err) {
-      console.warn(`Firestore deals fetch attempt ${attempt}/${maxAttempts} failed for ${cacheId}:`, err);
-      if (attempt < maxAttempts) {
-        await new Promise(resolve => setTimeout(resolve, 1500 * attempt));
-      }
+  // 1. Attempt to fetch from Firestore first
+  let cachedDeals: any[] = [];
+  try {
+    const cacheRef = doc(db, 'holiday_deals', cacheId);
+    const cachedSnap = await getDoc(cacheRef);
+    if (cachedSnap.exists()) {
+      const data = cachedSnap.data();
+      cachedDeals = (data.deals || []).map((deal: any) => ({
+        ...deal,
+        link: normalizeUrl(deal.link)
+      }));
     }
+  } catch (err) {
+    console.warn(`Firestore deals fetch failed for ${cacheId}:`, err);
+  }
+
+  const hasRealDeals = cachedDeals.length > 0 && !cachedDeals[0].isPlaceholder;
+
+  // 2. Trigger real-time sync via Tavily & Kimi if no real deals are cached
+  if (!hasRealDeals) {
+    try {
+      const isDev = process.env.NODE_ENV !== 'production' || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
+      const functionsUrl = isDev 
+        ? `http://localhost:5001/my-project-1491456266657/us-central1/forceSyncDeals?date=${date}`
+        : `https://us-central1-my-project-1491456266657.cloudfunctions.net/forceSyncDeals?date=${date}`;
+      
+      console.log(`Triggering live deals sync from Google Search / Tavily for ${holidayName} on ${date}...`);
+      const response = await fetch(functionsUrl);
+      if (response.ok) {
+        const cacheRef = doc(db, 'holiday_deals', cacheId);
+        const cachedSnap = await getDoc(cacheRef);
+        if (cachedSnap.exists()) {
+          const data = cachedSnap.data();
+          const freshDeals = (data.deals || []).map((deal: any) => ({
+            ...deal,
+            link: normalizeUrl(deal.link)
+          }));
+          if (freshDeals.length > 0 && !freshDeals[0].isPlaceholder) {
+            return freshDeals;
+          }
+        }
+      }
+    } catch (syncErr) {
+      console.warn("Real-time Tavily search sync failed:", syncErr);
+    }
+  }
+
+  if (cachedDeals.length > 0) {
+    return cachedDeals;
   }
 
   const isDev = process.env.NODE_ENV !== 'production' || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
