@@ -73,7 +73,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     // Initial sync of theme - title is managed by Calendar component for SEO
     const ogTitle = document.querySelector('meta[property="og:title"]');
     if (ogTitle) ogTitle.setAttribute('content', 'National Day Quest');
-    
+
     // Immediate check for midnight theme flip
     const initialColor = getDailyThemeColor();
     if (initialColor !== themeColor) {
@@ -84,18 +84,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   React.useEffect(() => {
     if (!user) return;
-    
+
     // Check reminders for notifications
     const checkReminders = async () => {
       try {
         const todayReminders = await checkTodayReminders();
         if (todayReminders.length > 0) {
           const names = todayReminders.map(r => r.holidayName).join(', ');
-          setActiveToast({ 
-            message: `Reminder: ${names} is coming up!`, 
-            type: 'success' 
+          setActiveToast({
+            message: `Reminder: ${names} is coming up!`,
+            type: 'success'
           });
-          
+
           for (const r of todayReminders) {
             await markAsSent(r.id);
           }
@@ -122,7 +122,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       const customEvent = e as CustomEvent<{ showEmail?: boolean; isSignUp?: boolean }>;
       const showEmail = customEvent.detail?.showEmail ?? false;
       const isSignUpVal = customEvent.detail?.isSignUp ?? false;
-      
+
       if (showEmail) {
         setShowEmailModal(true);
         setIsSignUp(isSignUpVal);
@@ -162,7 +162,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       }
     };
   }, []);
-  
+
   // Human Verification State
   const [verificationChallenge, setVerificationChallenge] = React.useState({ a: 0, b: 0, answer: '' });
   const [userAnswer, setUserAnswer] = React.useState('');
@@ -199,7 +199,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    
+
     if (isSignUp && userAnswer !== verificationChallenge.answer) {
       setAuthError('Human verification failed. Please try again.');
       generateChallenge();
@@ -239,9 +239,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Ambient 3D Background Elements */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex justify-between">
         {/* Left Floating Element */}
-        <motion.div 
+        <motion.div
           className="absolute top-[15%] -left-[10%] w-[35vw] h-[35vw] rounded-full bg-violet-500/10 blur-[120px]"
-          animate={{ 
+          animate={{
             y: [0, 80, 0],
             x: [0, 30, 0],
             scale: [1, 1.1, 1]
@@ -249,9 +249,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
         />
         {/* Right Floating Element */}
-        <motion.div 
+        <motion.div
           className="absolute top-[40%] -right-[10%] w-[30vw] h-[30vw] rounded-full bg-emerald-500/10 blur-[100px]"
-          animate={{ 
+          animate={{
             y: [0, -60, 0],
             x: [0, -40, 0],
             scale: [1, 1.2, 1]
@@ -265,10 +265,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <div className="relative z-10 flex flex-col min-h-screen">
         <AnimatePresence>
           {activeToast && (
-            <Toast 
-              message={activeToast.message} 
-              type={activeToast.type} 
-              onClose={() => setActiveToast(null)} 
+            <Toast
+              message={activeToast.message}
+              type={activeToast.type}
+              onClose={() => setActiveToast(null)}
             />
           )}
         </AnimatePresence>
@@ -295,15 +295,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <React.Suspense fallback={null}>
           <CookieBanner />
         </React.Suspense>
-      <nav className={`sticky top-0 z-50 backdrop-blur-md pt-4 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/40 border-b border-slate-800/40' : 'bg-[#f0f2f5]/80'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-20 items-center">
-            <div className="flex items-center gap-3 font-sans shrink-0">
-              <Link 
-                to="/" 
-                className="flex items-center gap-3 group"
-                aria-label="National Day Quest Home"
-              >
+        <nav className={`sticky top-0 z-50 backdrop-blur-md pt-4 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/40 border-b border-slate-800/40' : 'bg-[#f0f2f5]/80'}`}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between h-20 items-center">
+              <div className="flex items-center gap-3 font-sans shrink-0">
+                <Link
+                  to="/"
+                  className="flex items-center gap-3 group"
+                  aria-label="National Day Quest Home"
+                >
                   <picture className="w-16 h-16 object-contain">
                     <source type="image/avif" media="(max-width: 480px)" srcSet="/logo_transparent_mobile.avif" />
                     <source type="image/avif" srcSet="/logo_transparent.avif" />
@@ -318,35 +318,29 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       fetchPriority="high"
                     />
                   </picture>
-                <div className="flex flex-col justify-center leading-tight font-black uppercase tracking-tighter">
-                  <span className={`text-[12px] sm:text-[13px] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>National</span>
-                  <span className={`text-[12px] sm:text-[13px] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>Day</span>
-                  <span className={`text-[12px] sm:text-[13px] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>Quest</span>
-                </div>
-              </Link>
-            </div>
-
-            <div className="hidden xl:flex items-center gap-2 bg-white rounded-full p-1 border border-slate-200 shadow-sm mx-8">
-              {navItems.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
-                    location.pathname === item.path 
-                      ? 'text-white shadow-md' 
-                      : (profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-300 hover:bg-white/5 hover:text-white' : 'text-slate-900 hover:bg-white hover:shadow-sm')
-                  }`}
-                  style={location.pathname === item.path ? { backgroundColor: 'var(--primary-theme)' } : {}}
-                >
-                  <item.icon className="w-4 h-4" />
-                  {item.name}
                 </Link>
-              ))}
-            </div>
+              </div>
 
-            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-              {/* Keep the coin/shop balance button logic hidden from users as requested */}
-              {/*
+              <div className="hidden xl:flex items-center gap-2 bg-white rounded-full p-1 border border-slate-200 shadow-sm mx-8">
+                {navItems.map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`px-6 py-1.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${location.pathname === item.path
+                        ? 'text-white shadow-md'
+                        : (profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-300 hover:bg-white/5 hover:text-white' : 'text-slate-900 hover:bg-white hover:shadow-sm')
+                      }`}
+                    style={location.pathname === item.path ? { backgroundColor: 'var(--primary-theme)' } : {}}
+                  >
+                    <item.icon className="w-4 h-4" />
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                {/* Keep the coin/shop balance button logic hidden from users as requested */}
+                {/*
               {user && (
                 <MagneticButton
                   onClick={() => setShowCoinShop(true)}
@@ -358,303 +352,303 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </MagneticButton>
               )}
               */}
-              {user ? (
-                <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-0 sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
-                  <Link 
-                    to="/profile" 
-                    className="flex-grow flex items-center gap-4 pl-4 pr-6 py-2 transition-colors group animate-fade-in"
-                    aria-label="View Profile"
-                  >
-                    <div className="relative">
-                      <img
-                        src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || user.displayName || user.email || 'Guest')}&background=FFB800&color=fff`}
-                        alt="Profile"
-                        className="w-10 h-10 rounded-full border border-slate-100 shadow-sm object-cover"
-                        referrerPolicy="no-referrer"
-                      />
-                      {loading ? (
-                        <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
-                          <span className="w-2.5 h-2.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        </div>
-                      ) : (
-                        <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
-                          <span className="text-[10px] font-black text-white leading-none mt-0.5">
-                            {profile?.level || 1}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="hidden sm:flex flex-col items-start leading-none gap-1.5">
-                      <span className={`text-[11px] font-black uppercase tracking-tight ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>{user.isAnonymous ? 'Guest' : (profile?.displayName?.split(' ')[0] || 'Adventurer')}</span>
-                      <div className="flex items-center gap-1 bg-gradient-to-r from-amber-400/20 to-amber-500/10 px-2 py-0.5 rounded border border-amber-200/50">
-                        <Flame className="w-3 h-3 text-amber-500" />
+                {user ? (
+                  <div className={`flex items-center rounded-full border shadow-sm transition-all divide-x overflow-hidden min-w-0 sm:min-w-[240px] shrink-0 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-slate-800 divide-slate-855 hover:bg-slate-950/80' : 'bg-white border-slate-200 divide-slate-100 hover:bg-slate-50'}`}>
+                    <Link
+                      to="/profile"
+                      className="flex-grow flex items-center gap-4 pl-4 pr-6 py-2 transition-colors group animate-fade-in"
+                      aria-label="View Profile"
+                    >
+                      <div className="relative">
+                        <img
+                          src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.displayName || user.displayName || user.email || 'Guest')}&background=FFB800&color=fff`}
+                          alt="Profile"
+                          className="w-10 h-10 rounded-full border border-slate-100 shadow-sm object-cover"
+                          referrerPolicy="no-referrer"
+                        />
                         {loading ? (
-                          <span className="w-8 h-2 bg-amber-400/30 rounded animate-pulse inline-block" />
+                          <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
+                            <span className="w-2.5 h-2.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          </div>
                         ) : (
-                          <span className={`text-[9px] font-black uppercase tracking-[0.1em] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-amber-450' : 'text-amber-700'}`}>{getProfileTitle(profile?.level || 1)}</span>
+                          <div className="absolute -bottom-1 -right-1 bg-slate-900 border border-white rounded-full w-[20px] h-[20px] flex items-center justify-center shadow-md">
+                            <span className="text-[10px] font-black text-white leading-none mt-0.5">
+                              {profile?.level || 1}
+                            </span>
+                          </div>
                         )}
                       </div>
-                    </div>
-                  </Link>
-                  <MagneticButton
-                    onClick={() => setShowSettingsModal(true)}
-                    className="px-4 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-indigo-500 hover:bg-indigo-50/10 transition-all"
-                    title="Settings"
-                  >
-                    <Settings className="w-4 h-4" />
-                  </MagneticButton>
-                  <MagneticButton
-                    onClick={logout}
-                    className="px-5 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-rose-500 hover:bg-rose-50/10 transition-all"
-                    title="Logout"
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </MagneticButton>
-                </div>
-              ) : (
-                <div className="relative">
-                  <MagneticButton
-                    onClick={() => setShowSignInOptions(!showSignInOptions)}
-                    className="bg-slate-900 text-white px-10 py-3 rounded-full text-sm font-black uppercase tracking-widest hover:bg-[var(--primary-theme)] transition-all shadow-lg hover:shadow-[var(--primary-theme)]/20 flex items-center gap-3 min-w-[160px] justify-center"
-                  >
-                    <LogIn className="w-4 h-4" />
-                    Sign In
-                  </MagneticButton>
+                      <div className="hidden sm:flex flex-col items-start leading-none gap-1.5">
+                        <span className={`text-[11px] font-black uppercase tracking-tight ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>{user.isAnonymous ? 'Guest' : (profile?.displayName?.split(' ')[0] || 'Adventurer')}</span>
+                        <div className="flex items-center gap-1 bg-gradient-to-r from-amber-400/20 to-amber-500/10 px-2 py-0.5 rounded border border-amber-200/50">
+                          <Flame className="w-3 h-3 text-amber-500" />
+                          {loading ? (
+                            <span className="w-8 h-2 bg-amber-400/30 rounded animate-pulse inline-block" />
+                          ) : (
+                            <span className={`text-[9px] font-black uppercase tracking-[0.1em] ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-amber-450' : 'text-amber-700'}`}>{getProfileTitle(profile?.level || 1)}</span>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+                    <MagneticButton
+                      onClick={() => setShowSettingsModal(true)}
+                      className="px-4 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-indigo-500 hover:bg-indigo-50/10 transition-all"
+                      title="Settings"
+                    >
+                      <Settings className="w-4 h-4" />
+                    </MagneticButton>
+                    <MagneticButton
+                      onClick={logout}
+                      className="px-5 py-1 self-stretch flex items-center justify-center text-slate-350 hover:text-rose-500 hover:bg-rose-50/10 transition-all"
+                      title="Logout"
+                    >
+                      <LogOut className="w-4 h-4" />
+                    </MagneticButton>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <MagneticButton
+                      onClick={() => setShowSignInOptions(!showSignInOptions)}
+                      className="bg-slate-900 text-white px-10 py-3 rounded-full text-sm font-black uppercase tracking-widest hover:bg-[var(--primary-theme)] transition-all shadow-lg hover:shadow-[var(--primary-theme)]/20 flex items-center gap-3 min-w-[160px] justify-center"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      Sign In
+                    </MagneticButton>
 
-                  <AnimatePresence>
-                    {showSignInOptions && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute right-0 mt-3 w-56 bg-white rounded-3xl shadow-2xl border border-slate-100 p-2 z-[60]"
-                      >
-                        <MagneticButton
-                          onClick={handleGoogleSignIn}
-                          disabled={authLoading}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 disabled:opacity-50"
+                    <AnimatePresence>
+                      {showSignInOptions && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                          className="absolute right-0 mt-3 w-56 bg-white rounded-3xl shadow-2xl border border-slate-100 p-2 z-[60]"
                         >
-                          <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm">
-                            <span className="text-lg font-black text-blue-500">G</span>
-                          </div>
-                          Google Login
-                        </MagneticButton>
-                        <MagneticButton
-                          onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
-                        >
-                          <div className="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center shadow-sm">
-                            <Mail className="w-4 h-4 text-white" />
-                          </div>
-                          Email Login
-                        </MagneticButton>
-                        <MagneticButton
-                          onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(true); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
-                        >
-                          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
-                            <UserPlus className="w-4 h-4 text-white" />
-                          </div>
-                          Create Account
-                        </MagneticButton>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
+                          <MagneticButton
+                            onClick={handleGoogleSignIn}
+                            disabled={authLoading}
+                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 disabled:opacity-50"
+                          >
+                            <div className="w-8 h-8 bg-white border border-slate-100 rounded-lg flex items-center justify-center shadow-sm">
+                              <span className="text-lg font-black text-blue-500">G</span>
+                            </div>
+                            Google Login
+                          </MagneticButton>
+                          <MagneticButton
+                            onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(false); }}
+                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
+                          >
+                            <div className="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center shadow-sm">
+                              <Mail className="w-4 h-4 text-white" />
+                            </div>
+                            Email Login
+                          </MagneticButton>
+                          <MagneticButton
+                            onClick={() => { setShowEmailModal(true); setShowSignInOptions(false); setIsSignUp(true); }}
+                            className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-2xl transition-colors text-sm font-bold text-slate-700 mt-1"
+                          >
+                            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
+                              <UserPlus className="w-4 h-4 text-white" />
+                            </div>
+                            Create Account
+                          </MagneticButton>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </nav>
+        </nav>
 
-      {/* Email Auth Modal */}
-      <AnimatePresence>
-        {showEmailModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-white w-full max-w-md rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden"
-            >
-              <button 
-                onClick={() => setShowEmailModal(false)}
-                className="absolute top-6 right-6 p-2 hover:bg-slate-100 rounded-full transition-colors"
+        {/* Email Auth Modal */}
+        <AnimatePresence>
+          {showEmailModal && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                className="bg-white w-full max-w-md rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden"
               >
-                <X className="w-5 h-5 text-slate-400" />
-              </button>
+                <button
+                  onClick={() => setShowEmailModal(false)}
+                  className="absolute top-6 right-6 p-2 hover:bg-slate-100 rounded-full transition-colors"
+                >
+                  <X className="w-5 h-5 text-slate-400" />
+                </button>
 
-              <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-indigo-100 rounded-3xl flex items-center justify-center mx-auto mb-4">
-                  {isSignUp ? <UserPlus className="w-8 h-8 text-indigo-600" /> : <Mail className="w-8 h-8 text-indigo-600" />}
+                <div className="text-center mb-8">
+                  <div className="w-16 h-16 bg-indigo-100 rounded-3xl flex items-center justify-center mx-auto mb-4">
+                    {isSignUp ? <UserPlus className="w-8 h-8 text-indigo-600" /> : <Mail className="w-8 h-8 text-indigo-600" />}
+                  </div>
+                  <h2 className="text-3xl font-black text-slate-900">{isSignUp ? 'Join National Day Quest' : 'Welcome Back'}</h2>
+                  <p className="text-slate-900 mt-2 font-bold opacity-80">Celebrate every single day with us.</p>
                 </div>
-                <h2 className="text-3xl font-black text-slate-900">{isSignUp ? 'Join National Day Quest' : 'Welcome Back'}</h2>
-                <p className="text-slate-900 mt-2 font-bold opacity-80">Celebrate every single day with us.</p>
-              </div>
 
-              <form onSubmit={handleEmailAuth} className="space-y-4">
-                {isSignUp && (
+                <form onSubmit={handleEmailAuth} className="space-y-4">
+                  {isSignUp && (
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Full Name</label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="John Doe"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
+                      />
+                    </div>
+                  )}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Full Name</label>
+                    <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Email Address</label>
                     <input
                       required
-                      type="text"
-                      placeholder="John Doe"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
+                      type="email"
+                      placeholder="name@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
                     />
                   </div>
-                )}
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Email Address</label>
-                  <input
-                    required
-                    type="email"
-                    placeholder="name@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Password</label>
-                  <input
-                    required
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
-                  />
-                </div>
-
-                {isSignUp && (
-                  <div className="p-6 bg-amber-50 rounded-2xl border border-amber-100 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-black uppercase text-amber-600">Bot Protection Check</label>
-                      <button type="button" onClick={generateChallenge} className="text-[10px] font-black text-amber-400 hover:text-amber-600 transition-colors uppercase tracking-widest">Refresh</button>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="flex-grow bg-white px-4 py-3 rounded-xl border border-amber-200 text-center font-black text-slate-700">
-                        {verificationChallenge.a} + {verificationChallenge.b} = ?
-                      </div>
-                      <input
-                        required
-                        type="number"
-                        placeholder="Answer"
-                        value={userAnswer}
-                        onChange={(e) => setUserAnswer(e.target.value)}
-                        className="w-24 px-4 py-3 bg-white rounded-xl border-none ring-2 ring-amber-200 focus:ring-amber-500 transition-all font-black text-center"
-                      />
-                    </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-black uppercase text-slate-900 ml-1">Password</label>
+                    <input
+                      required
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-none ring-2 ring-slate-100 focus:ring-indigo-600 transition-all font-bold"
+                    />
                   </div>
-                )}
 
-                {authError && (
-                  <p className="text-xs font-bold text-rose-500 bg-rose-50 p-3 rounded-xl border border-rose-100">
-                    {authError}
-                  </p>
-                )}
+                  {isSignUp && (
+                    <div className="p-6 bg-amber-50 rounded-2xl border border-amber-100 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-black uppercase text-amber-600">Bot Protection Check</label>
+                        <button type="button" onClick={generateChallenge} className="text-[10px] font-black text-amber-400 hover:text-amber-600 transition-colors uppercase tracking-widest">Refresh</button>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="flex-grow bg-white px-4 py-3 rounded-xl border border-amber-200 text-center font-black text-slate-700">
+                          {verificationChallenge.a} + {verificationChallenge.b} = ?
+                        </div>
+                        <input
+                          required
+                          type="number"
+                          placeholder="Answer"
+                          value={userAnswer}
+                          onChange={(e) => setUserAnswer(e.target.value)}
+                          className="w-24 px-4 py-3 bg-white rounded-xl border-none ring-2 ring-amber-200 focus:ring-amber-500 transition-all font-black text-center"
+                        />
+                      </div>
+                    </div>
+                  )}
 
-                <MagneticButton
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50"
-                >
-                  {authLoading ? 'Please wait...' : (isSignUp ? 'Create Account' : 'Sign In')}
-                </MagneticButton>
-              </form>
+                  {authError && (
+                    <p className="text-xs font-bold text-rose-500 bg-rose-50 p-3 rounded-xl border border-rose-100">
+                      {authError}
+                    </p>
+                  )}
 
-              <p className="mt-8 text-center text-sm font-black text-slate-900">
-                {isSignUp ? 'Already have an account?' : "Don't have an account?"}
-                <button 
-                  onClick={() => setIsSignUp(!isSignUp)}
-                  className="ml-2 text-indigo-600 hover:underline"
-                >
-                  {isSignUp ? 'Login instead' : 'Sign up now'}
-                </button>
-              </p>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                  <MagneticButton
+                    type="submit"
+                    disabled={authLoading}
+                    className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black shadow-xl hover:-translate-y-1 transition-all disabled:opacity-50"
+                  >
+                    {authLoading ? 'Please wait...' : (isSignUp ? 'Create Account' : 'Sign In')}
+                  </MagneticButton>
+                </form>
 
-      <main className="flex-grow">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname.startsWith('/admin') || location.pathname.startsWith('/profile') || location.pathname.startsWith('/privacy') || location.pathname.startsWith('/terms') ? location.pathname : 'calendar-view'}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-            {children}
-          </motion.div>
+                <p className="mt-8 text-center text-sm font-black text-slate-900">
+                  {isSignUp ? 'Already have an account?' : "Don't have an account?"}
+                  <button
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    className="ml-2 text-indigo-600 hover:underline"
+                  >
+                    {isSignUp ? 'Login instead' : 'Sign up now'}
+                  </button>
+                </p>
+              </motion.div>
+            </div>
+          )}
         </AnimatePresence>
-      </main>
 
-      <footer className={`py-16 mt-20 transition-colors duration-500 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-t border-slate-900 text-slate-300' : 'bg-[#f0f2f5] text-slate-900'}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="flex justify-center items-center gap-3 mb-6">
-            <picture className="w-8 h-8 object-contain">
-              <source type="image/avif" srcSet="/logo_transparent_mobile.avif" />
-              <source type="image/webp" srcSet="/logo_transparent_mobile.webp" />
-              <img 
-                src="/logo_transparent_mobile.webp" 
-                alt="National Day Quest Logo" 
-                className="w-8 h-8 object-contain"
-                width="32"
-                height="32"
-                loading="lazy"
-              />
-            </picture>
-            <span className={`text-2xl font-black ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>National Day Quest</span>
-          </div>
-          <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>
-          <div className="flex justify-center gap-12 text-sm font-semibold uppercase tracking-widest flex-wrap">
-            <Link to="/about" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>About Us</Link>
-            <Link to="/contact" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Contact Us</Link>
-            <Link to="/privacy" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Privacy Policy</Link>
-            <Link to="/terms" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Terms of Service</Link>
-          </div>
-          <div className="mt-12 pt-8 border-t border-slate-200">
-            <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed by Parsons Concept</p>
-            <div className="flex justify-center items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 opacity-60">
-              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-              Syncing with Local Timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+        <main className="flex-grow">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname.startsWith('/admin') || location.pathname.startsWith('/profile') || location.pathname.startsWith('/privacy') || location.pathname.startsWith('/terms') ? location.pathname : 'calendar-view'}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+
+        <footer className={`py-16 mt-20 transition-colors duration-500 ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'bg-slate-950/60 border-t border-slate-900 text-slate-300' : 'bg-[#f0f2f5] text-slate-900'}`}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div className="flex justify-center items-center gap-3 mb-6">
+              <picture className="w-8 h-8 object-contain">
+                <source type="image/avif" srcSet="/logo_transparent_mobile.avif" />
+                <source type="image/webp" srcSet="/logo_transparent_mobile.webp" />
+                <img
+                  src="/logo_transparent_mobile.webp"
+                  alt="National Day Quest Logo"
+                  className="w-8 h-8 object-contain"
+                  width="32"
+                  height="32"
+                  loading="lazy"
+                />
+              </picture>
+              <span className={`text-2xl font-black ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-white' : 'text-slate-900'}`}>National Day Quest</span>
+            </div>
+            <p className="text-slate-500 text-sm mb-8 leading-relaxed max-w-sm mx-auto">Connecting people through daily quests and shared moments.</p>
+            <div className="flex justify-center gap-12 text-sm font-semibold uppercase tracking-widest flex-wrap">
+              <Link to="/about" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>About Us</Link>
+              <Link to="/contact" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Contact Us</Link>
+              <Link to="/privacy" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Privacy Policy</Link>
+              <Link to="/terms" className={`transition-colors ${profile?.activeTheme && profile.activeTheme !== 'default' ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-900'}`}>Terms of Service</Link>
+            </div>
+            <div className="mt-12 pt-8 border-t border-slate-200">
+              <p className="text-xs text-slate-400 mb-2">© 2026 National Day Quest Platform. Designed by Parsons Concept</p>
+              <div className="flex justify-center items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 opacity-60">
+                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                Syncing with Local Timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+              </div>
             </div>
           </div>
-        </div>
-      </footer>
+        </footer>
 
-      {/* Coin Shop Modal Overlay */}
-      <AnimatePresence>
-        {showCoinShop && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-4xl h-[85vh] shadow-2xl overflow-hidden relative"
-            >
-              <button
-                onClick={() => setShowCoinShop(false)}
-                className="absolute top-6 right-6 p-2 text-slate-400 hover:text-white bg-slate-950 rounded-full border border-slate-800/80 z-[120] transition-colors"
-                aria-label="Close Shop"
+        {/* Coin Shop Modal Overlay */}
+        <AnimatePresence>
+          {showCoinShop && (
+            <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="bg-slate-900 border border-slate-800 rounded-[2.5rem] w-full max-w-4xl h-[85vh] shadow-2xl overflow-hidden relative"
               >
-                <X className="w-4 h-4" />
-              </button>
-              <React.Suspense fallback={null}>
-                <CoinShop onClose={() => setShowCoinShop(false)} />
-              </React.Suspense>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                <button
+                  onClick={() => setShowCoinShop(false)}
+                  className="absolute top-6 right-6 p-2 text-slate-400 hover:text-white bg-slate-950 rounded-full border border-slate-800/80 z-[120] transition-colors"
+                  aria-label="Close Shop"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                <React.Suspense fallback={null}>
+                  <CoinShop onClose={() => setShowCoinShop(false)} />
+                </React.Suspense>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
 
-      {/* Settings Modal */}
-      <SettingsModal isOpen={showSettingsModal} onClose={() => setShowSettingsModal(false)} />
+        {/* Settings Modal */}
+        <SettingsModal isOpen={showSettingsModal} onClose={() => setShowSettingsModal(false)} />
 
       </div>
     </div>
