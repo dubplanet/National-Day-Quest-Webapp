@@ -223,10 +223,11 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
                 <label className="text-xs font-black uppercase text-slate-400 tracking-widest mb-4 block">When to remind me?</label>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: 'Same Day', val: 0 },
-                    { label: 'Day Before', val: 1 },
+                    { label: 'Morning of Holiday', val: 0 },
+                    { label: '1 Day Before', val: 1 },
                     { label: '2 Days Before', val: 2 },
                     { label: '1 Week Before', val: 7 },
+                    { label: '1 Day After', val: -1 },
                   ].map(opt => (
                     <button
                       key={opt.val}
