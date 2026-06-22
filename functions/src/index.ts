@@ -1602,6 +1602,10 @@ export const sendTestPushNotification = onRequest({
       }
     };
 
+    // Wait 5 seconds before sending so the user has time to background the app
+    // (otherwise the OS will suppress the system notification icon if the app is still open)
+    await new Promise(resolve => setTimeout(resolve, 5000));
+
     const response = await getMessaging().send(message);
     console.log("Successfully sent test push message:", response);
     res.status(200).send({ success: true, response });
@@ -1609,7 +1613,6 @@ export const sendTestPushNotification = onRequest({
     console.error("Error sending test push notification:", err);
     res.status(500).send("Error sending test push: " + err.message);
   }
-});
 
 
 

@@ -115,16 +115,18 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
             if (isGuest) {
               const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
               const clickUrl = `https://nationaldayquest.com/${holiday.date}/${slug}`;
-              fetch('https://sendtestpushnotification-xtoctcag7q-uc.a.run.app', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  token,
-                  title: `🎉 Today is ${holiday.name}!`,
-                  body: `It's ${holiday.name} — open the app to complete your quest and earn XP!`,
-                  url: clickUrl
-                })
-              }).catch(console.error);
+              setTimeout(() => {
+                fetch('https://sendtestpushnotification-xtoctcag7q-uc.a.run.app', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    token,
+                    title: `🎉 Today is ${holiday.name}!`,
+                    body: `It's ${holiday.name} — open the app to complete your quest and earn XP!`,
+                    url: clickUrl
+                  })
+                }).catch(console.error);
+              }, 5000);
             }
           }
         }
