@@ -109,7 +109,10 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
 
           // If this is a same-day reminder for an event happening TODAY, and the user is a guest,
           // trigger the push immediately from the client.
-          const isActuallyToday = holiday.date === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+          // Safari iOS does not properly format en-CA, so we parse en-US manually to get YYYY-MM-DD
+          const nyDateStr = new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+          const [nyM, nyD, nyY] = nyDateStr.split("/");
+          const isActuallyToday = holiday.date === `${nyY}-${nyM}-${nyD}`;
           if (daysBefore === 0 && token && isActuallyToday) {
             const isGuest = !user || user.isAnonymous;
             if (isGuest) {
