@@ -33,12 +33,13 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendTestPushNotification = exports.sendPushReminders = exports.generateOgImage = exports.generateBanner = exports.forceSyncDeals = exports.serveDynamicMeta = exports.midnightDealsSync = void 0;
+exports.sendTestPushNotification = exports.sendReminderOnCreate = exports.sendPushReminders = exports.generateOgImage = exports.generateBanner = exports.forceSyncDeals = exports.serveDynamicMeta = exports.midnightDealsSync = void 0;
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const https_1 = require("firebase-functions/v2/https");
+const firestore_1 = require("firebase-functions/v2/firestore");
 const params_1 = require("firebase-functions/params");
 const app_1 = require("firebase-admin/app");
-const firestore_1 = require("firebase-admin/firestore");
+const firestore_2 = require("firebase-admin/firestore");
 const messaging_1 = require("firebase-admin/messaging");
 const nationalRegistry_1 = require("./data/nationalRegistry");
 const floatingHolidays_1 = require("./data/floatingHolidays");
@@ -62,7 +63,7 @@ function getCuratedDeals() {
 // Deploy hook timestamp: 2026-06-13T21:02:00-04:00
 // Initialize Firebase Admin SDK
 (0, app_1.initializeApp)();
-const db = (0, firestore_1.getFirestore)("ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a");
+const db = (0, firestore_2.getFirestore)("ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a");
 // API Key Secrets
 const kimiApiKey = (0, params_1.defineSecret)("KIMI_API_KEY");
 const tavilyApiKey = (0, params_1.defineSecret)("TAVILY_API_KEY");
@@ -411,7 +412,7 @@ exports.midnightDealsSync = (0, scheduler_1.onSchedule)({
                         deals: parsedDeals,
                         holidayName,
                         date: yyyyMmDd,
-                        updatedAt: firestore_1.FieldValue.serverTimestamp()
+                        updatedAt: firestore_2.FieldValue.serverTimestamp()
                     });
                     console.log(`✓ Successfully synced ${parsedDeals.length} deals for "${holidayName}".`);
                 }
@@ -1009,7 +1010,7 @@ exports.forceSyncDeals = (0, https_1.onRequest)({
                     deals: parsedDeals,
                     holidayName,
                     date: yyyyMmDd,
-                    updatedAt: firestore_1.FieldValue.serverTimestamp()
+                    updatedAt: firestore_2.FieldValue.serverTimestamp()
                 });
                 resultsSummary.push(`Synced ${parsedDeals.length} deals for ${holidayName}`);
             }
@@ -1132,10 +1133,10 @@ exports.generateBanner = (0, https_1.onRequest)({
         }
         // Deduct coins & increment count in Firestore
         const updateData = {
-            bannerGenerationsCount: firestore_1.FieldValue.increment(1)
+            bannerGenerationsCount: firestore_2.FieldValue.increment(1)
         };
         if (!isFree) {
-            updateData.coins = firestore_1.FieldValue.increment(-cost);
+            updateData.coins = firestore_2.FieldValue.increment(-cost);
         }
         await userRef.update(updateData);
         const mimeType = exportFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
@@ -1351,6 +1352,109 @@ exports.sendPushReminders = (0, scheduler_1.onSchedule)({
         }
     }
     console.log("[sendPushReminders] Reminder processing complete.");
+});
+/**
+ * Firestore trigger: fires immediately when a new reminder document is created.
+ * If the reminder is a push type and is due today, sends the push notification
+ * right away — no need to wait for the 8 AM scheduled function.
+ */
+exports.sendReminderOnCreate = (0, firestore_1.onDocumentCreated)({
+    document: "reminders/{reminderId}",
+    memory: "256MiB"
+}, async (event) => {
+    const data = event.data?.data();
+    if (!data)
+        return;
+    // Only handle push reminders
+    if (data.type !== "push" || data.status !== "active")
+        return;
+    const { yyyyMmDd } = getNewYorkDateComponents();
+    // Calculate the day this reminder should fire
+    const holidayDate = data.date; // YYYY-MM-DD
+    const remindDaysBefore = data.remindDaysBefore ?? 0;
+    const [y, m, d] = holidayDate.split("-").map(Number);
+    const eventDate = new Date(y, m - 1, d);
+    const reminderFireDate = new Date(eventDate);
+    reminderFireDate.setDate(eventDate.getDate() - remindDaysBefore);
+    reminderFireDate.setHours(0, 0, 0, 0);
+    const todayDate = new Date(`${yyyyMmDd}T00:00:00`);
+    todayDate.setHours(0, 0, 0, 0);
+    // Only send immediately if it's due today
+    if (reminderFireDate.getTime() !== todayDate.getTime()) {
+        console.log(`[sendReminderOnCreate] Reminder ${event.params.reminderId} is due on ${reminderFireDate.toISOString().split("T")[0]}, not today. Skipping immediate push.`);
+        return;
+    }
+    console.log(`[sendReminderOnCreate] Reminder for "${data.holidayName}" is due TODAY — sending push immediately.`);
+    const userId = data.userId;
+    const holidayName = data.holidayName;
+    // Fetch user's push tokens
+    const userDoc = await db.collection("users").doc(userId).get();
+    if (!userDoc.exists) {
+        console.warn(`[sendReminderOnCreate] User ${userId} not found.`);
+        return;
+    }
+    const pushTokens = userDoc.data()?.pushTokens || [];
+    if (pushTokens.length === 0) {
+        console.warn(`[sendReminderOnCreate] User ${userId} has no push tokens.`);
+        return;
+    }
+    // Build deep-link URL
+    const slug = holidayName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+    const holidayUrl = `https://nationaldayquest.com/${holidayDate}/${slug}`;
+    const isToday = holidayDate === yyyyMmDd;
+    const title = isToday
+        ? `🎉 Today is ${holidayName}!`
+        : `⏰ Coming Up: ${holidayName}`;
+    const body = isToday
+        ? `It's ${holidayName} — open the app to complete your quest and earn XP!`
+        : `Don't forget: ${holidayName} is happening soon. Tap to see deals, trivia & more!`;
+    const ICON_URL = "https://nationaldayquest.com/notification-icon.png";
+    const messaging = (0, messaging_1.getMessaging)();
+    const invalidTokens = [];
+    await Promise.all(pushTokens.map(async (token) => {
+        try {
+            await messaging.send({
+                token,
+                notification: { title, body },
+                webpush: {
+                    notification: {
+                        icon: ICON_URL,
+                        badge: ICON_URL,
+                        vibrate: [200, 100, 200],
+                        tag: `ndq-reminder-${event.params.reminderId}`,
+                        renotify: true,
+                        requireInteraction: false,
+                        click_action: holidayUrl
+                    },
+                    fcmOptions: { link: holidayUrl },
+                    data: { url: holidayUrl }
+                }
+            });
+            console.log(`✓ Immediate push sent to user ${userId} for "${holidayName}"`);
+        }
+        catch (tokenErr) {
+            const errCode = tokenErr?.errorInfo?.code || tokenErr?.code || "";
+            if (errCode.includes("registration-token-not-registered") ||
+                errCode.includes("invalid-registration-token") ||
+                errCode.includes("messaging/registration-token-not-registered")) {
+                invalidTokens.push(token);
+            }
+            else {
+                console.error(`[sendReminderOnCreate] Token error for user ${userId}:`, tokenErr.message);
+            }
+        }
+    }));
+    // Clean up invalid tokens
+    if (invalidTokens.length > 0) {
+        const validTokens = pushTokens.filter(t => !invalidTokens.includes(t));
+        await db.collection("users").doc(userId).update({ pushTokens: validTokens });
+    }
+    // Mark as sent so the 8 AM scheduler won't double-fire it
+    await db.collection("reminders").doc(event.params.reminderId).update({ status: "sent" });
+    console.log(`✓ Reminder ${event.params.reminderId} marked as sent immediately.`);
 });
 exports.sendTestPushNotification = (0, https_1.onRequest)({
     memory: "256MiB",

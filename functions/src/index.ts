@@ -1,5 +1,6 @@
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onRequest } from "firebase-functions/v2/https";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -1439,10 +1440,131 @@ export const sendPushReminders = onSchedule({
   console.log("[sendPushReminders] Reminder processing complete.");
 });
 
+/**
+ * Firestore trigger: fires immediately when a new reminder document is created.
+ * If the reminder is a push type and is due today, sends the push notification
+ * right away — no need to wait for the 8 AM scheduled function.
+ */
+export const sendReminderOnCreate = onDocumentCreated({
+  document: "reminders/{reminderId}",
+  memory: "256MiB"
+}, async (event) => {
+  const data = event.data?.data();
+  if (!data) return;
+
+  // Only handle push reminders
+  if (data.type !== "push" || data.status !== "active") return;
+
+  const { yyyyMmDd } = getNewYorkDateComponents();
+
+  // Calculate the day this reminder should fire
+  const holidayDate = data.date as string; // YYYY-MM-DD
+  const remindDaysBefore = (data.remindDaysBefore as number) ?? 0;
+
+  const [y, m, d] = holidayDate.split("-").map(Number);
+  const eventDate = new Date(y, m - 1, d);
+  const reminderFireDate = new Date(eventDate);
+  reminderFireDate.setDate(eventDate.getDate() - remindDaysBefore);
+  reminderFireDate.setHours(0, 0, 0, 0);
+
+  const todayDate = new Date(`${yyyyMmDd}T00:00:00`);
+  todayDate.setHours(0, 0, 0, 0);
+
+  // Only send immediately if it's due today
+  if (reminderFireDate.getTime() !== todayDate.getTime()) {
+    console.log(`[sendReminderOnCreate] Reminder ${event.params.reminderId} is due on ${reminderFireDate.toISOString().split("T")[0]}, not today. Skipping immediate push.`);
+    return;
+  }
+
+  console.log(`[sendReminderOnCreate] Reminder for "${data.holidayName}" is due TODAY — sending push immediately.`);
+
+  const userId = data.userId as string;
+  const holidayName = data.holidayName as string;
+
+  // Fetch user's push tokens
+  const userDoc = await db.collection("users").doc(userId).get();
+  if (!userDoc.exists) {
+    console.warn(`[sendReminderOnCreate] User ${userId} not found.`);
+    return;
+  }
+
+  const pushTokens: string[] = userDoc.data()?.pushTokens || [];
+  if (pushTokens.length === 0) {
+    console.warn(`[sendReminderOnCreate] User ${userId} has no push tokens.`);
+    return;
+  }
+
+  // Build deep-link URL
+  const slug = holidayName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  const holidayUrl = `https://nationaldayquest.com/${holidayDate}/${slug}`;
+
+  const isToday = holidayDate === yyyyMmDd;
+  const title = isToday
+    ? `🎉 Today is ${holidayName}!`
+    : `⏰ Coming Up: ${holidayName}`;
+  const body = isToday
+    ? `It's ${holidayName} — open the app to complete your quest and earn XP!`
+    : `Don't forget: ${holidayName} is happening soon. Tap to see deals, trivia & more!`;
+
+  const ICON_URL = "https://nationaldayquest.com/notification-icon.png";
+  const messaging = getMessaging();
+  const invalidTokens: string[] = [];
+
+  await Promise.all(
+    pushTokens.map(async (token) => {
+      try {
+        await messaging.send({
+          token,
+          notification: { title, body },
+          webpush: {
+            notification: {
+              icon: ICON_URL,
+              badge: ICON_URL,
+              vibrate: [200, 100, 200],
+              tag: `ndq-reminder-${event.params.reminderId}`,
+              renotify: true,
+              requireInteraction: false,
+              click_action: holidayUrl
+            },
+            fcmOptions: { link: holidayUrl },
+            data: { url: holidayUrl }
+          }
+        });
+        console.log(`✓ Immediate push sent to user ${userId} for "${holidayName}"`);
+      } catch (tokenErr: any) {
+        const errCode = tokenErr?.errorInfo?.code || tokenErr?.code || "";
+        if (
+          errCode.includes("registration-token-not-registered") ||
+          errCode.includes("invalid-registration-token") ||
+          errCode.includes("messaging/registration-token-not-registered")
+        ) {
+          invalidTokens.push(token);
+        } else {
+          console.error(`[sendReminderOnCreate] Token error for user ${userId}:`, tokenErr.message);
+        }
+      }
+    })
+  );
+
+  // Clean up invalid tokens
+  if (invalidTokens.length > 0) {
+    const validTokens = pushTokens.filter(t => !invalidTokens.includes(t));
+    await db.collection("users").doc(userId).update({ pushTokens: validTokens });
+  }
+
+  // Mark as sent so the 8 AM scheduler won't double-fire it
+  await db.collection("reminders").doc(event.params.reminderId).update({ status: "sent" });
+  console.log(`✓ Reminder ${event.params.reminderId} marked as sent immediately.`);
+});
+
 export const sendTestPushNotification = onRequest({
   memory: "256MiB",
   invoker: "public",
   cors: true
+
 
 }, async (req, res) => {
   const { token, title, body } = req.body;
