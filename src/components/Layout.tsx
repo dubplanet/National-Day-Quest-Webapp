@@ -304,7 +304,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 className="flex items-center gap-3 group"
                 aria-label="National Day Quest Home"
               >
-                  <picture className="w-12 h-12 object-contain">
+                  <picture className="w-16 h-16 object-contain">
                     <source type="image/avif" media="(max-width: 480px)" srcSet="/logo_transparent_mobile.avif" />
                     <source type="image/avif" srcSet="/logo_transparent.avif" />
                     <source type="image/webp" media="(max-width: 480px)" srcSet="/logo_transparent_mobile.webp" />
@@ -312,9 +312,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     <img 
                       src="/logo_transparent_mobile.webp" 
                       alt="National Day Quest Logo" 
-                      className="w-12 h-12 object-contain"
-                      width="48"
-                      height="48"
+                      className="w-16 h-16 object-contain"
+                      width="64"
+                      height="64"
                       fetchPriority="high"
                     />
                   </picture>
