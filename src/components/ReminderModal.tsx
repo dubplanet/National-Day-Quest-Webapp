@@ -99,10 +99,31 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
       for (const typeVal of typesToSet) {
         if (typeVal === 'push') {
           const support = await checkPushNotificationSupport();
+          let token = support.token;
           if (support.permission !== 'granted') {
-            const token = await requestPushPermissionAndRegister(user.uid);
+            token = await requestPushPermissionAndRegister(user?.uid || 'guest');
             if (!token) {
               throw new Error('Push permission is required to enable Push Alerts.');
+            }
+          }
+
+          // If this is a same-day reminder and the user is a guest, trigger the push immediately from the client.
+          // (Guests save to localStorage, so the backend Firestore trigger won't run).
+          if (daysBefore === 0 && token) {
+            const isGuest = !user || !!localStorage.getItem('local_guest_user');
+            if (isGuest) {
+              const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+              const clickUrl = `https://nationaldayquest.com/${holiday.date}/${slug}`;
+              fetch('https://sendtestpushnotification-xtoctcag7q-uc.a.run.app', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  token,
+                  title: `🎉 Today is ${holiday.name}!`,
+                  body: `It's ${holiday.name} — open the app to complete your quest and earn XP!`,
+                  url: clickUrl
+                })
+              }).catch(console.error);
             }
           }
         }

@@ -1567,12 +1567,14 @@ export const sendTestPushNotification = onRequest({
 
 
 }, async (req, res) => {
-  const { token, title, body } = req.body;
+  const { token, title, body, url } = req.body;
 
   if (!token || !title || !body) {
     res.status(400).send("Missing token, title, or body parameters");
     return;
   }
+
+  const clickUrl = url || 'https://nationaldayquest.com';
 
   try {
     const message = {
@@ -1589,13 +1591,13 @@ export const sendTestPushNotification = onRequest({
           tag: 'ndq-test-notification',
           renotify: true,
           requireInteraction: false,
-          click_action: 'https://nationaldayquest.com'
+          click_action: clickUrl
         },
         fcmOptions: {
-          link: 'https://nationaldayquest.com'
+          link: clickUrl
         },
         data: {
-          url: 'https://nationaldayquest.com'
+          url: clickUrl
         }
       }
     };
