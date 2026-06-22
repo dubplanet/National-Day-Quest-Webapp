@@ -451,12 +451,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-01-10/save-the-eagles-day</loc>
-    <lastmod>2026-01-10</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-01-11</loc>
     <lastmod>2026-01-11</lastmod>
     <changefreq>daily</changefreq>
@@ -602,12 +596,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-01-14/national-ratification-day</loc>
-    <lastmod>2026-01-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-01-14/ratification-day</loc>
     <lastmod>2026-01-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -871,12 +859,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-01-21/squirrel-appreciation-day</loc>
-    <lastmod>2026-01-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-01-21/world-kiwanis-week</loc>
     <lastmod>2026-01-21</lastmod>
     <changefreq>weekly</changefreq>
@@ -887,12 +869,6 @@
     <lastmod>2026-01-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-01-22/celebration-of-life-day</loc>
-    <lastmod>2026-01-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-01-22/national-answer-your-cat-s-questions-day</loc>
@@ -1051,12 +1027,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-01-27/holocaust-remembrance-day</loc>
-    <lastmod>2026-01-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-01-27/international-holocaust-remembrance-day</loc>
     <lastmod>2026-01-27</lastmod>
     <changefreq>weekly</changefreq>
@@ -1091,12 +1061,6 @@
     <lastmod>2026-01-28</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-01-28/data-privacy-day</loc>
-    <lastmod>2026-01-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-01-28/library-shelfie-day</loc>
@@ -1205,12 +1169,6 @@
     <lastmod>2026-01-31</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-01-31/inspire-your-heart-with-art-day</loc>
-    <lastmod>2026-01-31</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-01-31/national-backward-day</loc>
@@ -1343,12 +1301,6 @@
     <lastmod>2026-02-02</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-02-02/groundhog-day</loc>
-    <lastmod>2026-02-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-02-02/national-groundhog-day</loc>
@@ -1723,12 +1675,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-02-11/don-t-cry-over-spilled-milk-day</loc>
-    <lastmod>2026-02-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-02-11/national-don-t-cry-over-spilled-milk-day</loc>
     <lastmod>2026-02-11</lastmod>
     <changefreq>weekly</changefreq>
@@ -1970,12 +1916,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-02-17/paczki-day</loc>
-    <lastmod>2026-02-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-02-17/random-acts-of-kindness-day</loc>
     <lastmod>2026-02-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -3109,22 +3049,10 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-03-14/pi-day</loc>
-    <lastmod>2026-03-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-03-15</loc>
     <lastmod>2026-03-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-03-15/everything-you-think-is-wrong-day</loc>
-    <lastmod>2026-03-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-03-15/national-consumer-rights-day</loc>
@@ -4645,12 +4573,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-04-15/tax-day</loc>
-    <lastmod>2026-04-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-04-16</loc>
     <lastmod>2026-04-16</lastmod>
     <changefreq>daily</changefreq>
@@ -4919,12 +4841,6 @@
     <lastmod>2026-04-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-04-22/earth-day</loc>
-    <lastmod>2026-04-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-04-22/national-earth-day</loc>
@@ -5497,12 +5413,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-05-01/school-principals-day</loc>
-    <lastmod>2026-05-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-05-01/silver-star-service-banner-day</loc>
     <lastmod>2026-05-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -5714,12 +5624,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-05-04/national-weather-observers-day</loc>
-    <lastmod>2026-05-04</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-05-04/star-wars-day</loc>
     <lastmod>2026-05-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -6649,12 +6553,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-05-24/brother-s-day</loc>
-    <lastmod>2026-05-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-05-24/national-brother-s-day</loc>
     <lastmod>2026-05-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -7561,12 +7459,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-06-14/flag-day</loc>
-    <lastmod>2026-06-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-06-14/national-bourbon-day</loc>
     <lastmod>2026-06-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -7793,12 +7685,6 @@
     <lastmod>2026-06-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-06-20/american-eagle-day</loc>
-    <lastmod>2026-06-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-06-20/national-american-eagle-day</loc>
@@ -8270,12 +8156,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-06-30/national-social-media-day</loc>
-    <lastmod>2026-06-30</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-06-30/social-media-day</loc>
     <lastmod>2026-06-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -8759,18 +8639,6 @@
     <lastmod>2026-07-12</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-07-12/different-colored-eyes-day</loc>
-    <lastmod>2026-07-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-07-12/eat-your-jello-day</loc>
-    <lastmod>2026-07-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-07-12/national-different-colored-eyes-day</loc>
@@ -9523,12 +9391,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-07-31/talk-in-an-elevator-day</loc>
-    <lastmod>2026-07-31</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-08-01</loc>
     <lastmod>2026-08-01</lastmod>
     <changefreq>daily</changefreq>
@@ -9602,12 +9464,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-08-01/international-mahjong-day</loc>
-    <lastmod>2026-08-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-08-01/minority-donor-awareness-day</loc>
     <lastmod>2026-08-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -11089,12 +10945,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-09-08/star-trek-day</loc>
-    <lastmod>2026-09-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-09-08/world-ampersand-day</loc>
     <lastmod>2026-09-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -11642,12 +11492,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-09-20/national-string-cheese-day</loc>
-    <lastmod>2026-09-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-09-20/pepperoni-pizza-day</loc>
     <lastmod>2026-09-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -12937,12 +12781,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-10-15/i-love-lucy-day</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-10-15/international-shakeout-day</loc>
     <lastmod>2026-10-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -13424,12 +13262,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-10-25/national-sourest-day</loc>
-    <lastmod>2026-10-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-10-25/sourest-day</loc>
     <lastmod>2026-10-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -15043,12 +14875,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-07/national-pearl-harbor-remembrance-day</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-12-07/national-cotton-candy-day</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
@@ -15061,13 +14887,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-07/national-slime-day</loc>
+    <loc>https://nationaldayquest.com/2026-12-07/national-pearl-harbor-remembrance-day</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-07/pearl-harbor-remembrance-day</loc>
+    <loc>https://nationaldayquest.com/2026-12-07/national-slime-day</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -15133,22 +14959,10 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-09/weary-willie-day</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-12-10</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-12-10/dewey-decimal-system-day</loc>
-    <lastmod>2026-12-10</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-12-10/human-rights-day</loc>
@@ -15203,12 +15017,6 @@
     <lastmod>2026-12-12</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-12-12/gingerbread-house-day</loc>
-    <lastmod>2026-12-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-12-12/national-ambrosia-day</loc>
@@ -15277,12 +15085,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-14/monkey-day</loc>
-    <lastmod>2026-12-14</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-12-14/national-alabama-day</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
@@ -15349,12 +15151,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-16/barbie-and-barney-backlash-day</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-12-16/national-barbie-and-barney-backlash-day</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -15391,22 +15187,10 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-17/wright-brothers-day</loc>
-    <lastmod>2026-12-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-12-18</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-12-18/answer-the-telephone-like-buddy-the-elf-day</loc>
-    <lastmod>2026-12-18</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-12-18/international-migrants-day</loc>
@@ -15499,12 +15283,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-21/crossword-puzzle-day</loc>
-    <lastmod>2026-12-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-12-21/first-day-of-winter</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
@@ -15548,12 +15326,6 @@
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-12-21/national-phileas-fogg-win-a-wager-day</loc>
-    <lastmod>2026-12-21</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-12-21/phileas-fogg-win-a-wager-day</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -15751,12 +15523,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://nationaldayquest.com/2026-12-28/pledge-of-allegiance-day</loc>
-    <lastmod>2026-12-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://nationaldayquest.com/2026-12-29</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>daily</changefreq>
@@ -15785,12 +15551,6 @@
     <lastmod>2026-12-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://nationaldayquest.com/2026-12-30/bacon-day</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://nationaldayquest.com/2026-12-30/falling-needles-family-fest-day</loc>
