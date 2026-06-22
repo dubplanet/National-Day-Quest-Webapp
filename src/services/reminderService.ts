@@ -16,6 +16,8 @@ export interface Reminder {
 
 function getLocalGuestUser() {
   if (typeof window === 'undefined') return null;
+  // If the user is formally authenticated with Firebase, ignore the local guest token
+  if (auth.currentUser && !auth.currentUser.isAnonymous) return null;
   const saved = localStorage.getItem('local_guest_user');
   return saved ? JSON.parse(saved) : null;
 }

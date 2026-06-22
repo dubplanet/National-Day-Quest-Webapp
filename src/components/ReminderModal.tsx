@@ -107,10 +107,11 @@ export const ReminderModal: React.FC<ReminderModalProps> = ({ holiday, onClose }
             }
           }
 
-          // If this is a same-day reminder and the user is a guest, trigger the push immediately from the client.
-          // (Guests save to localStorage, so the backend Firestore trigger won't run).
-          if (daysBefore === 0 && token) {
-            const isGuest = !user || !!localStorage.getItem('local_guest_user');
+          // If this is a same-day reminder for an event happening TODAY, and the user is a guest,
+          // trigger the push immediately from the client.
+          const isActuallyToday = holiday.date === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+          if (daysBefore === 0 && token && isActuallyToday) {
+            const isGuest = !user || user.isAnonymous;
             if (isGuest) {
               const slug = holiday.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
               const clickUrl = `https://nationaldayquest.com/${holiday.date}/${slug}`;
