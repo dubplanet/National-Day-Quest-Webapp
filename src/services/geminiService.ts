@@ -423,6 +423,403 @@ export async function fetchRealTimeDeals(
     ];
   }
 
+  if (lowerName.includes("father") && date === "2026-06-21") {
+    return [
+      {
+        store: "Applebee’s",
+        offer: "Get a $10 bonus card with the purchase of a $50 gift card in restaurants and online.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.applebees.com"
+      },
+      {
+        store: "Black Rock Coffee Bar",
+        offer: "Get a free 16-ounce drink with a $5 purchase on June 21.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://brcoffeebar.com"
+      },
+      {
+        store: "Buffalo’s Cafe",
+        offer: "Dads can order a $10 Canyon Burger with fries or tumbleweed chips. Valid for dine-in or online orders at participating locations. Not valid with other deals.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://buffalos.com"
+      },
+      {
+        store: "Buffalo Wild Wings",
+        offer: "Buy a $50 gift card and get a $10 bonus card that can be redeemed between June 22 — July 31.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.buffalowildwings.com"
+      },
+      {
+        store: "ButcherBox",
+        offer: "Save 20% off all ButcherBox gift boxes over $100 with the code TODAYDADS.",
+        code: "TODAYDADS",
+        expiration: "June 22, 2026",
+        type: "online",
+        link: "https://www.butcherbox.com"
+      },
+      {
+        store: "California Tortilla",
+        offer: "Score a $10 coupon with every $25 gift card purchase.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://californiatortilla.com"
+      },
+      {
+        store: "Capriotti’s Sandwich Shop",
+        offer: "Rewards members who buy an American Wagyu sub at participating locations nationwide score a free combo upgrade with chips and a drink.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://capriottis.com"
+      },
+      {
+        store: "Carvel",
+        offer: "Purchase a 48-ounce cake in-store and add a four-pack of Fudgie Pops for $9.99 at participating shops while supplies last. Cannot be combined with other deals.",
+        code: "No code needed",
+        expiration: "While supplies last",
+        type: "in-store",
+        link: "https://www.carvel.com"
+      },
+      {
+        store: "Checkers & Rally’s",
+        offer: "Get a $3 deal on Double Sandwiches: Sourdough Double Melt, Cheese Double, and Double Spicy Chicken.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.checkers.com"
+      },
+      {
+        store: "Chef Merito",
+        offer: "Save 25% off three 25-ounce marinades and two 14-ounce seasonings with the code TODAYCHEF.",
+        code: "TODAYCHEF",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.chefmerito.com"
+      },
+      {
+        store: "Chipotle",
+        offer: "Rewards members score a free side or topping of Cilantro Lime Sauce when they buy an entrée in restaurants or via the app/website.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.chipotle.com"
+      },
+      {
+        store: "Dairy Queen",
+        offer: "Rewards members can take home a medium Cooler or Sparkler for 50 cents in the app.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.dairyqueen.com"
+      },
+      {
+        store: "Del Taco",
+        offer: "Rewards members save 20% off orders of $10 or more (up to $10 off) at participating locations when ordering in the app or website.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.deltaco.com"
+      },
+      {
+        store: "Dickey’s Barbecue Pit",
+        offer: "Save 15% off online/app orders of $75+ with the code DAD85.",
+        code: "DAD85",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.dickeys.com"
+      },
+      {
+        store: "Dillas Primo Quesadillas",
+        offer: "Diehard loyalty members can get free Gorilla Fries. No purchase necessary. Single-use, cannot be combined with other discounts.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://dillasquesadillas.com"
+      },
+      {
+        store: "Dog Haus",
+        offer: "Rewards members earn four times the points on all purchases made on Father’s Day in the app.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://doghaus.com"
+      },
+      {
+        store: "Fazoli’s",
+        offer: "Get a free regular fettuccine alfredo or spaghetti with meat sauce or marinara with an entrée purchase with code Father26.",
+        code: "Father26",
+        expiration: "June 23, 2026",
+        type: "online",
+        link: "https://fazolis.com"
+      },
+      {
+        store: "Ford’s Garage",
+        offer: "Order a 12-ounce New York Strip Steak for $27.99, and score a $10 bonus card with the purchase of a $50 gift card.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.fordsgarageusa.com"
+      },
+      {
+        store: "Freddy’s Frozen Custard & Steakburgers",
+        offer: "Order a mini Cookie Dough Overload Concrete for $2.99 on June 21.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.freddysusa.com"
+      },
+      {
+        store: "Friendly’s Restaurants",
+        offer: "Rewards members get a free scoop, cone, or dish on Father's Day.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.friendlysrestaurants.com"
+      },
+      {
+        store: "Golden Corral",
+        offer: "Serving a Father’s Day buffet on June 21. Rewards members who dine in save $5 off their next purchase of $25+ (valid through July 3).",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.goldencorral.com"
+      },
+      {
+        store: "Goode Company",
+        offer: "Save 15% off select products, including pecan pies, gift boxes, pantry items, and more with code TODAY15 (min purchase $40, online, single use, can't combine).",
+        code: "TODAY15",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://goodecompany.com"
+      },
+      {
+        store: "GourmetGiftBaskets.com",
+        offer: "Save 20% off with the code TODAYDAD26.",
+        code: "TODAYDAD26",
+        expiration: "September 30, 2026",
+        type: "online",
+        link: "https://www.gourmetgiftbaskets.com"
+      },
+      {
+        store: "Grimaldi’s Pizzeria",
+        offer: "Father’s Day bundle: 18-inch traditional pizza, a large house Caesar salad, and a bottle of Tribute wine. Prices start at $56.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.grimaldispizzeria.com"
+      },
+      {
+        store: "Happy Joe’s",
+        offer: "Get a free adult buffet for dads with purchase of an adult buffet, or a free small dessert pizza with the purchase of any large pizza.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.happyjoes.com"
+      },
+      {
+        store: "Hash Kitchen",
+        offer: "The first 200 dads to visit Hash Kitchen get a free Happy Dad Peach Iced Tea in Texas, or a free root beer in Utah on June 21.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.hashkitchen.com"
+      },
+      {
+        store: "Huddle House",
+        offer: "Loyalty members can get a free slice of pie or a fried waffle basket.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.huddlehouse.com"
+      },
+      {
+        store: "Hurricane Grill & Wings",
+        offer: "Dads save $5 off a purchase of $35+ with code DAD2026. Valid for dine-in or takeout at participating locations, can't combine.",
+        code: "DAD2026",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.hurricanewings.com"
+      },
+      {
+        store: "Jamba",
+        offer: "The first 100 customers on June 21 get a scratch-off ticket for a chance to win free smoothies for a year.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.jamba.com"
+      },
+      {
+        store: "Jason’s Deli",
+        offer: "Rewards members score a free dessert with purchase. Also, get a $5 bonus card when you buy a $50 gift card.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.jasonsdeli.com"
+      },
+      {
+        store: "Jollibee",
+        offer: "Rewards members in the U.S. save $10 off an order of $45+.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.jollibeefoods.com"
+      },
+      {
+        store: "KFC",
+        offer: "Rewards members save 25% off the 12-piece Chicken Meal in the app or website. Cannot be combined with other discounts.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.kfc.com"
+      },
+      {
+        store: "Lime Fresh Mexican Grill",
+        offer: "Dads who dine in get a free beer when they buy an entrée.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://limefreshmexicangrill.com"
+      },
+      {
+        store: "Long John Silver’s",
+        offer: "Buy one platter, get one free online with the code FATHERSDAY at participating locations. Cannot be combined with other discounts.",
+        code: "FATHERSDAY",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.ljsilvers.com"
+      },
+      {
+        store: "Main Event",
+        offer: "Score a $15 bonus card (valid through August 30) with the purchase of a $50 gift card.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.mainevent.com"
+      },
+      {
+        store: "Mightylicious",
+        offer: "Save 10% off with the code CELEBRATESUMMER10.",
+        code: "CELEBRATESUMMER10",
+        expiration: "June 30, 2026",
+        type: "online",
+        link: "https://mightylicious.com"
+      },
+      {
+        store: "MOD Pizza",
+        offer: "Buy a $30 gift card and score a reward for a free MOD-sized pizza or salad and a 16-ounce fountain beverage (redeemable starting June 22).",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://modpizza.com"
+      },
+      {
+        store: "Monte’s Fine Foods",
+        offer: "Save 20% off pasta and sauce through June 21. No code required.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://montesfinefoods.com"
+      },
+      {
+        store: "Moxies",
+        offer: "Buy a $100 gift card and get $20 in bonus cards through June 21.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://moxies.com"
+      },
+      {
+        store: "Native Grill & Wings",
+        offer: "Save $10 off a purchase of $60+ with code DAD2026 (dine-in, takeout, or online). Cannot be combined with other deals.",
+        code: "DAD2026",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://nativegrillandwings.com"
+      },
+      {
+        store: "Noodles & Company",
+        offer: "Rewards members earn double points in honor of Father's Day.",
+        code: "Claim in App",
+        expiration: "June 21, 2026",
+        type: "app-only",
+        link: "https://www.noodles.com"
+      },
+      {
+        store: "North Italia",
+        offer: "Buy a $50 gift card and score a $10 bonus card redeemable June 22 — July 19.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.northitalia.com"
+      },
+      {
+        store: "Outback Steakhouse",
+        offer: "Earn two $10 bonus cards with the purchase of a $50 gift card.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.outback.com"
+      },
+      {
+        store: "Panda Express",
+        offer: "Buy a $30 gift card online and get an $8 bonus card.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.pandaexpress.com"
+      },
+      {
+        store: "PJ’s Coffee",
+        offer: "Buy one, get one free offer on cold brew until 2 p.m. while supplies last.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.pjscoffee.com"
+      },
+      {
+        store: "Pure Leaf",
+        offer: "Get free Pure Leaf iced tea online and free Pure Leaf Mental Focus sparkling/functional iced tea online.",
+        code: "No code needed",
+        expiration: "June 23, 2026",
+        type: "online",
+        link: "https://www.pureleaf.com"
+      },
+      {
+        store: "Red Robin",
+        offer: "Earn $10 in bonus bucks after purchasing a $50 gift card.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "online",
+        link: "https://www.redrobin.com"
+      },
+      {
+        store: "Round Table Pizza",
+        offer: "Order a $29.99 Bundle Deal that comes with Montague’s All Meat Marvel Pizza and two Shareables with the code RTP878.",
+        code: "RTP878",
+        expiration: "June 23, 2026",
+        type: "online",
+        link: "https://www.roundtablepizza.com"
+      },
+      {
+        store: "Ruby Tuesday",
+        offer: "Order a Woodford Reserve Old Fashioned for $6. Also, get a $10 bonus card (redeemable June 22 — August 23) when you buy a $50 gift card.",
+        code: "No code needed",
+        expiration: "June 21, 2026",
+        type: "in-store",
+        link: "https://www.rubytuesday.com"
+      }
+    ];
+  }
+
   const todayEST = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const isToday = date === todayEST;
 

@@ -116,7 +116,7 @@ async function verifyAndResolveLink(url: string): Promise<string> {
  */
 async function searchActiveDealsOnWeb(holidayName: string, dateStr: string, apiKey: string): Promise<string> {
   const query = `${holidayName} deals coupons promotions specials ${dateStr.split('-')[0]}`;
-  console.log(`Querying Tavily Search API for: "${query}"`);
+  console.log(`Querying Tavily Search API for: "${query}". Key length: ${apiKey?.length}, start: ${apiKey?.substring(0, 8)}, end: ${apiKey?.substring(apiKey.length - 8)}`);
   
   try {
     const response = await fetch("https://api.tavily.com/search", {
@@ -171,7 +171,7 @@ async function extractDealsWithKimi(
   searchResults: string,
   kimiKey: string
 ): Promise<any[]> {
-  const modelName = process.env.KIMI_MODEL_NAME || "kimi-k2-5";
+  const modelName = process.env.KIMI_MODEL_NAME || "kimi-k2.5";
 
   const systemPrompt = `<system_instructions>
 - Role: Deterministic E-Commerce Deal Extraction Engine.
@@ -226,7 +226,7 @@ async function extractDealsWithKimi(
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt }
           ],
-          temperature: 0.1
+          temperature: 1
         })
       });
 
@@ -322,7 +322,7 @@ export const midnightDealsSync = onSchedule({
   memory: "256MiB",
   timeoutSeconds: 300
 }, async (event) => {
-  const kimiKey = kimiApiKey.value();
+  const kimiKey = kimiApiKey.value().trim();
   if (!kimiKey) {
     console.error("KIMI_API_KEY secret is not populated or defined!");
     return;
@@ -356,7 +356,12 @@ export const midnightDealsSync = onSchedule({
 
   console.log(`Syncing content for ${activeHolidays.length} active holidays: ${activeHolidays.join(", ")}`);
 
+  let isFirst = true;
   for (const holidayName of activeHolidays) {
+    if (!isFirst) {
+      await new Promise(resolve => setTimeout(resolve, 3500));
+    }
+    isFirst = false;
     const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
     
     // 1. Process Deals
@@ -377,7 +382,7 @@ export const midnightDealsSync = onSchedule({
           }));
         } else {
           // Second tier: Live search and LLM extraction
-          const searchApiKey = tavilyApiKey.value();
+          const searchApiKey = tavilyApiKey.value()?.trim();
           let searchResults = "";
           if (searchApiKey) {
             try {
@@ -959,7 +964,7 @@ export const forceSyncDeals = onRequest({
   cors: true,
   invoker: "public"
 }, async (req, res) => {
-  const apiKey = kimiApiKey.value();
+  const apiKey = kimiApiKey.value().trim();
   if (!apiKey) {
     res.status(500).send("KIMI_API_KEY secret is not defined!");
     return;
@@ -995,7 +1000,12 @@ export const forceSyncDeals = onRequest({
     console.log(`Force-syncing deals for: ${activeHolidays.join(", ")} on date ${yyyyMmDd}`);
     const resultsSummary: string[] = [];
 
+    let isFirst = true;
     for (const holidayName of activeHolidays) {
+      if (!isFirst) {
+        await new Promise(resolve => setTimeout(resolve, 3500));
+      }
+      isFirst = false;
       const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
       const dealCacheId = `deal-${slug}-${yyyyMmDd}`;
       const dealDocRef = db.collection("holiday_deals").doc(dealCacheId);
@@ -1009,7 +1019,7 @@ export const forceSyncDeals = onRequest({
           link: wrapAffiliateLink(d.link, d.store)
         }));
       } else {
-        const searchApiKey = tavilyApiKey.value();
+        const searchApiKey = tavilyApiKey.value()?.trim();
         let searchResults = "";
         if (searchApiKey) {
           searchResults = await searchActiveDealsOnWeb(holidayName, yyyyMmDd, searchApiKey);
