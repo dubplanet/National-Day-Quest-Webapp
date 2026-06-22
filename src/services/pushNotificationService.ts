@@ -145,12 +145,33 @@ export function setupForegroundNotificationListener(onNotification: (title: stri
     };
   }
 
-  // Web Platform
+  // Web Platform — show a real native notification even when the tab is in the foreground
   try {
     const messaging = getMessaging();
-    return onMessage(messaging, (payload) => {
-      if (payload.notification) {
-        onNotification(payload.notification.title || 'Notification', payload.notification.body || '');
+    return onMessage(messaging, async (payload) => {
+      const title = payload.notification?.title || 'National Day Quest';
+      const body = payload.notification?.body || '';
+      const url = (payload.data?.url as string) || 'https://nationaldayquest.com';
+
+      // Trigger the in-app callback (toast)
+      onNotification(title, body);
+
+      // Also show a real native OS notification via the service worker
+      if ('serviceWorker' in navigator && Notification.permission === 'granted') {
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          await registration.showNotification(title, {
+            body,
+            icon: '/notification-icon.png',
+            badge: '/notification-icon.png',
+            tag: 'ndq-foreground-notification',
+            renotify: true,
+            vibrate: [200, 100, 200],
+            data: { url }
+          });
+        } catch (notifErr) {
+          console.warn('Could not show foreground notification via SW:', notifErr);
+        }
       }
     });
   } catch (e) {

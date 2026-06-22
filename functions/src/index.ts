@@ -1281,11 +1281,169 @@ export const generateOgImage = onRequest({
     res.status(500).send("Error generating image: " + err.message);
   }
 });
+/**
+ * Scheduled function: runs daily at 8:00 AM America/New_York.
+ * Reads all active 'push' reminders from Firestore, finds ones due today,
+ * fetches the user's FCM push tokens, and sends a notification with the app icon.
+ * Marks each fired reminder as 'sent' and cleans up invalid tokens.
+ */
+export const sendPushReminders = onSchedule({
+  schedule: "0 8 * * *",
+  timeZone: "America/New_York",
+  memory: "256MiB",
+  timeoutSeconds: 300
+}, async () => {
+  const { yyyyMmDd } = getNewYorkDateComponents();
+  console.log(`[sendPushReminders] Processing reminders for ${yyyyMmDd}`);
+
+  // Query all active push reminders
+  const remindersSnap = await db
+    .collection("reminders")
+    .where("type", "==", "push")
+    .where("status", "==", "active")
+    .get();
+
+  if (remindersSnap.empty) {
+    console.log("[sendPushReminders] No active push reminders found.");
+    return;
+  }
+
+  console.log(`[sendPushReminders] Checking ${remindersSnap.size} active push reminders.`);
+
+  // Today in milliseconds (midnight)
+  const todayDate = new Date(`${yyyyMmDd}T00:00:00`);
+  const todayMs = todayDate.getTime();
+
+  const dueReminders: { docId: string; userId: string; holidayName: string; holidayDate: string }[] = [];
+
+  for (const docSnap of remindersSnap.docs) {
+    const data = docSnap.data();
+    const holidayDate = data.date as string; // YYYY-MM-DD
+    const remindDaysBefore = (data.remindDaysBefore as number) ?? 0;
+
+    // Calculate the day the reminder should fire
+    const [y, m, d] = holidayDate.split("-").map(Number);
+    const eventDate = new Date(y, m - 1, d);
+    const reminderFireDate = new Date(eventDate);
+    reminderFireDate.setDate(eventDate.getDate() - remindDaysBefore);
+    reminderFireDate.setHours(0, 0, 0, 0);
+
+    if (reminderFireDate.getTime() === todayMs) {
+      dueReminders.push({
+        docId: docSnap.id,
+        userId: data.userId,
+        holidayName: data.holidayName,
+        holidayDate
+      });
+    }
+  }
+
+  if (dueReminders.length === 0) {
+    console.log("[sendPushReminders] No reminders are due today.");
+    return;
+  }
+
+  console.log(`[sendPushReminders] ${dueReminders.length} reminders due today. Sending push notifications...`);
+
+  const ICON_URL = "https://nationaldayquest.com/notification-icon.png";
+  const messaging = getMessaging();
+
+  for (const reminder of dueReminders) {
+    try {
+      // Fetch the user's push tokens
+      const userDoc = await db.collection("users").doc(reminder.userId).get();
+      if (!userDoc.exists) {
+        console.warn(`[sendPushReminders] User ${reminder.userId} not found. Skipping.`);
+        continue;
+      }
+
+      const pushTokens: string[] = userDoc.data()?.pushTokens || [];
+      if (pushTokens.length === 0) {
+        console.warn(`[sendPushReminders] User ${reminder.userId} has no push tokens. Skipping.`);
+        continue;
+      }
+
+      // Build the holiday URL slug for deep-linking
+      const slug = reminder.holidayName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      const holidayUrl = `https://nationaldayquest.com/${reminder.holidayDate}/${slug}`;
+
+      const isToday = reminder.holidayDate === yyyyMmDd;
+      const title = isToday
+        ? `🎉 Today is ${reminder.holidayName}!`
+        : `⏰ Coming Up: ${reminder.holidayName}`;
+      const body = isToday
+        ? `It's ${reminder.holidayName} — open the app to complete your quest and earn XP!`
+        : `Don't forget: ${reminder.holidayName} is happening soon. Tap to see deals, trivia & more!`;
+
+      // Send to each token, collect invalid ones
+      const invalidTokens: string[] = [];
+
+      await Promise.all(
+        pushTokens.map(async (token) => {
+          try {
+            await messaging.send({
+              token,
+              notification: { title, body },
+              webpush: {
+                notification: {
+                  icon: ICON_URL,
+                  badge: ICON_URL,
+                  vibrate: [200, 100, 200],
+                  tag: `ndq-reminder-${reminder.docId}`,
+                  renotify: true,
+                  requireInteraction: false,
+                  click_action: holidayUrl
+                },
+                fcmOptions: { link: holidayUrl },
+                data: { url: holidayUrl }
+              }
+            });
+            console.log(`✓ Push sent to user ${reminder.userId} for "${reminder.holidayName}"`);
+          } catch (tokenErr: any) {
+            const errCode = tokenErr?.errorInfo?.code || tokenErr?.code || "";
+            if (
+              errCode.includes("registration-token-not-registered") ||
+              errCode.includes("invalid-registration-token") ||
+              errCode.includes("messaging/registration-token-not-registered")
+            ) {
+              console.warn(`[sendPushReminders] Invalid token for user ${reminder.userId}. Marking for removal.`);
+              invalidTokens.push(token);
+            } else {
+              console.error(`[sendPushReminders] Error sending to token for user ${reminder.userId}:`, tokenErr.message);
+            }
+          }
+        })
+      );
+
+      // Remove expired/invalid tokens from the user document
+      if (invalidTokens.length > 0) {
+        const validTokens = pushTokens.filter(t => !invalidTokens.includes(t));
+        await db.collection("users").doc(reminder.userId).update({
+          pushTokens: validTokens
+        });
+        console.log(`[sendPushReminders] Removed ${invalidTokens.length} invalid token(s) for user ${reminder.userId}.`);
+      }
+
+      // Mark the reminder as sent
+      await db.collection("reminders").doc(reminder.docId).update({ status: "sent" });
+      console.log(`✓ Reminder ${reminder.docId} marked as sent.`);
+
+    } catch (err: any) {
+      console.error(`[sendPushReminders] Failed to process reminder ${reminder.docId}:`, err.message);
+    }
+  }
+
+  console.log("[sendPushReminders] Reminder processing complete.");
+});
 
 export const sendTestPushNotification = onRequest({
   memory: "256MiB",
   invoker: "public",
   cors: true
+
 }, async (req, res) => {
   const { token, title, body } = req.body;
 
@@ -1303,7 +1461,19 @@ export const sendTestPushNotification = onRequest({
       },
       webpush: {
         notification: {
-          icon: 'https://nationaldayquest.com/logo_transparent_mobile.webp'
+          icon: 'https://nationaldayquest.com/notification-icon.png',
+          badge: 'https://nationaldayquest.com/notification-icon.png',
+          vibrate: [200, 100, 200],
+          tag: 'ndq-test-notification',
+          renotify: true,
+          requireInteraction: false,
+          click_action: 'https://nationaldayquest.com'
+        },
+        fcmOptions: {
+          link: 'https://nationaldayquest.com'
+        },
+        data: {
+          url: 'https://nationaldayquest.com'
         }
       }
     };
@@ -1316,5 +1486,8 @@ export const sendTestPushNotification = onRequest({
     res.status(500).send("Error sending test push: " + err.message);
   }
 });
+
+
+
 
 

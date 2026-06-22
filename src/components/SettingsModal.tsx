@@ -1,10 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { X, Sun, Moon, Bell, Smartphone, Send, ShieldAlert, Sparkles, CheckCircle2 } from 'lucide-react';
+import { X, Sun, Moon, Bell, Smartphone, Send, ShieldAlert, Sparkles, CheckCircle2, Share } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { checkPushNotificationSupport, requestPushPermissionAndRegister, PushStatus } from '../services/pushNotificationService';
 import { doc, updateDoc, arrayRemove } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+
+// Detect iOS environment
+function getIOSPushState(): 'ok' | 'needs-safari' | 'needs-install' | 'not-ios' {
+  if (typeof window === 'undefined') return 'not-ios';
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
+  const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  if (!isIOS && !isIPadOS) return 'not-ios';
+
+  const isNonSafari = /CriOS|FxiOS|EdgiOS|OPiOS|GSA/.test(ua);
+  if (isNonSafari) return 'needs-safari';
+
+  const isStandalone = (window.navigator as any).standalone === true
+    || window.matchMedia('(display-mode: standalone)').matches;
+  if (!isStandalone) return 'needs-install';
+
+  return 'ok';
+}
+
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -18,6 +37,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isNotificationsEnabled, setIsNotificationsEnabled] = useState(false);
   const [testPushLoading, setTestPushLoading] = useState(false);
   const [testPushResult, setTestPushResult] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [iosPushState] = useState(() => getIOSPushState());
 
   // Sync notifications toggle state with actual status
   useEffect(() => {
@@ -149,12 +169,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         },
         body: JSON.stringify({
           token: pushStatus.token,
-          title: 'Test Notification 🔔',
+          title: '🔔 Test Notification 🔔',
           body: 'It works! You are ready to receive National Day alerts on this device.'
         })
       });
       if (response.ok) {
-        setTestPushResult({ message: 'Test push notification sent successfully!', type: 'success' });
+        setTestPushResult({ message: '✅ Sent! Check your Android status bar for the notification icon — it may take a few seconds to arrive.', type: 'success' });
       } else {
         const errorText = await response.text();
         setTestPushResult({ message: `Failed to send test push: ${errorText}`, type: 'error' });
@@ -163,9 +183,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       setTestPushResult({ message: `Error sending test push: ${err.message}`, type: 'error' });
     } finally {
       setTestPushLoading(false);
-      setTimeout(() => setTestPushResult(null), 4000);
+      setTimeout(() => setTestPushResult(null), 8000);
     }
   };
+
 
   const isRegistered = pushStatus.permission === 'granted' && !!pushStatus.token;
 
@@ -293,11 +314,55 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             {pushStatus.supported && pushStatus.permission === 'denied' && (
               <div className="flex gap-2 items-start bg-rose-500/15 border border-rose-500/20 p-3.5 rounded-xl">
                 <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                <p className="text-[10px] text-rose-600 dark:text-rose-455 font-bold uppercase leading-normal tracking-wide">
+                <p className="text-[10px] text-rose-600 dark:text-rose-400 font-bold uppercase leading-normal tracking-wide">
                   Notifications are blocked. Please reset site permissions in your browser or device settings to enable alerts.
                 </p>
               </div>
             )}
+
+            {/* iOS: Non-Safari browser warning */}
+            {iosPushState === 'needs-safari' && (
+              <div className="flex gap-2 items-start bg-orange-500/15 border border-orange-500/20 p-3.5 rounded-xl">
+                <ShieldAlert className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-[10px] text-orange-600 dark:text-orange-400 font-black uppercase tracking-wide mb-1">
+                    Safari Required on iPhone
+                  </p>
+                  <p className="text-[10px] text-orange-600/80 dark:text-orange-400/80 font-semibold leading-snug">
+                    Chrome & Firefox on iPhone don't support web push. Open this site in <span className="font-black">Safari</span>, then add it to your Home Screen to enable alerts.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* iOS: Safari but not installed as PWA */}
+            {iosPushState === 'needs-install' && (
+              <div className="flex gap-2 items-start bg-indigo-500/15 border border-indigo-500/20 p-3.5 rounded-xl">
+                <Share className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-black uppercase tracking-wide mb-1">
+                    Install App to Enable Push
+                  </p>
+                  <p className="text-[10px] text-indigo-600/80 dark:text-indigo-400/80 font-semibold leading-snug mb-2">
+                    iOS requires the app to be installed before push notifications work.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="flex items-center gap-1 px-2 py-1 bg-indigo-500/20 rounded-lg text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase tracking-widest">
+                      <Share className="w-2.5 h-2.5" /> Tap Share
+                    </span>
+                    <span className="text-indigo-400 text-[9px]">→</span>
+                    <span className="px-2 py-1 bg-indigo-500/20 rounded-lg text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase tracking-widest">
+                      Add to Home Screen
+                    </span>
+                    <span className="text-indigo-400 text-[9px]">→</span>
+                    <span className="px-2 py-1 bg-indigo-500/20 rounded-lg text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase tracking-widest">
+                      Open from Home
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
 
             {pushStatus.supported && isRegistered && (
               <div className="flex flex-col gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">

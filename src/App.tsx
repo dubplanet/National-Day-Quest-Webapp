@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { SearchProvider } from './context/SearchContext';
 import { Layout } from './components/Layout';
 import { ThemeToggle } from './components/ThemeToggle';
+import { IOSInstallBanner } from './components/IOSInstallBanner';
 const CalendarView = lazy(() => import('./components/Calendar').then(module => ({ default: module.CalendarView })));
 
 import ScrollToTop from './components/ScrollToTop';
@@ -87,6 +88,7 @@ export default function App() {
               <Chatbot />
             </Suspense>
             <ThemeToggle />
+            <IOSInstallBanner />
           </Layout>
         </SearchProvider>
       </AuthProvider>
