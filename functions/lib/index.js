@@ -150,7 +150,7 @@ async function searchActiveDealsOnWeb(holidayName, dateStr, apiKey) {
                 api_key: apiKey,
                 query,
                 topic: "general",
-                search_depth: "advanced",
+                search_depth: "basic",
                 time_range: "day",
                 max_results: 5,
                 include_answer: false
@@ -1492,6 +1492,9 @@ exports.sendTestPushNotification = (0, https_1.onRequest)({
                 }
             }
         };
+        // Wait 5 seconds before sending so the user has time to background the app
+        // (otherwise the OS will suppress the system notification icon if the app is still open)
+        await new Promise(resolve => setTimeout(resolve, 5000));
         const response = await (0, messaging_1.getMessaging)().send(message);
         console.log("Successfully sent test push message:", response);
         res.status(200).send({ success: true, response });

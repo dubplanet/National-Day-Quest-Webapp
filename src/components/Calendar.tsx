@@ -1068,20 +1068,20 @@ export const CalendarView: React.FC = () => {
       </div>
 
       {/* Global Search Results Section at Bottom */}
-      <div className="pt-12 border-t border-slate-100">
-          <div className="rounded-[32px] bg-slate-50 border-2 border-slate-100 p-8 md:p-12 space-y-8 min-h-[400px]">
-          <div className="max-w-3xl mx-auto space-y-4 text-center">
-            <h3 className="text-3xl font-black text-slate-900">Deep Search</h3>
-            <p className="text-slate-500 font-bold">Search through thousands of national days and holidays across the globe.</p>
+      <div className="pt-8 border-t border-slate-100">
+        <div className="rounded-[32px] bg-slate-50 border-2 border-slate-100 p-6 md:p-8 space-y-6 min-h-[180px]">
+          <div className="max-w-3xl mx-auto space-y-3 text-center">
+            <h3 className="text-2xl font-black text-slate-900">Deep Search</h3>
+            <p className="text-xs text-slate-500 font-bold">Search through thousands of national days and holidays across the globe.</p>
             
-            <div className="relative group mt-8">
-              <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+            <div className="relative group mt-4">
+              <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
               <input
                 type="text"
                 placeholder="Search quest name or date (e.g. Pizza, Oct 12)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border-2 border-slate-100 rounded-[2.5rem] py-6 pl-16 pr-6 text-lg font-black placeholder:text-slate-400 focus:outline-none focus:ring-8 focus:ring-indigo-600/5 focus:border-indigo-600 transition-all shadow-lg"
+                className="w-full bg-white border-2 border-slate-100 rounded-[2rem] py-4 pl-14 pr-6 text-base font-black placeholder:text-slate-400 focus:outline-none focus:ring-8 focus:ring-indigo-600/5 focus:border-indigo-600 transition-all shadow-md"
               />
               {searchQuery && (
                 <button 

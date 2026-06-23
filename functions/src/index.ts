@@ -48,14 +48,14 @@ function getNewYorkDateComponents(targetDate: Date = new Date()) {
     month: "2-digit",
     day: "2-digit"
   });
-  
+
   const parts = formatter.formatToParts(targetDate);
   const year = parts.find(p => p.type === "year")?.value || "";
   const monthStr = parts.find(p => p.type === "month")?.value || "";
   const dayStr = parts.find(p => p.type === "day")?.value || "";
-  
+
   const monthZeroIndexed = parseInt(monthStr, 10) - 1;
-  
+
   return {
     year: parseInt(year, 10),
     monthZeroIndexed,
@@ -75,7 +75,7 @@ async function verifyAndResolveLink(url: string): Promise<string> {
   if (!/^https?:\/\//i.test(cleanUrl)) {
     cleanUrl = `https://${cleanUrl}`;
   }
-  
+
   let origin = "";
   try {
     const parsed = new URL(cleanUrl);
@@ -87,7 +87,7 @@ async function verifyAndResolveLink(url: string): Promise<string> {
   try {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), 4000); // 4 seconds timeout
-    
+
     console.log(`Checking link availability: ${cleanUrl}`);
     const response = await fetch(cleanUrl, {
       method: "HEAD", // Use HEAD - no body download, much faster
@@ -96,14 +96,14 @@ async function verifyAndResolveLink(url: string): Promise<string> {
       },
       signal: controller.signal
     });
-    
+
     clearTimeout(id);
-    
+
     if (response.status === 404) {
       console.warn(`⚠️ URL returned 404: ${cleanUrl}. Falling back to domain origin: ${origin}`);
       return origin;
     }
-    
+
     return cleanUrl;
   } catch (err: any) {
     console.warn(`⚠️ Network check failed for ${cleanUrl} (${err.message}). Keeping original.`);
@@ -118,7 +118,7 @@ async function verifyAndResolveLink(url: string): Promise<string> {
 async function searchActiveDealsOnWeb(holidayName: string, dateStr: string, apiKey: string): Promise<string> {
   const query = `${holidayName} deals coupons promotions specials ${dateStr.split('-')[0]}`;
   console.log(`Querying Tavily Search API for: "${query}". Key length: ${apiKey?.length}, start: ${apiKey?.substring(0, 8)}, end: ${apiKey?.substring(apiKey.length - 8)}`);
-  
+
   try {
     const response = await fetch("https://api.tavily.com/search", {
       method: "POST",
@@ -129,7 +129,7 @@ async function searchActiveDealsOnWeb(holidayName: string, dateStr: string, apiK
         api_key: apiKey,
         query,
         topic: "general",
-        search_depth: "advanced",
+        search_depth: "basic",
         time_range: "day",
         max_results: 5,
         include_answer: false
@@ -144,7 +144,7 @@ async function searchActiveDealsOnWeb(holidayName: string, dateStr: string, apiK
 
     const data: any = await response.json();
     const results = data.results || [];
-    
+
     if (results.length === 0) {
       console.log("No Tavily search results found.");
       return "";
@@ -285,7 +285,7 @@ function wrapAffiliateLink(url: string, storeName: string): string {
   if (!/^https?:\/\//i.test(cleanUrl)) {
     cleanUrl = `https://${cleanUrl}`;
   }
-  
+
   const lowerStore = storeName.toLowerCase();
   const affiliateId = "ndqpartner2026";
 
@@ -311,7 +311,7 @@ function wrapAffiliateLink(url: string, storeName: string): string {
   if (lowerStore.includes("rei")) {
     return `https://rei.sjv.io/c/${affiliateId}/123456/7890?u=${encodeURIComponent(cleanUrl)}`;
   }
-  
+
   return cleanUrl;
 }
 
@@ -328,18 +328,18 @@ export const midnightDealsSync = onSchedule({
     console.error("KIMI_API_KEY secret is not populated or defined!");
     return;
   }
-  
+
   // Since this runs at 11:30 PM EST, we fetch and cache deals for tomorrow (adding 1 day)
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const { year, monthZeroIndexed, mmDd, yyyyMmDd } = getNewYorkDateComponents(tomorrow);
   const activeHolidays: string[] = [];
-  
+
   // 1. Identify Fixed Date Holidays
   if (nationalRegistry[mmDd]) {
     activeHolidays.push(...nationalRegistry[mmDd]);
   }
-  
+
   // 2. Identify Floating Date Holidays
   const yearFloats = floatingHolidays[year] || [];
   yearFloats.forEach(h => {
@@ -364,7 +364,7 @@ export const midnightDealsSync = onSchedule({
     }
     isFirst = false;
     const slug = holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    
+
     // 1. Process Deals
     const dealCacheId = `deal-${slug}-${yyyyMmDd}`;
     const dealDocRef = db.collection("holiday_deals").doc(dealCacheId);
@@ -434,7 +434,7 @@ export const midnightDealsSync = onSchedule({
 
     // Facts and History are served via offline local fallbacks or pre-existing Firestore documents. No live API generation is run.
   }
-  
+
   console.log("Midnight sync task successfully completed.");
 });
 
@@ -586,40 +586,40 @@ export const serveDynamicMeta = onRequest({
       res.status(404).send("index.html template not found in functions directory.");
       return;
     }
-    
+
     let html = fs.readFileSync(filePath, "utf8");
-    
+
     const urlPath = req.path;
     let targetDate = "";
     let targetSlug = "";
-    
+
     // Matches: /what-national-day-is-today-YYYY-MM-DD or /YYYY-MM-DD
     const hubRegex = /^\/(?:what-national-day-is-today-)?(\d{4}-\d{2}-\d{2})\/?$/i;
     // Matches: /what-national-day-is-today-YYYY-MM-DD/holiday-slug or /YYYY-MM-DD/holiday-slug
     const holidayRegex = /^\/(?:what-national-day-is-today-)?(\d{4}-\d{2}-\d{2})\/([a-z0-9-]+)\/?$/i;
-    
+
     const hubMatch = urlPath.match(hubRegex);
     const holidayMatch = urlPath.match(holidayRegex);
-    
+
     if (hubMatch) {
       targetDate = hubMatch[1];
     } else if (holidayMatch) {
       targetDate = holidayMatch[1];
       targetSlug = holidayMatch[2];
     }
-    
+
     if (targetDate) {
       const [year, monthStr, dayStr] = targetDate.split("-");
       const monthInt = parseInt(monthStr, 10) - 1;
       const dayInt = parseInt(dayStr, 10);
-      
+
       let title = `What national day is today? ${monthStr}/${dayStr}/${year}`;
       let description = `Discover today's national holidays, special events, and fun history for ${monthStr}/${dayStr}/${year}. Join our interactive daily quest, test your trivia knowledge, and earn badges!`;
       const pageUrl = `https://nationaldayquest.com${urlPath}`;
       let schemaData: any = null;
-      
+
       let holidaysForDay: any[] = [];
-      
+
       // Load enriched calendar details from Firestore
       try {
         const cacheId = `calendar-${year}-${monthStr}`;
@@ -632,7 +632,7 @@ export const serveDynamicMeta = onRequest({
       } catch (dbErr: any) {
         console.warn("Firestore calendar fetch failed, using local registries:", dbErr.message);
       }
-      
+
       // Fallback to local registries
       if (holidaysForDay.length === 0) {
         const mmDd = `${monthStr}-${dayStr}`;
@@ -658,7 +658,7 @@ export const serveDynamicMeta = onRequest({
           }
         });
       }
-      
+
       let ogImage = 'https://nationaldayquest.com/og-banner.jpg';
       let staticBody = "";
 
@@ -668,11 +668,11 @@ export const serveDynamicMeta = onRequest({
           const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
           return slug === targetSlug;
         });
-        
+
         if (holiday) {
           title = `${holiday.name} | ${monthStr}/${dayStr}/${year} | National Day Quest`;
           description = holiday.description || `Celebrate ${holiday.name} on ${monthStr}/${dayStr}/${year}. Complete daily trivia, explore live discounts, and form alliances to earn XP!`;
-          
+
           // 1. Try to fetch custom image from Firestore holiday_images
           try {
             const imageDoc = await db.collection("holiday_images").doc(`image-${targetSlug}`).get();
@@ -685,12 +685,12 @@ export const serveDynamicMeta = onRequest({
           } catch (dbErr: any) {
             console.warn("Firestore holiday image fetch failed, using fallbacks:", dbErr.message);
           }
-          
+
           // 2. Fallbacks
           if (ogImage === 'https://nationaldayquest.com/og-banner.jpg') {
             const localData = (getHolidayContent() as any)[targetSlug] || {};
             const hasGeneratedImage = localData.hasImage === true || holiday.hasImage === true;
-            
+
             if (hasGeneratedImage) {
               const imgFilename = targetSlug === 'national-paperclip-day' ? 'national-paperclip-day-v2' : targetSlug;
               const imgExt = localData.imageFormat === 'webp' ? 'webp' : 'jpg';
@@ -703,15 +703,15 @@ export const serveDynamicMeta = onRequest({
               ogImage = "https://nationaldayquest.com/amnesty-day-og.jpg";
             }
           }
-          
+
           if (ogImage !== 'https://nationaldayquest.com/og-banner.jpg' && holiday.name) {
             ogImage = `https://nationaldayquest.com/api/og-image?bg=${encodeURIComponent(ogImage)}&text=${encodeURIComponent(holiday.name)}&v=4`;
           }
-          
+
           // Fetch facts, history, and deals for rich static HTML injection
           const { fact, history, deals } = await getHolidayContentForSEO(targetSlug, holiday.name, targetDate, holiday.description || "");
           const historyHtml = markdownToHtml(history);
-          
+
           let dealsHtml = "";
           const activeDeals = deals.filter(d => !d.isPlaceholder);
           if (activeDeals.length > 0) {
@@ -803,7 +803,7 @@ export const serveDynamicMeta = onRequest({
         if (holidayNames) {
           description = `What national day is today? ${monthStr}/${dayStr}/${year} is: ${holidayNames}. Discover daily trivia, scan active deals, and join the quest!`;
         }
-        
+
         staticBody = `
           <div class="static-seo-container" style="max-w: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
             <div style="margin-bottom: 32px; border-bottom: 2px solid #f1f5f9; padding-bottom: 16px;">
@@ -814,9 +814,9 @@ export const serveDynamicMeta = onRequest({
 
             <div style="display: grid; grid-template-columns: 1fr; gap: 24px;">
               ${holidaysForDay.map(h => {
-                const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-                const path = `/${targetDate}/${slug}`;
-                return `
+          const slug = h.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+          const path = `/${targetDate}/${slug}`;
+          return `
                   <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
                     <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #4f46e5; letter-spacing: 0.05em;">${h.categories?.join(', ') || 'Observance'}</span>
                     <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 4px 0 8px 0;">
@@ -828,7 +828,7 @@ export const serveDynamicMeta = onRequest({
                     </a>
                   </div>
                 `;
-              }).join('')}
+        }).join('')}
             </div>
             
             <div style="margin-top: 48px; padding-top: 24px; border-top: 1px solid #e2e8f0; text-align: center;">
@@ -867,7 +867,7 @@ export const serveDynamicMeta = onRequest({
           ]
         };
       }
-      
+
       // Inject updated metadata into HTML string
       html = html.replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`);
       html = html.replace(/<meta name="description" content="[^"]*"/i, `<meta name="description" content="${description}"`);
@@ -918,7 +918,7 @@ export const serveDynamicMeta = onRequest({
           );
         }
       }
-      
+
       if (schemaData) {
         const schemaTag = `<script id="seo-schema" type="application/ld+json">${JSON.stringify(schemaData)}</script>`;
         html = html.replace('</head>', `${schemaTag}\n</head>`);
@@ -948,7 +948,7 @@ export const serveDynamicMeta = onRequest({
       // Remove static home H1 tag to enforce a single H1 per page on subpages
       html = html.replace(/<h1 id="static-seo-h1"[\s\S]*?<\/h1>/i, "");
     }
-    
+
     // Set dynamic CDN caching headers: Cache for 24h, revalidate in background after 10 mins
     res.set("Cache-Control", "public, max-age=600, s-maxage=86400, stale-while-revalidate=1800");
     res.status(200).send(html);
@@ -1113,8 +1113,8 @@ export const generateBanner = onRequest({
     const width = aspectRatio === '9:16' ? 576 : 1024;
     const height = aspectRatio === '9:16' ? 1024 : 576;
 
-    const orientationDesc = aspectRatio === '9:16' 
-      ? 'portrait orientation, vertical composition' 
+    const orientationDesc = aspectRatio === '9:16'
+      ? 'portrait orientation, vertical composition'
       : 'landscape orientation, horizontal composition';
 
     const cleanSubject = holidayName
@@ -1125,10 +1125,10 @@ export const generateBanner = onRequest({
       .trim();
 
     // Construct prompt
-    const visualPrompt = scenePrompt 
-      ? `${scenePrompt}.` 
+    const visualPrompt = scenePrompt
+      ? `${scenePrompt}.`
       : `A professional scene representing the theme of ${cleanSubject}.`;
-    
+
     // Do NOT ask FLUX to generate text, and explicitly command it not to output lettering/typography
     const prompt = `Cinematic professional photograph, 3d render, ${orientationDesc}. ${visualPrompt} Clean and modern composition, studio lighting, highly detailed. Absolutely no text, no lettering, no typography, no words, no signatures, no watermarks, no writing, no labels, no logos.`;
 
@@ -1171,7 +1171,7 @@ export const generateBanner = onRequest({
 
     // Optimize image format and quality using Sharp
     const sharp = require("sharp");
-    
+
     // Process and crop/resize the background image to the exact requested aspect ratio
     const bgBuffer = await sharp(hfResult)
       .resize(width, height, { fit: 'cover' })
@@ -1236,14 +1236,14 @@ export const generateOgImage = onRequest({
     // Standard OG size
     const width = 1200;
     const height = 630;
-    
+
     // Safely escape text for SVG
     const safeText = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    
+
     // Calculate a dynamic font size to prevent text overflow for long holiday names
     // 1100px safe width / (~0.8 width-to-height char ratio for bold Arial). Max 80px, Min 35px.
     const fontSize = Math.max(35, Math.min(80, Math.floor(1100 / (safeText.length * 0.8))));
-    
+
     // Add text exactly in the center with a very strong, clean drop shadow to make it pop
     const svgOverlay = `
       <svg width="${width}" height="${height}">
@@ -1613,6 +1613,7 @@ export const sendTestPushNotification = onRequest({
     console.error("Error sending test push notification:", err);
     res.status(500).send("Error sending test push: " + err.message);
   }
+});
 
 
 

@@ -93,14 +93,14 @@ async function run() {
     console.log(`\n================================================================================\n`);
 
     if (failed) {
-      process.exit(1);
+      setTimeout(() => process.exit(1), 100);
     } else {
       console.log("🎉 All core verification checks passed successfully!");
-      process.exit(0);
+      setTimeout(() => process.exit(0), 100);
     }
   } catch (err) {
     console.error(`\n❌ Verification failed: ${err.message}`);
-    process.exit(1);
+    setTimeout(() => process.exit(1), 100);
   }
 }
 

@@ -213,8 +213,12 @@ export const ProfileDashboard: React.FC = () => {
       return;
     }
 
-    if (currentLevel > lastCelebrated && currentLevel > 1 && celebratedLevelRef.current !== currentLevel) {
+    const storageKey = `celebrated_level_${user.uid}_${currentLevel}`;
+    const hasCelebratedLocally = sessionStorage.getItem(storageKey) === 'true';
+
+    if (currentLevel > lastCelebrated && currentLevel > 1 && celebratedLevelRef.current !== currentLevel && !hasCelebratedLocally) {
       celebratedLevelRef.current = currentLevel;
+      sessionStorage.setItem(storageKey, 'true');
 
       const celebrate = async () => {
         // Trigger confetti
