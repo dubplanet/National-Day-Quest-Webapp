@@ -1505,7 +1505,10 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                                       </span>
                                     )}
                                   </span>
-                                  {deal.expiration && (
+                                  {deal.expiration && !(
+                                    ((deal.store || '').toLowerCase().includes('amazon') || (link || '').toLowerCase().includes('amazon')) &&
+                                    deal.expiration.toLowerCase().trim() === 'today only'
+                                  ) && (
                                     <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase shadow-sm ${deal.isPlaceholder ? 'text-slate-300 bg-slate-800' : 'text-amber-900 bg-gradient-to-r from-amber-400 to-amber-500'}`}>
                                       {deal.expiration}
                                     </span>
