@@ -343,22 +343,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-black uppercase tracking-wide mb-1">
                     Install App to Enable Push
                   </p>
-                  <p className="text-[10px] text-indigo-600/80 dark:text-indigo-400/80 font-semibold leading-snug mb-2">
-                    iOS requires the app to be installed before push notifications work.
+                  <p className="text-[10px] text-indigo-600/80 dark:text-indigo-400/80 font-semibold leading-snug">
+                    To receive daily Quest alerts on iPhone, tap <span className="font-black text-indigo-600 dark:text-indigo-400">Share</span> → <span className="font-black text-indigo-600 dark:text-indigo-400">Add to Home Screen</span>, then launch the app.
                   </p>
-                  <div className="flex flex-wrap items-center gap-1">
-                    <span className="flex items-center gap-1 px-2 py-1 bg-indigo-500/20 rounded-lg text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase tracking-widest">
-                      <Share className="w-2.5 h-2.5" /> Tap Share
-                    </span>
-                    <span className="text-indigo-400 text-[9px]">→</span>
-                    <span className="px-2 py-1 bg-indigo-500/20 rounded-lg text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase tracking-widest">
-                      Add to Home Screen
-                    </span>
-                    <span className="text-indigo-400 text-[9px]">→</span>
-                    <span className="px-2 py-1 bg-indigo-500/20 rounded-lg text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase tracking-widest">
-                      Open from Home
-                    </span>
-                  </div>
                 </div>
               </div>
             )}
