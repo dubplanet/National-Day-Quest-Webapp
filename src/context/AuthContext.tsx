@@ -88,6 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       activeTheme: 'default',
       unlockedThemes: ['default'],
       xpBoostExpiresAt: null,
+      lastCelebratedLevel: 1,
     };
     
     localStorage.setItem(`local_guest_profile_${guestUid}`, JSON.stringify(guestProfile));
@@ -284,6 +285,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               activeTheme: 'default',
               unlockedThemes: ['default'],
               xpBoostExpiresAt: null,
+              lastCelebratedLevel: 1,
             };
 
             // Set the new profile state immediately so the UI doesn't see null/loading state

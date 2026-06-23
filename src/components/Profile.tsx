@@ -185,7 +185,33 @@ export const ProfileDashboard: React.FC = () => {
     if (!profile || !user) return;
 
     const currentLevel = profile.level || 1;
-    const lastCelebrated = profile.lastCelebratedLevel || 0;
+    const lastCelebrated = profile.lastCelebratedLevel;
+
+    // If lastCelebrated is undefined/null, initialize it to currentLevel so we don't celebrate retroactively
+    if (lastCelebrated === undefined || lastCelebrated === null) {
+      const initializeCelebrationState = async () => {
+        try {
+          if (user.uid.startsWith('guest_')) {
+            const key = `local_guest_profile_${user.uid}`;
+            const saved = localStorage.getItem(key);
+            if (saved) {
+              const data = JSON.parse(saved);
+              data.lastCelebratedLevel = currentLevel;
+              localStorage.setItem(key, JSON.stringify(data));
+              window.dispatchEvent(new Event('local_profile_updated'));
+            }
+          } else {
+            await updateDoc(doc(db, 'users', user.uid), {
+              lastCelebratedLevel: currentLevel
+            });
+          }
+        } catch (err) {
+          console.error("Failed to initialize celebration state:", err);
+        }
+      };
+      initializeCelebrationState();
+      return;
+    }
 
     if (currentLevel > lastCelebrated && currentLevel > 1 && celebratedLevelRef.current !== currentLevel) {
       celebratedLevelRef.current = currentLevel;
@@ -195,11 +221,22 @@ export const ProfileDashboard: React.FC = () => {
         triggerConfetti();
         setShowLevelUpCelebration(true);
 
-        // Update last celebrated level in Firestore
+        // Update last celebrated level in Firestore / LocalStorage
         try {
-          await updateDoc(doc(db, 'users', user.uid), {
-            lastCelebratedLevel: currentLevel
-          });
+          if (user.uid.startsWith('guest_')) {
+            const key = `local_guest_profile_${user.uid}`;
+            const saved = localStorage.getItem(key);
+            if (saved) {
+              const data = JSON.parse(saved);
+              data.lastCelebratedLevel = currentLevel;
+              localStorage.setItem(key, JSON.stringify(data));
+              window.dispatchEvent(new Event('local_profile_updated'));
+            }
+          } else {
+            await updateDoc(doc(db, 'users', user.uid), {
+              lastCelebratedLevel: currentLevel
+            });
+          }
         } catch (err) {
           console.error("Failed to update celebration state:", err);
         }
