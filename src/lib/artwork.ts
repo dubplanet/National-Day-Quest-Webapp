@@ -156,6 +156,7 @@ export function getHolidayLogo(name: string, categories: string[] = []): string 
   ];
   
   const hasRedCategory = categories.some(cat => {
+    if (!cat) return false;
     const c = cat.toLowerCase();
     return c.includes('history') || c.includes('military') || c.includes('pride') || c.includes('romance');
   });
@@ -172,6 +173,7 @@ export function getHolidayLogo(name: string, categories: string[] = []): string 
   ];
 
   const hasGreenCategory = categories.some(cat => {
+    if (!cat) return false;
     const c = cat.toLowerCase();
     return c.includes('nature') || c.includes('activity') || c.includes('health') || c.includes('wellness');
   });
@@ -190,6 +192,7 @@ export function getHolidayLogo(name: string, categories: string[] = []): string 
   ];
 
   const hasSunsetCategory = categories.some(cat => {
+    if (!cat) return false;
     const c = cat.toLowerCase();
     return c.includes('food') || c.includes('drink') || c.includes('beverage') || c.includes('celebration');
   });
