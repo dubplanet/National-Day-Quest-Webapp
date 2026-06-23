@@ -1497,7 +1497,14 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
 
                               <div className="relative z-10">
                                 <div className="flex justify-between items-start mb-2">
-                                  <span className={`font-black uppercase text-[10px] tracking-widest drop-shadow-md ${deal.isPlaceholder ? 'text-slate-400' : 'text-white'}`}>{deal.store}</span>
+                                  <span className={`font-black uppercase text-[10px] tracking-widest drop-shadow-md flex flex-wrap items-center gap-1 ${deal.isPlaceholder ? 'text-slate-400' : 'text-white'}`}>
+                                    <span>{deal.store}</span>
+                                    {((deal.store || '').toLowerCase().includes('amazon') || (link || '').toLowerCase().includes('amazon')) && (
+                                      <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-[2px] rounded text-[7px] tracking-[0.15em] font-black leading-none">
+                                        AFFILIATE LINK
+                                      </span>
+                                    )}
+                                  </span>
                                   {deal.expiration && (
                                     <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase shadow-sm ${deal.isPlaceholder ? 'text-slate-300 bg-slate-800' : 'text-amber-900 bg-gradient-to-r from-amber-400 to-amber-500'}`}>
                                       {deal.expiration}
