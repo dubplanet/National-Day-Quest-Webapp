@@ -13,6 +13,7 @@ import { getUserReminders, deleteReminder, Reminder, subscribeToUserReminders } 
 import { addXP, XP_REWARDS, getXPForLevel, getProfileTitle } from '../services/xpService';
 import { AchievementGallery } from './AchievementGallery';
 import { SettingsModal } from './SettingsModal';
+import { CoinShop } from './CoinShop';
 
 import { formatToMMDDYYYY, triggerConfetti } from '../lib/utils';
 import { MiniCalendar } from './MiniCalendar';
@@ -91,6 +92,7 @@ export const ProfileDashboard: React.FC = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [showAppSettingsModal, setShowAppSettingsModal] = useState(false);
+  const [showCoinShop, setShowCoinShop] = useState(false);
   const [showTrophyModal, setShowTrophyModal] = useState(false);
   const [showLevelUpCelebration, setShowLevelUpCelebration] = useState(false);
   const celebratedLevelRef = useRef<number>(0);
@@ -615,9 +617,14 @@ export const ProfileDashboard: React.FC = () => {
               { icon: '🔥', val: profile?.stats?.streak || 0, label: 'STREAK' },
               { icon: '🤝', val: profile?.stats?.alliances || 0, label: 'ALLIES' },
               { icon: '📢', val: profile?.stats?.shares || 0, label: 'SHARES' },
-              { icon: '🔔', val: profile?.stats?.reminders || 0, label: 'REMINDERS' }
+              { icon: '🔔', val: profile?.stats?.reminders || 0, label: 'REMINDERS' },
+              { icon: '🪙', val: profile?.coins !== undefined ? profile.coins : 100, label: 'COINS', onClick: () => setShowCoinShop(true) }
             ].map((stat, i) => (
-              <div key={`stat-${i}`} className="flex items-center gap-1.5 md:gap-3">
+              <div 
+                key={`stat-${i}`} 
+                className={`flex items-center gap-1.5 md:gap-3 ${stat.onClick ? 'cursor-pointer hover:opacity-80 active:scale-95 transition-all' : ''}`}
+                onClick={stat.onClick}
+              >
                 <span className="text-sm md:text-lg">{stat.icon}</span>
                 <div className="leading-tight">
                   <div className="text-white font-black text-xs md:text-base tabular-nums">{stat.val}</div>
@@ -1535,6 +1542,23 @@ export const ProfileDashboard: React.FC = () => {
                 <AdminDashboard />
               </div>
             </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Coin Shop Modal */}
+      <AnimatePresence>
+        {showCoinShop && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+            <div className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 w-full max-w-4xl h-[80vh] relative shadow-2xl overflow-hidden">
+              <button
+                onClick={() => setShowCoinShop(false)}
+                className="absolute top-6 right-6 p-2 text-slate-400 hover:text-white bg-slate-950 rounded-full border border-slate-800/80 transition-colors z-[130]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <CoinShop onClose={() => setShowCoinShop(false)} />
+            </div>
           </div>
         )}
       </AnimatePresence>
