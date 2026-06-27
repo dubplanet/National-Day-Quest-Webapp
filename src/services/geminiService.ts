@@ -841,7 +841,10 @@ export async function fetchRealTimeDeals(
     console.warn(`Firestore deals fetch failed for ${cacheId}:`, err);
   }
 
-  const hasRealDeals = cachedDeals.length > 0 && !cachedDeals[0].isPlaceholder;
+  // Detect Amazon-only results — treat them as needing a re-sync just like placeholders
+  const allAmazon = cachedDeals.length > 0 && cachedDeals.every((d: any) =>
+    (d.store || "").toLowerCase().includes("amazon"));
+  const hasRealDeals = cachedDeals.length > 0 && !cachedDeals[0].isPlaceholder && !allAmazon;
 
   // 2. Trigger real-time sync via Tavily & Kimi if no real deals are cached
   if (!hasRealDeals) {

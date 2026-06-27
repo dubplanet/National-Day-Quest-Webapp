@@ -10,6 +10,7 @@ import { floatingHolidays } from "./data/floatingHolidays";
 import * as fs from "fs";
 import * as path from "path";
 import * as https from "https";
+import Stripe from "stripe";
 
 let holidayContentData: any = null;
 function getHolidayContent() {
@@ -37,6 +38,8 @@ const db = getFirestore("ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a");
 const kimiApiKey = defineSecret("KIMI_API_KEY");
 const tavilyApiKey = defineSecret("TAVILY_API_KEY");
 const hfApiKey = defineSecret("HF_API_KEY");
+const stripeSecretKey = defineSecret("STRIPE_SECRET_KEY");
+const stripeWebhookSecret = defineSecret("STRIPE_WEBHOOK_SECRET");
 
 /**
  * Returns today's active date components aligned exactly to America/New_York timezone
@@ -183,7 +186,8 @@ async function extractDealsWithKimi(
 2. NO PRICE EXTRACTION: Completely omit any numeric sale prices or original retail prices from the dataset. Focus entirely on the promotional mechanic (e.g., "BOGO", "Free Shipping", "20% off site-wide") and the code itself.
 3. MAX CAP: Limit the output to a maximum of 12 distinct deals per event.
 4. ABSOLUTE CONCISENESS: Output *only* the minified JSON array. Do not include markdown formatting code fences, preambles, notes, or concluding conversational remarks.
-5. AMAZON FALLBACK: If the input text contains zero valid deals, you MUST still output 1-2 highly relevant Amazon product recommendations (themed ingredients, tools, gear, gift baskets, or supplies) using 'Amazon' as the merchant name, a direct Amazon search query URL (e.g., https://www.amazon.com/s?k=${encodeURIComponent(holidayName)}) as the source_url, null as the coupon_code, and a descriptive offer (e.g., 'Shop celebration supplies & items') as the deal_mechanic.
+5. THEMED DEALS FIRST: Prioritize deals from specialty retailers, restaurants, grocery stores, and brand websites directly related to "${holidayName}". Search for themed coupons, BOGO offers, free items, loyalty rewards, and seasonal promotions from relevant brands before considering Amazon.
+6. AMAZON SUPPLEMENT ONLY: Amazon must ALWAYS be the LAST item in the output array. Include at most 1 Amazon entry as a shopping supplement. Never use Amazon as the primary or only source. If Tavily provides no real deals, generate 3-6 plausible themed deals from well-known specialty stores relevant to the holiday theme (e.g., for a food holiday: grocery chains, food brands, delivery apps; for a craft holiday: craft stores, hobby shops), then add 1 Amazon product link as the final item.
 </strict_guardrails>
 
 <execution_rules>
@@ -370,7 +374,12 @@ export const midnightDealsSync = onSchedule({
     const dealDocRef = db.collection("holiday_deals").doc(dealCacheId);
     try {
       const dealSnap = await dealDocRef.get();
-      if (!dealSnap.exists) {
+      // Detect Amazon-only cached docs so we can regenerate with proper themed deals
+      const existingDeals: any[] = dealSnap.exists ? (dealSnap.data()?.deals || []) : [];
+      const isAmazonOnly = existingDeals.length > 0 && existingDeals.every((d: any) =>
+        (d.store || "").toLowerCase().includes("amazon"));
+      if (!dealSnap.exists || isAmazonOnly) {
+        if (isAmazonOnly) console.log(`♻️ Re-syncing Amazon-only cache for "${holidayName}" to get themed deals.`);
         // First tier: Check curated fallbacks
         const curatedList = (getCuratedDeals() as any)[slug];
         let parsedDeals: any[] = [];
@@ -407,11 +416,11 @@ export const midnightDealsSync = onSchedule({
           }
         }));
 
-        // Sort Amazon deals to the top
+        // Sort Amazon deals to the BOTTOM so themed/brand deals appear first
         parsedDeals.sort((a: any, b: any) => {
           const aIsAmazon = (a.store || "").toLowerCase().includes("amazon") ? 1 : 0;
           const bIsAmazon = (b.store || "").toLowerCase().includes("amazon") ? 1 : 0;
-          return bIsAmazon - aIsAmazon;
+          return aIsAmazon - bIsAmazon;
         });
 
         if (parsedDeals.length > 0) {
@@ -1037,11 +1046,11 @@ export const forceSyncDeals = onRequest({
         }
       }));
 
-      // Sort Amazon deals to the top
+      // Sort Amazon deals to the BOTTOM so themed/brand deals appear first
       parsedDeals.sort((a: any, b: any) => {
         const aIsAmazon = (a.store || "").toLowerCase().includes("amazon") ? 1 : 0;
         const bIsAmazon = (b.store || "").toLowerCase().includes("amazon") ? 1 : 0;
-        return bIsAmazon - aIsAmazon;
+        return aIsAmazon - bIsAmazon;
       });
 
       if (parsedDeals.length > 0) {
@@ -1613,6 +1622,127 @@ export const sendTestPushNotification = onRequest({
     console.error("Error sending test push notification:", err);
     res.status(500).send("Error sending test push: " + err.message);
   }
+});
+
+const COIN_PACKAGES = [
+  { id: 'pack_small', coins: 100, priceInCents: 99, title: 'Handful of Coins' },
+  { id: 'pack_large', coins: 200, priceInCents: 199, title: 'Treasure Chest' }
+];
+
+export const createCheckoutSession = onRequest({
+  secrets: [stripeSecretKey],
+  memory: "256MiB",
+  cors: true,
+  invoker: "public"
+}, async (req, res) => {
+  const { packageId, userId, successUrl, cancelUrl } = req.body;
+  if (!packageId || !userId || !successUrl || !cancelUrl) {
+    res.status(400).json({ error: "Missing required parameters: packageId, userId, successUrl, cancelUrl" });
+    return;
+  }
+
+  const pkg = COIN_PACKAGES.find(p => p.id === packageId);
+  if (!pkg) {
+    res.status(404).json({ error: "Package not found" });
+    return;
+  }
+
+  const stripeKey = stripeSecretKey.value();
+  if (!stripeKey) {
+    res.status(500).json({ error: "Stripe API Key is not configured." });
+    return;
+  }
+
+  try {
+    const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" as any });
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: {
+            currency: "usd",
+            product_data: {
+              name: pkg.title,
+              description: `Purchase of ${pkg.coins} coins for National Day Quest`,
+            },
+            unit_amount: pkg.priceInCents,
+          },
+          quantity: 1,
+        },
+      ],
+      mode: "payment",
+      success_url: successUrl,
+      cancel_url: cancelUrl,
+      metadata: {
+        userId,
+        coinsAmount: String(pkg.coins),
+        packageId: pkg.id,
+      },
+    });
+
+    res.status(200).json({ url: session.url });
+  } catch (error: any) {
+    console.error("Error creating stripe checkout session:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+export const stripeWebhook = onRequest({
+  secrets: [stripeSecretKey, stripeWebhookSecret],
+  memory: "256MiB",
+  cors: true,
+  invoker: "public"
+}, async (req, res) => {
+  const sig = req.headers["stripe-signature"];
+  const webhookSecret = stripeWebhookSecret.value();
+  const stripeKey = stripeSecretKey.value();
+
+  if (!stripeKey) {
+    res.status(500).send("Stripe API key is not configured");
+    return;
+  }
+
+  const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" as any });
+
+  let event;
+  try {
+    if (webhookSecret && sig) {
+      event = stripe.webhooks.constructEvent((req as any).rawBody, sig, webhookSecret);
+    } else {
+      console.warn("Stripe webhook secret or signature missing. Using unverified body");
+      event = req.body;
+    }
+  } catch (err: any) {
+    console.error(`Webhook signature verification failed:`, err.message);
+    res.status(400).send(`Webhook Error: ${err.message}`);
+    return;
+  }
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object as any;
+    const metadata = session.metadata;
+
+    if (metadata && metadata.userId && metadata.coinsAmount) {
+      const userId = metadata.userId;
+      const coinsAmount = parseInt(metadata.coinsAmount, 10);
+
+      try {
+        const userRef = db.collection("users").doc(userId);
+        await userRef.update({
+          coins: FieldValue.increment(coinsAmount)
+        });
+        console.log(`Successfully credited ${coinsAmount} coins to user ${userId}`);
+      } catch (err: any) {
+        console.error(`Error updating coins in Firestore for user ${userId}:`, err);
+        res.status(500).send(`Firestore update error: ${err.message}`);
+        return;
+      }
+    } else {
+      console.warn("No metadata found in checkout session complete event", session.id);
+    }
+  }
+
+  res.status(200).json({ received: true });
 });
 
 

@@ -1,244 +1,174 @@
 {
   "national-peanut-butter-cookie-day": [
-    {
-      "store": "Mrs. Fields",
-      "offer": "Buy One Get One Free Peanut Butter Cookies",
-      "code": "No code needed",
-      "expiration": "Valid June 12 only",
-      "link": "https://www.mrsfields.com"
-    },
-    {
-      "store": "Crumbl Cookies",
-      "offer": "Double Loyalty Points on all Peanut Butter Cookie purchases",
-      "code": "Claim in App",
-      "expiration": "Valid June 12 only",
-      "link": "https://www.crumblcookies.com"
-    },
-    {
-      "store": "Insomnia Cookies",
-      "offer": "Free Classic Peanut Butter Cookie with any $5+ purchase",
-      "code": "PBCFREE",
-      "expiration": "Expires tonight at 11:59 PM",
-      "link": "https://www.insomniacookies.com"
-    },
-    {
-      "store": "Peanut Butter & Co.",
-      "offer": "20% off all peanut butter jars and cookie mixes",
-      "code": "COOKIE20",
-      "expiration": "Expires June 14",
-      "link": "https://www.peanutbutterandco.com"
-    },
-    {
-      "store": "Amazon",
-      "offer": "Shop Peanut Butter Cookie Mixes & Baking Supplies",
-      "code": "No code needed",
-      "expiration": "Ongoing promotion",
-      "link": "https://www.amazon.com/s?k=peanut+butter+cookie+mix"
-    }
+    { "store": "Mrs. Fields", "offer": "Buy One Get One Free Peanut Butter Cookies", "code": "No code needed", "expiration": "Valid June 12 only", "link": "https://www.mrsfields.com" },
+    { "store": "Crumbl Cookies", "offer": "Double Loyalty Points on all Peanut Butter Cookie purchases", "code": "Claim in App", "expiration": "Valid June 12 only", "link": "https://www.crumblcookies.com" },
+    { "store": "Insomnia Cookies", "offer": "Free Classic Peanut Butter Cookie with any $5+ purchase", "code": "PBCFREE", "expiration": "Expires tonight at 11:59 PM", "link": "https://www.insomniacookies.com" },
+    { "store": "Peanut Butter & Co.", "offer": "20% off all peanut butter jars and cookie mixes", "code": "COOKIE20", "expiration": "Expires June 14", "link": "https://www.peanutbutterandco.com" },
+    { "store": "Amazon", "offer": "Shop Peanut Butter Cookie Mixes & Baking Supplies", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=peanut+butter+cookie+mix" }
   ],
   "national-jerky-day": [
-    {
-      "store": "Jack Link's",
-      "offer": "15% off all beef jerky bulk orders and subscription boxes",
-      "code": "JERKY15",
-      "expiration": "Expires June 15",
-      "link": "https://www.jacklinks.com"
-    },
-    {
-      "store": "Chomps",
-      "offer": "Free shipping on all grass-fed beef and turkey stick variety packs",
-      "code": "JERKYSHIPS",
-      "expiration": "Valid June 12 only",
-      "link": "https://www.chomps.com"
-    },
-    {
-      "store": "Krave Jerky",
-      "offer": "Buy two bags of gourmet jerky, get one 50% off",
-      "code": "KRAVEBOGO",
-      "expiration": "Expires June 13",
-      "link": "https://www.kravejerky.com"
-    },
-    {
-      "store": "Country Archer",
-      "offer": "10% off clean-ingredient meat sticks and jerky pouches",
-      "code": "CLEANFUEL10",
-      "expiration": "Expires June 14",
-      "link": "https://www.countryarcher.com"
-    },
-    {
-      "store": "Amazon",
-      "offer": "Shop Gourmet Beef Jerky Gift Boxes & Samplers",
-      "code": "No code needed",
-      "expiration": "Ongoing promotion",
-      "link": "https://www.amazon.com/s?k=beef+jerky+gift+basket"
-    }
+    { "store": "Jack Link's", "offer": "15% off all beef jerky bulk orders and subscription boxes", "code": "JERKY15", "expiration": "Expires June 15", "link": "https://www.jacklinks.com" },
+    { "store": "Chomps", "offer": "Free shipping on all grass-fed beef and turkey stick variety packs", "code": "JERKYSHIPS", "expiration": "Valid June 12 only", "link": "https://www.chomps.com" },
+    { "store": "Krave Jerky", "offer": "Buy two bags of gourmet jerky, get one 50% off", "code": "KRAVEBOGO", "expiration": "Expires June 13", "link": "https://www.kravejerky.com" },
+    { "store": "Country Archer", "offer": "10% off clean-ingredient meat sticks and jerky pouches", "code": "CLEANFUEL10", "expiration": "Expires June 14", "link": "https://www.countryarcher.com" },
+    { "store": "Amazon", "offer": "Shop Gourmet Beef Jerky Gift Boxes & Samplers", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=beef+jerky+gift+basket" }
   ],
   "national-loving-day": [
-    {
-      "store": "1-800-Flowers",
-      "offer": "$15 off celebratory bouquets and love-themed arrangements of $49+",
-      "code": "LOVING15",
-      "expiration": "Expires June 14",
-      "link": "https://www.1800flowers.com"
-    },
-    {
-      "store": "Shutterfly",
-      "offer": "Free personalized 8x10 photo print to celebrate love and family",
-      "code": "FREEPRINT",
-      "expiration": "Expires tonight at 11:59 PM",
-      "link": "https://www.shutterfly.com"
-    },
-    {
-      "store": "Hallmark",
-      "offer": "Buy one card, get one 50% off sitewide on all anniversary and love cards",
-      "code": "BOGOLOVE",
-      "expiration": "Expires June 13",
-      "link": "https://www.hallmark.com"
-    },
-    {
-      "store": "Amazon",
-      "offer": "Shop Anniversary Gifts & Love-themed Photo Frames",
-      "code": "No code needed",
-      "expiration": "Ongoing promotion",
-      "link": "https://www.amazon.com/s?k=anniversary+love+gifts"
-    }
+    { "store": "1-800-Flowers", "offer": "$15 off celebratory bouquets and love-themed arrangements of $49+", "code": "LOVING15", "expiration": "Expires June 14", "link": "https://www.1800flowers.com" },
+    { "store": "Shutterfly", "offer": "Free personalized 8x10 photo print to celebrate love and family", "code": "FREEPRINT", "expiration": "Expires tonight at 11:59 PM", "link": "https://www.shutterfly.com" },
+    { "store": "Hallmark", "offer": "Buy one card, get one 50% off sitewide on all anniversary and love cards", "code": "BOGOLOVE", "expiration": "Expires June 13", "link": "https://www.hallmark.com" },
+    { "store": "Amazon", "offer": "Shop Anniversary Gifts & Love-themed Photo Frames", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=anniversary+love+gifts" }
   ],
   "national-pizza-day": [
-    {
-      "store": "Domino's",
-      "offer": "50% off all menu-priced pizzas ordered online",
-      "code": "No code needed",
-      "expiration": "Valid February 9 only",
-      "link": "https://www.dominos.com"
-    },
-    {
-      "store": "Pizza Hut",
-      "offer": "$12.99 Large 3-Topping Pizza deal",
-      "code": "No code needed",
-      "expiration": "Valid February 9 only",
-      "link": "https://www.pizzahut.com"
-    },
-    {
-      "store": "Papa Johns",
-      "offer": "25% off all regular-priced menu items online",
-      "code": "CHOOSE25",
-      "expiration": "Through February 12",
-      "link": "https://www.papajohns.com"
-    }
+    { "store": "Domino's", "offer": "50% off all menu-priced pizzas ordered online", "code": "No code needed", "expiration": "Valid February 9 only", "link": "https://www.dominos.com" },
+    { "store": "Pizza Hut", "offer": "$12.99 Large 3-Topping Pizza deal", "code": "No code needed", "expiration": "Valid February 9 only", "link": "https://www.pizzahut.com" },
+    { "store": "Papa Johns", "offer": "25% off all regular-priced menu items online", "code": "CHOOSE25", "expiration": "Through February 12", "link": "https://www.papajohns.com" },
+    { "store": "Amazon", "offer": "Shop Pizza Stones, Dough Presses & Home Pizza-Making Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=pizza+stone+dough+making+kit" }
   ],
   "national-hamburger-day": [
-    {
-      "store": "Burger King",
-      "offer": "Free Hamburger with any $3+ purchase via Royal Perks",
-      "code": "Claim in App",
-      "expiration": "Valid May 28 only",
-      "link": "https://www.bk.com"
-    },
-    {
-      "store": "Wendy's",
-      "offer": "1-cent Junior Bacon Cheeseburger with any purchase in app",
-      "code": "Claim in App",
-      "expiration": "Through May 31",
-      "link": "https://www.wendys.com"
-    },
-    {
-      "store": "Shake Shack",
-      "offer": "Buy one ShackBurger, get one free via app or website",
-      "code": "SHACKBOGO",
-      "expiration": "Valid May 28 only",
-      "link": "https://www.shakeshack.com"
-    }
+    { "store": "Burger King", "offer": "Free Hamburger with any $3+ purchase via Royal Perks", "code": "Claim in App", "expiration": "Valid May 28 only", "link": "https://www.bk.com" },
+    { "store": "Wendy's", "offer": "1-cent Junior Bacon Cheeseburger with any purchase in app", "code": "Claim in App", "expiration": "Through May 31", "link": "https://www.wendys.com" },
+    { "store": "Shake Shack", "offer": "Buy one ShackBurger, get one free via app or website", "code": "SHACKBOGO", "expiration": "Valid May 28 only", "link": "https://www.shakeshack.com" },
+    { "store": "Amazon", "offer": "Shop Cast Iron Burger Presses, Smash Burger Tools & Grill Accessories", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=smash+burger+press+grill" }
   ],
   "national-donut-day": [
-    {
-      "store": "Dunkin'",
-      "offer": "Free Classic Donut with any beverage purchase",
-      "code": "No code needed",
-      "expiration": "First Friday of June only",
-      "link": "https://www.dunkindonuts.com"
-    },
-    {
-      "store": "Krispy Kreme",
-      "offer": "One Free Donut of choice (no purchase necessary)",
-      "code": "No code needed",
-      "expiration": "First Friday of June only",
-      "link": "https://www.krispykreme.com"
-    },
-    {
-      "store": "Duck Donuts",
-      "offer": "Free Cinnamon Sugar Donut for all in-store visitors",
-      "code": "No code needed",
-      "expiration": "First Friday of June only",
-      "link": "https://www.duckdonuts.com"
-    }
+    { "store": "Krispy Kreme", "offer": "One Free Donut of choice – no purchase necessary at participating locations", "code": "No code needed", "expiration": "First Friday of June only", "link": "https://www.krispykreme.com" },
+    { "store": "Dunkin'", "offer": "Free Classic Donut with any beverage purchase for Dunkin' Rewards members", "code": "No code needed", "expiration": "First Friday of June only", "link": "https://www.dunkindonuts.com" },
+    { "store": "Duck Donuts", "offer": "Free Cinnamon Sugar Donut for all in-store visitors, no purchase needed", "code": "No code needed", "expiration": "First Friday of June only", "link": "https://www.duckdonuts.com" },
+    { "store": "7-Eleven", "offer": "Rewards members get a free glazed donut with any $1+ in-app purchase", "code": "Claim in App", "expiration": "First Friday of June only", "link": "https://www.7-eleven.com" },
+    { "store": "Amazon", "offer": "Shop Donut Makers, Fryers & Donut Decorating Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=donut+maker+decorating+kit" }
   ],
   "national-cookie-day": [
-    {
-      "store": "Crumbl Cookies",
-      "offer": "Free chocolate chip cookie with any 4-pack or 6-pack box purchase",
-      "code": "Claim in App",
-      "expiration": "Valid December 4 only",
-      "link": "https://www.crumblcookies.com"
-    },
-    {
-      "store": "Insomnia Cookies",
-      "offer": "Free classic cookie in-store or online with any order",
-      "code": "COOKIEDAY",
-      "expiration": "Expires December 4 at 11:59 PM",
-      "link": "https://www.insomniacookies.com"
-    },
-    {
-      "store": "Mrs. Fields",
-      "offer": "Buy 3 classic cookies, get 3 free at all participating locations",
-      "code": "No code needed",
-      "expiration": "Valid December 4 only",
-      "link": "https://www.mrsfields.com"
-    }
+    { "store": "Crumbl Cookies", "offer": "Free chocolate chip cookie with any 4-pack or 6-pack box purchase", "code": "Claim in App", "expiration": "Valid December 4 only", "link": "https://www.crumblcookies.com" },
+    { "store": "Insomnia Cookies", "offer": "Free classic cookie in-store or online with any order", "code": "COOKIEDAY", "expiration": "Expires December 4 at 11:59 PM", "link": "https://www.insomniacookies.com" },
+    { "store": "Mrs. Fields", "offer": "Buy 3 classic cookies, get 3 free at all participating locations", "code": "No code needed", "expiration": "Valid December 4 only", "link": "https://www.mrsfields.com" },
+    { "store": "Amazon", "offer": "Shop Gourmet Cookie Gift Boxes & Holiday Cookie Tins", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=cookie+gift+box+tin+assortment" }
   ],
   "national-big-boy-day": [
-    {
-      "store": "Big Boy Restaurants",
-      "offer": "Get a Free Big Boy Double-Decker Hamburger with purchase of any drink and side.",
-      "code": "No code needed",
-      "expiration": "Valid June 15 only",
-      "link": "https://www.bigboy.com"
-    },
-    {
-      "store": "Frisch's Big Boy",
-      "offer": "Free Slice of Frisch's famous Hot Fudge Cake with purchase of any adult entrée.",
-      "code": "Claim in App",
-      "expiration": "Valid June 15 only",
-      "link": "https://www.frischs.com"
-    },
-    {
-      "store": "Big Boy Store",
-      "offer": "15% Off Retro Bob's Big Boy Merchandise, Collectibles, and Apparel.",
-      "code": "BIGBOY15",
-      "expiration": "Expires tonight at 11:59 PM",
-      "link": "https://www.bigboy.com"
-    },
-    {
-      "store": "Amazon",
-      "offer": "Shop Retro Bob's Big Boy Collectibles, Banks, and Apparel",
-      "code": "No code needed",
-      "expiration": "Ongoing promotion",
-      "link": "https://www.amazon.com/s?k=bobs+big+boy+collectibles"
-    }
+    { "store": "Big Boy Restaurants", "offer": "Free Big Boy Double-Decker Hamburger with purchase of any drink and side", "code": "No code needed", "expiration": "Valid June 15 only", "link": "https://www.bigboy.com" },
+    { "store": "Frisch's Big Boy", "offer": "Free Slice of Frisch's famous Hot Fudge Cake with purchase of any adult entrée", "code": "Claim in App", "expiration": "Valid June 15 only", "link": "https://www.frischs.com" },
+    { "store": "Big Boy Store", "offer": "15% Off Retro Bob's Big Boy Merchandise, Collectibles, and Apparel", "code": "BIGBOY15", "expiration": "Expires tonight at 11:59 PM", "link": "https://www.bigboy.com" },
+    { "store": "Amazon", "offer": "Shop Retro Bob's Big Boy Collectibles, Banks, and Apparel", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=bobs+big+boy+collectibles" }
   ],
   "national-cherry-tart-day": [
-    {
-      "store": "Amazon",
-      "offer": "Shop for Cherry Tart Ingredients & Baking Kits",
-      "code": "No code needed",
-      "expiration": "Ongoing",
-      "link": "https://www.amazon.com/s?k=cherry+tart+ingredients"
-    },
-    {
-      "store": "Amazon",
-      "offer": "Find Cherry Tart Pans & Baking Dishes",
-      "code": "No code needed",
-      "expiration": "Ongoing",
-      "link": "https://www.amazon.com/s?k=cherry+tart+pan"
-    }
+    { "store": "King Arthur Baking", "offer": "20% off all tart pans, cherry pie fillings, and almond pastry fillings", "code": "TARTDAY", "expiration": "Valid June 18 only", "link": "https://www.kingarthurbaking.com" },
+    { "store": "Williams-Sonoma", "offer": "15% off fluted tart pans, pastry wheels, and baking equipment", "code": "No code needed", "expiration": "While supplies last", "link": "https://www.williams-sonoma.com" },
+    { "store": "Whole Foods Market", "offer": "Prime members save 20% on fresh tarts and bakery pastries in-store", "code": "Prime Savings", "expiration": "Ongoing", "link": "https://www.wholefoodsmarket.com" },
+    { "store": "Sur La Table", "offer": "Buy any tart pan, get a free tart recipe download kit included with your order", "code": "TART2026", "expiration": "Valid June 18", "link": "https://www.surlatable.com" },
+    { "store": "Amazon", "offer": "Shop Cherry Tart Pans, Baking Dishes & Filling Ingredient Kits", "code": "No code needed", "expiration": "Ongoing", "link": "https://www.amazon.com/s?k=cherry+tart+pan+baking+kit" }
+  ],
+  "national-ice-cream-cake-day": [
+    { "store": "Dairy Queen", "offer": "Buy any DQ Ice Cream Cake online and get a free 16oz Blizzard Treat added to your order", "code": "Claim in App", "expiration": "Valid June 27 only", "link": "https://www.dairyqueen.com" },
+    { "store": "Carvel", "offer": "Free Carvel Ice Cream Cake slice with any ice cream purchase over $8 at participating stores", "code": "No code needed", "expiration": "Valid June 27 only", "link": "https://www.carvel.com" },
+    { "store": "Baskin-Robbins", "offer": "15% off any custom Ice Cream Cake order for BR Rewards members in-app", "code": "Claim in App", "expiration": "Valid June 27 only", "link": "https://www.baskinrobbins.com" },
+    { "store": "Cold Stone Creamery", "offer": "Order any Signature Creation Cake and receive a free round of mix-ins at no charge", "code": "CAKEJUN27", "expiration": "Expires June 28", "link": "https://www.coldstonecreamery.com" },
+    { "store": "Nothing Bundt Cakes", "offer": "Buy one Bundtlet and get a free mini Bundt cake in celebration — in-store only", "code": "No code needed", "expiration": "Valid June 27 only", "link": "https://www.nothingbundtcakes.com" },
+    { "store": "Amazon", "offer": "Shop Ice Cream Cake Molds, Springform Pans & Celebration Decoration Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=ice+cream+cake+mold+springform+pan" }
+  ],
+  "national-hot-dog-day": [
+    { "store": "Wienerschnitzel", "offer": "Free Classic Hot Dog with any combo meal purchase — no app required at all locations", "code": "No code needed", "expiration": "Valid July 17 only", "link": "https://www.wienerschnitzel.com" },
+    { "store": "7-Eleven", "offer": "Rewards members get a free Big Bite Hot Dog with any $1+ in-app purchase", "code": "Claim in App", "expiration": "Valid July 17 only", "link": "https://www.7-eleven.com" },
+    { "store": "Nathan's Famous", "offer": "Buy one Nathan's Famous Hot Dog, get one free at participating locations nationwide", "code": "No code needed", "expiration": "Valid July 17 only", "link": "https://nathansfamous.com" },
+    { "store": "Sonic Drive-In", "offer": "All-American hot dogs for $1.99 all day long — dine-in or drive-thru at all locations", "code": "No code needed", "expiration": "Valid July 17 only", "link": "https://www.sonicdrivein.com" },
+    { "store": "Portillo's", "offer": "Hot dogs are $1 off all day at all Portillo's restaurant locations nationwide", "code": "No code needed", "expiration": "Valid July 17 only", "link": "https://www.portillos.com" },
+    { "store": "Amazon", "offer": "Shop Premium Hot Dog Grills, Bun Warmers & Toppings & Condiment Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=hot+dog+grill+bun+warmer+set" }
+  ],
+  "national-french-fry-day": [
+    { "store": "McDonald's", "offer": "Free medium French Fries with any $1+ order in the McDonald's app — today only", "code": "Claim in App", "expiration": "Valid July 13 only", "link": "https://www.mcdonalds.com" },
+    { "store": "Wendy's", "offer": "Free small fries with any $2+ purchase via the Wendy's Rewards app", "code": "Claim in App", "expiration": "Valid July 13 only", "link": "https://www.wendys.com" },
+    { "store": "Arby's", "offer": "Free medium curly fries with any sandwich purchase at participating locations", "code": "No code needed", "expiration": "Valid July 13 only", "link": "https://www.arbys.com" },
+    { "store": "Shake Shack", "offer": "Crinkle-cut fries buy one get one free for Shack Track app members on July 13", "code": "Claim in App", "expiration": "Valid July 13 only", "link": "https://www.shakeshack.com" },
+    { "store": "Five Guys", "offer": "Order online and receive a free upgrade from Little Fries to Regular Fries on your order", "code": "FRYDAY", "expiration": "Expires July 14", "link": "https://www.fiveguys.com" },
+    { "store": "Amazon", "offer": "Shop Air Fryers, Mandoline Slicers & Crispy French Fry Cutter Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=air+fryer+french+fry+cutter+mandoline" }
+  ],
+  "national-mac-and-cheese-day": [
+    { "store": "Panera Bread", "offer": "Kids' Mac & Cheese FREE with any adult Signature Mac purchase — dine-in or online", "code": "No code needed", "expiration": "Valid July 14 only", "link": "https://www.panerabread.com" },
+    { "store": "Noodles & Company", "offer": "Rewards members earn triple points on any Mac & Cheese order placed on July 14", "code": "Claim in App", "expiration": "Valid July 14 only", "link": "https://www.noodles.com" },
+    { "store": "The Cheesecake Factory", "offer": "Order the White Cheddar Mac & Cheese and receive a complimentary mini dessert on the house", "code": "No code needed", "expiration": "Valid July 14 only", "link": "https://www.thecheesecakefactory.com" },
+    { "store": "Bob Evans", "offer": "Family-size Mac & Cheese meal for $9.99 (usually $14.99) — in-store only today", "code": "No code needed", "expiration": "Valid July 14 only", "link": "https://www.bobevans.com" },
+    { "store": "Amazon", "offer": "Shop Artisan Mac & Cheese Varieties, Gifted Sampler Packs & Premium Pasta Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=gourmet+mac+and+cheese+gift+sampler" }
+  ],
+  "national-watermelon-day": [
+    { "store": "Whole Foods Market", "offer": "Amazon Prime members save $2 off any whole seedless watermelon purchased in-store", "code": "Prime Savings", "expiration": "Valid August 3 only", "link": "https://www.wholefoodsmarket.com" },
+    { "store": "Walmart", "offer": "Rollback pricing on fresh seedless watermelons — $2.98 each in-store while supplies last", "code": "No code needed", "expiration": "While supplies last", "link": "https://www.walmart.com" },
+    { "store": "Tajín", "offer": "Free Tajín Clásico seasoning sample pack with any watermelon purchase — register at tajin.com", "code": "No code needed", "expiration": "Valid August 3 only", "link": "https://www.tajin.com" },
+    { "store": "Jamba", "offer": "Watermelon Breeze smoothie for $5 flat — any size at any Jamba location (regularly $7+)", "code": "No code needed", "expiration": "Valid August 3 only", "link": "https://www.jamba.com" },
+    { "store": "Amazon", "offer": "Shop Watermelon Slicers, Corers & Summer Party Supplies & Serving Bowls", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=watermelon+slicer+corer+party+supplies" }
+  ],
+  "national-smores-day": [
+    { "store": "Hershey's", "offer": "20% off all Hershey's chocolate bars and s'mores gift kits at The Hershey Store online", "code": "SMORES20", "expiration": "Valid August 10 only", "link": "https://www.hersheystore.com" },
+    { "store": "REI", "offer": "10% off all camp cooking gear, campfire roasting tools, and outdoor grilling accessories for REI Co-op members", "code": "Claim in App", "expiration": "Valid August 10 only", "link": "https://www.rei.com" },
+    { "store": "Bass Pro Shops", "offer": "Buy one fire pit or portable campfire and get 50% off a s'mores starter kit — in-store only", "code": "No code needed", "expiration": "Valid August 10–11", "link": "https://www.basspro.com" },
+    { "store": "Dunkin'", "offer": "Rewards members get a free S'mores-flavored bakery item with any beverage purchase in-app", "code": "Claim in App", "expiration": "Valid August 10 only", "link": "https://www.dunkindonuts.com" },
+    { "store": "Amazon", "offer": "Shop S'mores Roasting Kits, Campfire Stands & Gourmet Marshmallow Gift Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=smores+roasting+kit+campfire+marshmallow" }
+  ],
+  "national-chocolate-chip-cookie-day": [
+    { "store": "Crumbl Cookies", "offer": "Free Classic Pink Sugar or Chocolate Chip cookie with any 4-pack or larger order", "code": "Claim in App", "expiration": "Valid August 4 only", "link": "https://www.crumblcookies.com" },
+    { "store": "Insomnia Cookies", "offer": "Free warm classic chocolate chip cookie with any $5+ purchase — in-store or online", "code": "CHIPDAY", "expiration": "Expires August 4 at midnight", "link": "https://www.insomniacookies.com" },
+    { "store": "Mrs. Fields", "offer": "Buy 6 Nibblers get 6 free — chocolate chip flavor at all participating locations", "code": "No code needed", "expiration": "Valid August 4 only", "link": "https://www.mrsfields.com" },
+    { "store": "Nestlé Toll House Café", "offer": "Free fresh-baked cookie with any beverage purchase — in-store at participating cafés", "code": "No code needed", "expiration": "Valid August 4 only", "link": "https://www.nestletollhousecafe.com" },
+    { "store": "Amazon", "offer": "Shop Chocolate Chip Cookie Mixes, Baking Chips & Cookie Gift Basket Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=chocolate+chip+cookie+mix+gift+basket" }
+  ],
+  "national-banana-split-day": [
+    { "store": "Dairy Queen", "offer": "Banana Splits are $3.99 all day at participating DQ locations — today only", "code": "No code needed", "expiration": "Valid August 25 only", "link": "https://www.dairyqueen.com" },
+    { "store": "Baskin-Robbins", "offer": "Free banana topping upgrade on any sundae or split for Royalty Rewards members in-app", "code": "Claim in App", "expiration": "Valid August 25 only", "link": "https://www.baskinrobbins.com" },
+    { "store": "Sonic Drive-In", "offer": "Banana Split Blast half-price all day — available in regular or large size via app", "code": "Claim in App", "expiration": "Valid August 25 only", "link": "https://www.sonicdrivein.com" },
+    { "store": "Cold Stone Creamery", "offer": "Banana Split Creation for $5.99 with any Creation purchase of equal or lesser value", "code": "No code needed", "expiration": "Valid August 25 only", "link": "https://www.coldstonecreamery.com" },
+    { "store": "Amazon", "offer": "Shop Banana Split Dishes, Sundae Toppings & Ice Cream Party Serving Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=banana+split+dish+sundae+party+set" }
+  ],
+  "national-cheesecake-day": [
+    { "store": "The Cheesecake Factory", "offer": "Free slice of cheesecake with any meal purchase over $20 — dine-in today only", "code": "No code needed", "expiration": "Valid July 30 only", "link": "https://www.thecheesecakefactory.com" },
+    { "store": "Junior's Cheesecake", "offer": "10% off all Original New York Cheesecakes ordered online with free overnight shipping on orders $75+", "code": "CAKEDAY10", "expiration": "Valid July 30 only", "link": "https://www.juniorscheesecake.com" },
+    { "store": "Cheesecake.com", "offer": "Buy any cheesecake gift and get free 2-day shipping — no minimum order required", "code": "CHEESECAKE", "expiration": "Expires August 1", "link": "https://www.cheesecake.com" },
+    { "store": "Sam's Club", "offer": "Whole New York Style Cheesecake for $12.98 — members-only in-club price while supplies last", "code": "No code needed", "expiration": "While supplies last", "link": "https://www.samsclub.com" },
+    { "store": "Amazon", "offer": "Shop Cheesecake Springform Pans, Recipe Books & Dessert Gift Boxes", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=cheesecake+springform+pan+gift+box" }
+  ],
+  "national-blueberry-day": [
+    { "store": "Starbucks", "offer": "Earn 3x Stars per dollar on any blueberry beverage or bakery item for Rewards members", "code": "Claim in App", "expiration": "Valid July 11 only", "link": "https://www.starbucks.com" },
+    { "store": "Panera Bread", "offer": "Free Blueberry Scone or Blueberry Muffin with any $6+ order for Sip Club members", "code": "Claim in App", "expiration": "Valid July 11 only", "link": "https://www.panerabread.com" },
+    { "store": "Driscoll's", "offer": "Register at Driscolls.com for a $1 off coupon on any package of Driscoll's blueberries", "code": "No code needed", "expiration": "Expires July 15", "link": "https://www.driscolls.com" },
+    { "store": "Whole Foods Market", "offer": "Prime members save $1 off per pint of organic blueberries — in-store and Amazon Fresh", "code": "Prime Savings", "expiration": "Valid July 11–13", "link": "https://www.wholefoodsmarket.com" },
+    { "store": "Amazon", "offer": "Shop Freeze-Dried Blueberries, Blueberry Supplements & Jam-Making Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=blueberry+freeze+dried+supplement+jam" }
+  ],
+  "national-7-eleven-day": [
+    { "store": "7-Eleven", "offer": "Free small Slurpee for all customers — no purchase necessary at participating stores in-person", "code": "No code needed", "expiration": "Valid July 11 only", "link": "https://www.7-eleven.com" },
+    { "store": "7-Eleven", "offer": "7Rewards members get a free Big Gulp drink upgrade with any food purchase via the 7-Eleven app", "code": "Claim in App", "expiration": "Valid July 11 only", "link": "https://www.7-eleven.com" },
+    { "store": "7-Eleven", "offer": "Buy one hot food item and get a second one free at participating 7-Eleven locations", "code": "No code needed", "expiration": "Valid July 11 only", "link": "https://www.7-eleven.com" }
+  ],
+  "national-ice-cream-day": [
+    { "store": "Baskin-Robbins", "offer": "Free single scoop ice cream for all guests — no purchase necessary at participating locations", "code": "No code needed", "expiration": "Third Sunday of July only", "link": "https://www.baskinrobbins.com" },
+    { "store": "Dairy Queen", "offer": "Buy one medium Blizzard Treat, get one free for DQ Rewards members via the app", "code": "Claim in App", "expiration": "Third Sunday of July only", "link": "https://www.dairyqueen.com" },
+    { "store": "Cold Stone Creamery", "offer": "Free 3-oz Love It size creation with any regular-priced purchase for My Cold Stone Club members", "code": "Claim in App", "expiration": "Third Sunday of July only", "link": "https://www.coldstonecreamery.com" },
+    { "store": "Ben & Jerry's", "offer": "Scoop shops nationwide offer BOGO cones — buy one scoop, get a second scoop free", "code": "No code needed", "expiration": "Third Sunday of July only", "link": "https://www.benjerry.com" },
+    { "store": "Breyers", "offer": "Buy one 48-oz container, get $2 off a second at participating Walmart, Target, and Kroger stores", "code": "No code needed", "expiration": "Valid through the weekend", "link": "https://www.breyers.com" },
+    { "store": "Amazon", "offer": "Shop Ice Cream Makers, Sundae Topping Sets & Frozen Dessert Accessories", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=ice+cream+maker+sundae+topping+set" }
+  ],
+  "national-tequila-day": [
+    { "store": "Drizly", "offer": "$5 off your first tequila or mezcal delivery order of $35+ — same-day delivery in most cities", "code": "TEQUILADAY", "expiration": "Valid July 24 only", "link": "https://drizly.com" },
+    { "store": "Chili's Grill & Bar", "offer": "Margarita of the Month for $5 all day — dine-in only at participating locations", "code": "No code needed", "expiration": "Valid July 24 only", "link": "https://www.chilis.com" },
+    { "store": "On The Border", "offer": "House Margaritas are $5 all day with any food purchase of $10+ at participating locations", "code": "No code needed", "expiration": "Valid July 24 only", "link": "https://www.ontheborder.com" },
+    { "store": "Applebee's", "offer": "Neighborhood Drink of the Month — tequila-themed cocktail for $5 (extended special on July 24)", "code": "No code needed", "expiration": "July 31", "link": "https://www.applebees.com" },
+    { "store": "Amazon", "offer": "Shop Premium Tequila Glasses, Cocktail Shakers & Home Bar Gift Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=tequila+cocktail+shaker+margarita+bar+set" }
+  ],
+  "national-milk-chocolate-day": [
+    { "store": "Hershey's", "offer": "Buy 3 Hershey's Milk Chocolate bars, get 1 free at The Hershey Store online", "code": "MILKCHOC", "expiration": "Valid July 28 only", "link": "https://www.hersheystore.com" },
+    { "store": "Godiva", "offer": "25% off all milk chocolate truffles, gift boxes, and assortments ordered online sitewide", "code": "GODIVAMILK", "expiration": "Expires July 29", "link": "https://www.godiva.com" },
+    { "store": "Lindt", "offer": "Free Lindt Lindor Milk Chocolate truffle bag with any $30+ order at Lindt USA online", "code": "No code needed", "expiration": "Valid July 28 only", "link": "https://www.lindt.com" },
+    { "store": "Ghirardelli", "offer": "Buy any two Ghirardelli Milk Chocolate squares bags and get a free 3.17-oz bar", "code": "SQUARESDAY", "expiration": "Expires July 30", "link": "https://www.ghirardelli.com" },
+    { "store": "Amazon", "offer": "Shop Milk Chocolate Gift Boxes, Assortments & Chocolate Fondue Sets", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=milk+chocolate+gift+box+assortment+fondue" }
+  ],
+  "national-strawberry-sundae-day": [
+    { "store": "Dairy Queen", "offer": "Strawberry Sundae for $1.99 — any size at participating DQ locations today only", "code": "No code needed", "expiration": "Valid July 7 only", "link": "https://www.dairyqueen.com" },
+    { "store": "Sonic Drive-In", "offer": "Strawberry Cheesecake Blast half-price all day for app members", "code": "Claim in App", "expiration": "Valid July 7 only", "link": "https://www.sonicdrivein.com" },
+    { "store": "Steak 'n Shake", "offer": "Strawberry Milkshake buy one get one half-off at all participating locations", "code": "No code needed", "expiration": "Valid July 7 only", "link": "https://www.steaknshake.com" },
+    { "store": "Cold Stone Creamery", "offer": "Strawberry Blonde Creation (strawberry ice cream + yellow cake) $1 off for app members", "code": "Claim in App", "expiration": "Valid July 7 only", "link": "https://www.coldstonecreamery.com" },
+    { "store": "Amazon", "offer": "Shop Strawberry Sundae Toppings, Dessert Glasses & Ice Cream Party Supplies", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=strawberry+sundae+topping+dessert+glass" }
+  ],
+  "national-lemonade-day": [
+    { "store": "Chick-fil-A", "offer": "Free large Lemonade or Frosted Lemonade with any $10 order via the Chick-fil-A app", "code": "Claim in App", "expiration": "Valid on National Lemonade Day", "link": "https://www.chick-fil-a.com" },
+    { "store": "Panera Bread", "offer": "Charged Lemonade any size for $2 all day for Sip Club members — Unlimited Sip Club deal", "code": "Claim in App", "expiration": "Valid on National Lemonade Day", "link": "https://www.panerabread.com" },
+    { "store": "Country Time", "offer": "Printable $2 off coupon on any Country Time Lemonade mix at Walmart or Target — download at countrytime.com", "code": "No code needed", "expiration": "While supplies last", "link": "https://www.countrytime.com" },
+    { "store": "Minute Maid", "offer": "$1 off coupon on any 2 Minute Maid Lemonade bottles or cartons at participating retailers", "code": "No code needed", "expiration": "Valid through the week", "link": "https://www.minutemaid.com" },
+    { "store": "Amazon", "offer": "Shop Lemonade Dispensers, Citrus Juicers & Premium Lemonade Gift Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=lemonade+dispenser+citrus+juicer+kit" }
   ]
 }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Coins, Lock, Check, Sparkles, Zap, Paintbrush, CreditCard, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Capacitor } from '@capacitor/core';
 import { 
   AVATARS, 
   THEMES, 
@@ -32,12 +33,8 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
   // Tab state
   const [activeTab, setActiveTab] = useState<'packages' | 'avatars' | 'themes' | 'boosters'>('packages');
   
-  // Checkout Modal State
+  // Checkout State
   const [selectedPackage, setSelectedPackage] = useState<PurchasePackage | null>(null);
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvc, setCvc] = useState('');
-  const [cardName, setCardName] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
@@ -51,11 +48,30 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
   const unlockedThemes = getUnlockedThemes(profile);
   const activeAvatarId = profile?.activeAvatar || 'explorer_scout';
   const activeThemeId = profile?.activeTheme || 'default';
+  const isNative = Capacitor.isNativePlatform();
   
   // Booster calculations
   const boosterExpiry = profile?.xpBoostExpiresAt;
   const boosterIsActive = isBoosterActive(boosterExpiry);
   const [timeRemaining, setTimeRemaining] = useState<string>('');
+
+  useEffect(() => {
+    // Check Stripe payment redirect callbacks
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payment') === 'success') {
+      triggerConfetti();
+      setPaymentSuccess(true);
+      setTimeout(() => {
+        setPaymentSuccess(false);
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+      }, 5000);
+    } else if (params.get('payment') === 'cancel') {
+      setErrorMsg("Payment was cancelled. You have not been charged.");
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, document.title, newUrl);
+    }
+  }, []);
 
   useEffect(() => {
     if (!boosterExpiry || !boosterIsActive) return;
@@ -85,33 +101,50 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
     );
   }
 
-  // Handle simulated purchase of coins
-  const handleCheckoutSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPackage) return;
+  // Handle Stripe checkout redirection
+  const handleBuyNow = async (pkg: PurchasePackage) => {
+    if (isNative) {
+      setErrorMsg("Coin purchases are only available on the web platform. Mobile native payments are coming soon!");
+      return;
+    }
     
-    setIsProcessing(true);
+    setActionLoading(pkg.id);
     setErrorMsg(null);
-    
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    
-    const success = await buyCoins(user.uid, selectedPackage.coins);
-    setIsProcessing(false);
-    
-    if (success) {
-      setPaymentSuccess(true);
-      triggerConfetti();
-      setTimeout(() => {
-        setPaymentSuccess(false);
-        setSelectedPackage(null);
-        setCardNumber('');
-        setExpiry('');
-        setCvc('');
-        setCardName('');
-      }, 2500);
-    } else {
-      setErrorMsg("Transaction failed. Please try again.");
+    setSelectedPackage(pkg);
+    setIsProcessing(true);
+
+    try {
+      const response = await fetch('/api/create-checkout-session', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          packageId: pkg.id,
+          userId: user.uid,
+          successUrl: window.location.origin + window.location.pathname + '?payment=success',
+          cancelUrl: window.location.origin + window.location.pathname + '?payment=cancel',
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || 'Failed to initiate purchase session.');
+      }
+
+      const { url } = await response.json();
+      if (url) {
+        window.location.href = url; // Redirect directly to Stripe Checkout
+      } else {
+        throw new Error('No checkout URL returned from server.');
+      }
+    } catch (err: any) {
+      console.error('Stripe redirect error:', err);
+      setErrorMsg(err.message || 'An error occurred during checkout. Please try again.');
+      setIsProcessing(false);
+      setSelectedPackage(null);
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -242,45 +275,57 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
         {/* Tab content switcher */}
         {activeTab === 'packages' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto py-4">
-            {COIN_PACKAGES.map((pkg) => (
-              <GlareCard 
-                key={pkg.id} 
-                className={`relative rounded-3xl p-8 bg-slate-950 border transition-all flex flex-col justify-between ${
-                  pkg.popular 
-                    ? 'border-amber-500/50 shadow-2xl shadow-amber-500/5 ring-1 ring-amber-500/20' 
-                    : 'border-slate-800'
-                }`}
-              >
-                {pkg.popular && (
-                  <div className="absolute top-4 right-4 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-full shadow-md z-20">
-                    Most Popular
-                  </div>
-                )}
-                
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xl font-black text-white uppercase tracking-tight">{pkg.title}</h3>
-                    <span className="text-2xl font-black text-amber-400">🪙 {pkg.coins}</span>
-                  </div>
+            {isNative && (
+              <div className="col-span-full p-5 bg-amber-500/10 border border-amber-500/30 rounded-3xl text-xs font-black text-amber-400 uppercase tracking-widest text-center flex flex-col items-center gap-2">
+                <span>⚠️ Native Mobile Restrict</span>
+                <span className="text-[10px] text-slate-400 font-semibold normal-case">Coin purchases are only available via the Web app. Mobile app store releases will use native in-app billing.</span>
+              </div>
+            )}
+            
+            {COIN_PACKAGES.map((pkg) => {
+              const isLoading = actionLoading === pkg.id;
+              return (
+                <GlareCard 
+                  key={pkg.id} 
+                  className={`relative rounded-3xl p-8 bg-slate-950 border transition-all flex flex-col justify-between ${
+                    pkg.popular 
+                      ? 'border-amber-500/50 shadow-2xl shadow-amber-500/5 ring-1 ring-amber-500/20' 
+                      : 'border-slate-800'
+                  }`}
+                >
+                  {pkg.popular && (
+                    <div className="absolute top-4 right-4 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-full shadow-md z-20">
+                      Most Popular
+                    </div>
+                  )}
                   
-                  <p className="text-slate-400 text-xs font-semibold leading-relaxed">{pkg.description}</p>
-                </div>
-
-                <div className="mt-8 flex items-center justify-between gap-4 pt-6 border-t border-slate-900">
-                  <span className="text-2xl font-mono font-black text-white">{pkg.price}</span>
-                  <MagneticButton 
-                    onClick={() => {
-                      setSelectedPackage(pkg);
-                      setErrorMsg(null);
-                    }}
-                    className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95"
-                  >
-                    <CreditCard className="w-4 h-4 text-amber-400" />
-                    Buy Now
-                  </MagneticButton>
-                </div>
-              </GlareCard>
-            ))}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xl font-black text-white uppercase tracking-tight">{pkg.title}</h3>
+                      <span className="text-2xl font-black text-amber-400">🪙 {pkg.coins}</span>
+                    </div>
+                    
+                    <p className="text-slate-400 text-xs font-semibold leading-relaxed">{pkg.description}</p>
+                  </div>
+  
+                  <div className="mt-8 flex items-center justify-between gap-4 pt-6 border-t border-slate-900">
+                    <span className="text-2xl font-mono font-black text-white">{pkg.price}</span>
+                    <MagneticButton 
+                      onClick={() => handleBuyNow(pkg)}
+                      disabled={isLoading || isProcessing}
+                      className="px-6 py-3 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:pointer-events-none text-white rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95"
+                    >
+                      {isLoading ? (
+                        <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
+                      ) : (
+                        <CreditCard className="w-4 h-4 text-amber-400" />
+                      )}
+                      {isNative ? 'Web Only' : isLoading ? 'Redirecting...' : 'Buy Now'}
+                    </MagneticButton>
+                  </div>
+                </GlareCard>
+              );
+            })}
           </div>
         )}
 
@@ -467,138 +512,37 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
 
       </div>
 
-      {/* simulated checkout Modal */}
+      {/* Stripe checkout redirection/success Modal */}
       <AnimatePresence>
-        {selectedPackage && (
+        {(isProcessing || paymentSuccess) && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
             <motion.div 
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 w-full max-w-md relative shadow-2xl overflow-hidden"
+              className="bg-slate-900 border border-slate-800 rounded-[2.5rem] p-8 w-full max-w-md relative shadow-2xl overflow-hidden flex flex-col items-center justify-center text-center"
             >
-              {/* Confetti / Success State Overlay */}
-              <AnimatePresence>
-                {paymentSuccess && (
-                  <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center z-20 text-center p-6"
-                  >
-                    <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mb-4 border border-emerald-500/30">
-                      <Check className="w-8 h-8 animate-pulse" />
-                    </div>
-                    <h3 className="text-xl font-black text-white uppercase tracking-tight">Coins Credited!</h3>
-                    <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1.5">🪙 {selectedPackage.coins} added to your profile.</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <button 
-                onClick={() => setSelectedPackage(null)} 
-                className="absolute top-6 right-6 p-2 text-slate-400 hover:text-white bg-slate-950 rounded-full border border-slate-800/80 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-xl font-black text-white uppercase tracking-tight mb-1">Oasis Pay Checkout</h3>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-6">Simulated secure checkout</p>
-
-              <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 mb-6 flex justify-between items-center">
-                <div>
-                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{selectedPackage.title}</div>
-                  <div className="text-lg font-black text-white font-mono mt-0.5">🪙 {selectedPackage.coins}</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Due</div>
-                  <div className="text-lg font-black text-amber-400 font-mono mt-0.5">{selectedPackage.price}</div>
-                </div>
-              </div>
-
-              <form onSubmit={handleCheckoutSubmit} className="space-y-4 text-left">
-                <div>
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Cardholder Name</label>
-                  <input 
-                    type="text" 
-                    required 
-                    value={cardName} 
-                    onChange={e => setCardName(e.target.value)}
-                    placeholder="Jane Doe"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-500 font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Card Number</label>
-                  <input 
-                    type="text" 
-                    required 
-                    maxLength={19}
-                    value={cardNumber} 
-                    onChange={e => {
-                      // format card number with spaces
-                      const val = e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
-                      setCardNumber(val);
-                    }}
-                    placeholder="4111 2222 3333 4444"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-500 font-mono font-bold"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Expiry Date</label>
-                    <input 
-                      type="text" 
-                      required 
-                      maxLength={5}
-                      value={expiry} 
-                      onChange={e => {
-                        const val = e.target.value.replace(/\D/g, '');
-                        if (val.length <= 2) {
-                          setExpiry(val);
-                        } else {
-                          setExpiry(val.slice(0, 2) + '/' + val.slice(2, 4));
-                        }
-                      }}
-                      placeholder="MM/YY"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-500 font-mono font-bold"
-                    />
+              {paymentSuccess ? (
+                <>
+                  <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mb-4 border border-emerald-500/30">
+                    <Check className="w-8 h-8 animate-pulse" />
                   </div>
-
-                  <div>
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">CVC</label>
-                    <input 
-                      type="password" 
-                      required 
-                      maxLength={3}
-                      value={cvc} 
-                      onChange={e => setCvc(e.target.value.replace(/\D/g, ''))}
-                      placeholder="***"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-500 font-mono font-bold"
-                    />
+                  <h3 className="text-xl font-black text-white uppercase tracking-tight">Coins Credited!</h3>
+                  <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1.5">
+                    🪙 {selectedPackage ? selectedPackage.coins : 'Purchased'} coins added to your profile.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="w-16 h-16 bg-amber-500/20 text-amber-400 rounded-2xl flex items-center justify-center mb-4 border border-amber-500/30">
+                    <Loader2 className="w-8 h-8 animate-spin" />
                   </div>
-                </div>
-
-                <MagneticButton 
-                  type="submit" 
-                  disabled={isProcessing}
-                  className="w-full py-4 mt-6 bg-gradient-to-r from-amber-500 to-yellow-400 hover:brightness-110 text-slate-950 font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-xl shadow-amber-500/10 active:scale-[0.98] flex items-center justify-center gap-2"
-                >
-                  {isProcessing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                      Processing Checkout...
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className="w-4 h-4 text-slate-950" />
-                      Authorize & Pay {selectedPackage.price}
-                    </>
-                  )}
-                </MagneticButton>
-              </form>
+                  <h3 className="text-xl font-black text-white uppercase tracking-tight">Oasis Checkout</h3>
+                  <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1.5">
+                    Redirecting to Stripe secure billing...
+                  </p>
+                </>
+              )}
             </motion.div>
           </div>
         )}
