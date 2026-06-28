@@ -293,13 +293,13 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
                       : 'border-slate-800'
                   }`}
                 >
-                  {pkg.popular && (
-                    <div className="absolute top-4 right-4 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-full shadow-md z-20">
-                      Most Popular
-                    </div>
-                  )}
-                  
                   <div className="space-y-4">
+                    {pkg.popular && (
+                      <span className="inline-block w-fit bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
+                        Most Popular
+                      </span>
+                    )}
+                    
                     <div className="flex items-center justify-between">
                       <h3 className="text-xl font-black text-white uppercase tracking-tight">{pkg.title}</h3>
                       <span className="text-2xl font-black text-amber-400">🪙 {pkg.coins}</span>
