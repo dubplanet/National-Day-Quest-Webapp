@@ -271,10 +271,16 @@ export const CalendarView: React.FC = () => {
     () => selectedHolidays.filter(h => !h.name.startsWith('(Monthly)')),
     [selectedHolidays]
   );
-  const monthlyHolidays = React.useMemo(
-    () => selectedHolidays.filter(h => h.name.startsWith('(Monthly)')),
-    [selectedHolidays]
-  );
+
+  // Monthly events: always look at the 1st of the selected (or today's) month
+  // so they persist from the 1st through the last day of the month.
+  const monthlyHolidays = React.useMemo(() => {
+    const refDay = selectedDay || new Date();
+    const firstOfMonthStr = format(startOfMonth(refDay), 'yyyy-MM-dd');
+    const firstDayHolidays = holidaysByDate.get(firstOfMonthStr) || [];
+    return firstDayHolidays.filter(h => h.name.startsWith('(Monthly)'));
+  }, [selectedDay, holidaysByDate]);
+
 
   const todayHolidayId = todayHolidays[0]?.id;
 
