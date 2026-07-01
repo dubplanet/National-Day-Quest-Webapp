@@ -266,6 +266,16 @@ export const CalendarView: React.FC = () => {
   const todayHolidays = React.useMemo(() => getHolidaysForDay(new Date()), [holidays, profile]);
   const selectedHolidays = React.useMemo(() => selectedDay ? getHolidaysForDay(selectedDay) : [], [selectedDay, holidays, profile]);
 
+  // Split holidays into daily events and monthly awareness events
+  const dailyHolidays = React.useMemo(
+    () => selectedHolidays.filter(h => !h.name.startsWith('(Monthly)')),
+    [selectedHolidays]
+  );
+  const monthlyHolidays = React.useMemo(
+    () => selectedHolidays.filter(h => h.name.startsWith('(Monthly)')),
+    [selectedHolidays]
+  );
+
   const todayHolidayId = todayHolidays[0]?.id;
 
   useEffect(() => {
@@ -983,8 +993,8 @@ export const CalendarView: React.FC = () => {
                   <div className="w-full h-full bg-gradient-to-r from-slate-100 via-slate-50 to-slate-100 animate-pulse" />
                 </div>
               ))
-            ) : selectedHolidays.length > 0 ? (
-              selectedHolidays.map((h) => {
+            ) : dailyHolidays.length > 0 ? (
+              dailyHolidays.map((h) => {
                 const imgUrl = h.isPersonal ? null : getHolidayImagePath(h.name);
                 return (
                   <MotionLink
@@ -1050,7 +1060,7 @@ export const CalendarView: React.FC = () => {
                   </MotionLink>
                 );
               })
-            ) : (
+            ) : !loading && monthlyHolidays.length === 0 ? (
               <div className="py-20 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200">
                 <div className="flex justify-center mb-4">
                   <HolidayLogo name="Calendar" categories={['Social']} size="lg" />
@@ -1062,8 +1072,91 @@ export const CalendarView: React.FC = () => {
                   Check out a different date or month to discover more quests!
                 </p>
               </div>
-            )}
+            ) : null}
           </div>
+
+          {/* ── Month of [X] — Monthly Awareness Horizontal Scroll ── */}
+          {!loading && monthlyHolidays.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.15 }}
+              className="space-y-4 pt-2"
+            >
+              {/* Section Header */}
+              <div className="space-y-1 border-l-4 border-amber-400 pl-6">
+                <h2 className={`text-3xl md:text-4xl font-black tracking-tighter ${
+                  isDark ? 'text-white' : 'text-[#001f3f]'
+                }`}>
+                  Month of {selectedDay
+                    ? format(selectedDay, 'MMMM')
+                    : format(new Date(), 'MMMM')}
+                </h2>
+                <p className="text-xs font-black text-amber-500 uppercase tracking-[0.3em] opacity-80">
+                  Monthly Awareness Events
+                </p>
+              </div>
+
+              {/* Horizontal Scroll Container */}
+              <div
+                className="flex gap-4 overflow-x-auto pb-3"
+                style={{
+                  scrollbarWidth: 'none',
+                  msOverflowStyle: 'none',
+                  WebkitOverflowScrolling: 'touch',
+                }}
+              >
+                {monthlyHolidays.map((h, idx) => {
+                  // Strip the "(Monthly) " prefix for display
+                  const displayName = h.name.replace(/^\(Monthly\)\s*/i, '');
+                  const imgUrl = getHolidayImagePath(h.name);
+                  return (
+                    <MotionLink
+                      key={h.id}
+                      to={`/${h.date}/${getSlug(h.name)}`}
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.35, delay: idx * 0.05 }}
+                      whileHover={{ scale: 1.03, y: -2 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="relative shrink-0 rounded-[20px] overflow-hidden group shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+                      style={{ width: '180px', height: '220px' }}
+                    >
+                      {/* Background */}
+                      {imgUrl ? (
+                        <img
+                          src={imgUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        />
+                      ) : (
+                        <div className={`absolute inset-0 ${getCategoryGradient(h.categories)} transition-transform duration-700 group-hover:scale-110`} />
+                      )}
+
+                      {/* Dark overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+
+                      {/* Monthly badge */}
+                      <div className="absolute top-3 left-3">
+                        <span className="text-[9px] font-black uppercase tracking-widest bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">
+                          📅 Month
+                        </span>
+                      </div>
+
+                      {/* Name at bottom */}
+                      <div className="absolute bottom-0 left-0 right-0 p-3">
+                        <h5 className="!text-white font-black text-xs uppercase leading-tight line-clamp-3 drop-shadow-[0_2px_8px_rgba(0,0,0,1)]">
+                          {displayName}
+                        </h5>
+                      </div>
+                    </MotionLink>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
         </div>
       </div>
 
