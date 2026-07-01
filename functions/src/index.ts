@@ -357,12 +357,23 @@ export const midnightDealsSync = onSchedule({
     return;
   }
 
+  // Skip (Monthly) awareness months — they have no retail deals and cause API rate limit exhaustion
+  const monthlySkipped = activeHolidays.filter(h => h.startsWith("(Monthly)"));
+  const dealHolidays = activeHolidays.filter(h => !h.startsWith("(Monthly)"));
+  if (monthlySkipped.length > 0) {
+    console.log(`Skipping ${monthlySkipped.length} monthly awareness events (no retail deals): ${monthlySkipped.join(", ")}`);
+  }
+  if (dealHolidays.length === 0) {
+    console.log(`No deal-eligible holidays found for ${yyyyMmDd}. Exiting.`);
+    return;
+  }
+
   // Daily trivia is served via offline local fallback or pre-existing Firestore documents. No live API generation is run.
 
-  console.log(`Syncing content for ${activeHolidays.length} active holidays: ${activeHolidays.join(", ")}`);
+  console.log(`Syncing deals for ${dealHolidays.length} holidays: ${dealHolidays.join(", ")}`);
 
   let isFirst = true;
-  for (const holidayName of activeHolidays) {
+  for (const holidayName of dealHolidays) {
     if (!isFirst) {
       await new Promise(resolve => setTimeout(resolve, 3500));
     }
@@ -1007,11 +1018,18 @@ export const forceSyncDeals = onRequest({
       return;
     }
 
-    console.log(`Force-syncing deals for: ${activeHolidays.join(", ")} on date ${yyyyMmDd}`);
+    // Skip (Monthly) awareness months — they have no retail deals
+    const monthlySkipped = activeHolidays.filter((h: string) => h.startsWith("(Monthly)"));
+    const dealHolidays = activeHolidays.filter((h: string) => !h.startsWith("(Monthly)"));
+    if (monthlySkipped.length > 0) {
+      console.log(`Skipping ${monthlySkipped.length} monthly awareness events: ${monthlySkipped.join(", ")}`);
+    }
+
+    console.log(`Force-syncing deals for: ${dealHolidays.join(", ")} on date ${yyyyMmDd}`);
     const resultsSummary: string[] = [];
 
     let isFirst = true;
-    for (const holidayName of activeHolidays) {
+    for (const holidayName of dealHolidays) {
       if (!isFirst) {
         await new Promise(resolve => setTimeout(resolve, 3500));
       }
