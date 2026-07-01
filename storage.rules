@@ -1,0 +1,54 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ── Helper functions ────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email.lower() == "hparsonsmoney@gmail.com" ||
+        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidImage() {
+      return request.resource.contentType.matches('image/.*')
+          && request.resource.size < 10 * 1024 * 1024; // max 10 MB
+    }
+
+    // ── Holiday banner / custom images (admin only) ─────────────────────────
+    // Path: holiday-images/{filename}
+    match /holiday-images/{filename} {
+      // Anyone can read holiday images (used for public display)
+      allow read: if true;
+
+      // Only admins can upload or delete holiday images
+      allow write: if isAdmin() && isValidImage();
+      allow delete: if isAdmin();
+    }
+
+    // ── User celebration photos ─────────────────────────────────────────────
+    // Path: celebration-photos/{userId}/{filename}
+    match /celebration-photos/{userId}/{filename} {
+      // Public read for sharing / community feeds
+      allow read: if true;
+
+      // Owner can upload their own celebration photos (max 10 MB, image only)
+      allow write: if isSignedIn()
+                && request.auth.uid == userId
+                && isValidImage();
+
+      // Owner or admin can delete
+      allow delete: if isSignedIn()
+                 && (request.auth.uid == userId || isAdmin());
+    }
+
+    // ── Catch-all: deny everything else ────────────────────────────────────
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
