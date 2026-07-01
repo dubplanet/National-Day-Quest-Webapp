@@ -1518,7 +1518,8 @@ exports.sendTestPushNotification = (0, https_1.onRequest)({
 });
 const COIN_PACKAGES = [
     { id: 'pack_small', coins: 100, priceInCents: 99, title: 'Handful of Coins' },
-    { id: 'pack_large', coins: 200, priceInCents: 199, title: 'Treasure Chest' }
+    { id: 'pack_large', coins: 200, priceInCents: 199, title: 'Treasure Chest' },
+    { id: 'pack_bundle', coins: 600, priceInCents: 499, title: 'Treasure Sack' }
 ];
 exports.createCheckoutSession = (0, https_1.onRequest)({
     secrets: [stripeSecretKey],
@@ -1536,7 +1537,7 @@ exports.createCheckoutSession = (0, https_1.onRequest)({
         res.status(404).json({ error: "Package not found" });
         return;
     }
-    const stripeKey = stripeSecretKey.value();
+    const stripeKey = stripeSecretKey.value()?.trim();
     if (!stripeKey) {
         res.status(500).json({ error: "Stripe API Key is not configured." });
         return;
@@ -1581,8 +1582,8 @@ exports.stripeWebhook = (0, https_1.onRequest)({
     invoker: "public"
 }, async (req, res) => {
     const sig = req.headers["stripe-signature"];
-    const webhookSecret = stripeWebhookSecret.value();
-    const stripeKey = stripeSecretKey.value();
+    const webhookSecret = stripeWebhookSecret.value()?.trim();
+    const stripeKey = stripeSecretKey.value()?.trim();
     if (!stripeKey) {
         res.status(500).send("Stripe API key is not configured");
         return;

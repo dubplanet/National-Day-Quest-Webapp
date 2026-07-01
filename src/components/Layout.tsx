@@ -648,7 +648,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </AnimatePresence>
 
         {/* Settings Modal */}
-        <SettingsModal isOpen={showSettingsModal} onClose={() => setShowSettingsModal(false)} />
+        <SettingsModal 
+          isOpen={showSettingsModal} 
+          onClose={() => setShowSettingsModal(false)} 
+          onOpenCoinShop={() => setShowCoinShop(true)}
+        />
 
       </div>
     </div>

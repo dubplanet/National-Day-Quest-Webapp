@@ -274,7 +274,7 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
 
         {/* Tab content switcher */}
         {activeTab === 'packages' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto py-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto py-4">
             {isNative && (
               <div className="col-span-full p-5 bg-amber-500/10 border border-amber-500/30 rounded-3xl text-xs font-black text-amber-400 uppercase tracking-widest text-center flex flex-col items-center gap-2">
                 <span>⚠️ Native Mobile Restrict</span>
@@ -294,11 +294,18 @@ export const CoinShop: React.FC<CoinShopProps> = ({ onClose }) => {
                   }`}
                 >
                   <div className="space-y-4">
-                    {pkg.popular && (
-                      <span className="inline-block w-fit bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
-                        Most Popular
-                      </span>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {pkg.popular && (
+                        <span className="inline-block w-fit bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
+                          Most Popular
+                        </span>
+                      )}
+                      {pkg.bonusText && (
+                        <span className="inline-block w-fit bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-full shadow-md">
+                          {pkg.bonusText}
+                        </span>
+                      )}
+                    </div>
                     
                     <div className="flex items-center justify-between">
                       <h3 className="text-xl font-black text-white uppercase tracking-tight">{pkg.title}</h3>

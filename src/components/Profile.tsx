@@ -4,7 +4,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, updateDoc, collection, query, where, getDocs, orderBy, arrayUnion, arrayRemove, increment, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { Post, PersonalEvent } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
-import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles, Shield, Camera, Edit, Star, Settings } from 'lucide-react';
+import { User, MapPin, Heart, Share2, Save, Tag, Plus, X, Flame, Calendar, Gift, Cake, Bell, Trash2, Mail, BellRing, PartyPopper, MessageCircle, LinkIcon, Trophy, Sparkles, Shield, Camera, Edit, Star, Settings, ShoppingBag } from 'lucide-react';
 import { AdminDashboard } from './AdminDashboard';
 import { CelebrationItinerary } from './CelebrationItinerary';
 import { Toast } from './Toast';
@@ -639,15 +639,23 @@ export const ProfileDashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mb-8 w-full max-w-2xl mx-auto px-4">
         <button
           onClick={() => setShowEditProfileModal(true)}
-          className={`w-full ${isAdmin ? 'sm:w-1/3' : 'sm:w-1/2'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
+          className={`w-full ${isAdmin ? 'sm:w-1/4' : 'sm:w-1/3'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
         >
           <User className="w-5 h-5 text-indigo-500 group-hover:scale-110 transition-transform" />
           Edit Profile
         </button>
 
         <button
+          onClick={() => setShowCoinShop(true)}
+          className={`w-full ${isAdmin ? 'sm:w-1/4' : 'sm:w-1/3'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
+        >
+          <ShoppingBag className="w-5 h-5 text-amber-500 group-hover:scale-110 transition-transform animate-pulse" />
+          Shop
+        </button>
+
+        <button
           onClick={() => setShowAppSettingsModal(true)}
-          className={`w-full ${isAdmin ? 'sm:w-1/3' : 'sm:w-1/2'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
+          className={`w-full ${isAdmin ? 'sm:w-1/4' : 'sm:w-1/3'} h-16 bg-white border-2 border-slate-900/5 rounded-[2rem] flex items-center justify-center gap-4 text-slate-900 font-black text-sm uppercase tracking-[0.2em] hover:bg-slate-50 transition-all shadow-sm group`}
         >
           <Settings className="w-5 h-5 text-slate-500 group-hover:rotate-45 transition-transform" />
           Settings
@@ -656,10 +664,10 @@ export const ProfileDashboard: React.FC = () => {
         {isAdmin && (
           <button
             onClick={() => setShowAdminModal(true)}
-            className="w-full sm:w-1/3 h-16 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-[2rem] flex items-center justify-center gap-4 font-black text-sm uppercase tracking-[0.2em] hover:shadow-lg hover:shadow-emerald-500/20 transition-all border-none group"
+            className="w-full sm:w-1/4 h-16 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-[2rem] flex items-center justify-center gap-4 font-black text-sm uppercase tracking-[0.2em] hover:shadow-lg hover:shadow-emerald-500/20 transition-all border-none group"
           >
             <Shield className="w-5 h-5 text-emerald-200 group-hover:scale-110 group-hover:rotate-12 transition-transform" />
-            Admin Portal
+            Admin
           </button>
         )}
       </div>
@@ -1376,7 +1384,11 @@ export const ProfileDashboard: React.FC = () => {
       </AnimatePresence>
 
       {/* App Settings Modal */}
-      <SettingsModal isOpen={showAppSettingsModal} onClose={() => setShowAppSettingsModal(false)} />
+      <SettingsModal 
+        isOpen={showAppSettingsModal} 
+        onClose={() => setShowAppSettingsModal(false)} 
+        onOpenCoinShop={() => setShowCoinShop(true)}
+      />
 
       <AnimatePresence>
         {showEventModal && (

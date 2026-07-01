@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { X, Sun, Moon, Bell, Smartphone, Send, ShieldAlert, Sparkles, CheckCircle2, Share } from 'lucide-react';
+import { X, Sun, Moon, Bell, Smartphone, Send, ShieldAlert, Sparkles, CheckCircle2, Share, Coins } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { checkPushNotificationSupport, requestPushPermissionAndRegister, PushStatus } from '../services/pushNotificationService';
 import { doc, updateDoc, arrayRemove } from 'firebase/firestore';
@@ -28,9 +28,10 @@ function getIOSPushState(): 'ok' | 'needs-safari' | 'needs-install' | 'not-ios' 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpenCoinShop?: () => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onOpenCoinShop }) => {
   const { user } = useAuth();
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [pushStatus, setPushStatus] = useState<PushStatus>({ supported: false, permission: 'prompt', token: null });
@@ -271,6 +272,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               />
             </button>
           </div>
+
+          {/* Treasure Shop Section */}
+          {onOpenCoinShop && (
+            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-100/50 dark:border-slate-800/50 transition-all">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-amber-500/10 text-amber-500 rounded-xl">
+                  <Coins className="w-5 h-5 animate-pulse" />
+                </div>
+                <div className="text-left">
+                  <span className="block text-xs font-black text-slate-900 dark:text-white uppercase tracking-wide">
+                    Oasis Treasure Shop
+                  </span>
+                  <span className="block text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider mt-0.5">
+                    Unleash custom styles & boosts
+                  </span>
+                </div>
+              </div>
+              
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenCoinShop();
+                }}
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 cursor-pointer shadow-md shadow-amber-500/10"
+              >
+                Open Shop
+              </button>
+            </div>
+          )}
 
           {/* Push Notification Section */}
           <div className="flex flex-col gap-4 p-4 bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-100/50 dark:border-slate-800/50 transition-all">

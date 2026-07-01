@@ -70,11 +70,13 @@ export interface PurchasePackage {
   title: string;
   description: string;
   popular?: boolean;
+  bonusText?: string;
 }
 
 export const COIN_PACKAGES: PurchasePackage[] = [
   { id: 'pack_small', coins: 100, price: '$0.99', title: 'Handful of Coins', description: 'Perfect to recover a missed day or two.' },
-  { id: 'pack_large', coins: 200, price: '$1.99', title: 'Treasure Chest', description: 'Includes standard double boosters & badges!', popular: true }
+  { id: 'pack_large', coins: 200, price: '$1.99', title: 'Treasure Chest', description: 'Includes standard double boosters & badges!', popular: true },
+  { id: 'pack_bundle', coins: 600, price: '$4.99', title: 'Treasure Sack', description: 'Includes standard double boosters, custom badge & huge bonus!', bonusText: '100 Coin Bonus' }
 ];
 
 // Helper to update coins & configuration of local storage or Firestore
