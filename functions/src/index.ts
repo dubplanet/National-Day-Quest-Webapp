@@ -598,7 +598,7 @@ async function getHolidayContentForSEO(slug: string, holidayName: string, target
 export const serveDynamicMeta = onRequest({
   memory: "256MiB",
   cpu: 1,
-  minInstances: 0
+  minInstances: 1  // Keep 1 warm instance — eliminates cold-start blank page
 }, async (req, res) => {
   try {
     const filePath = path.join(__dirname, "../index.html");
@@ -1253,12 +1253,24 @@ export const generateOgImage = onRequest({
 
   try {
     const sharp = require("sharp");
-    // Fetch background image
-    const bgRes = await fetch(bgUrl);
-    if (!bgRes.ok) {
-      throw new Error(`Failed to fetch background image: ${bgRes.statusText}`);
+    // Fetch background image with a 4-second timeout to prevent hanging
+    const bgController = new AbortController();
+    const bgTimeout = setTimeout(() => bgController.abort(), 4000);
+    let bgBuffer: ArrayBuffer;
+    try {
+      const bgRes = await fetch(bgUrl, { signal: bgController.signal });
+      clearTimeout(bgTimeout);
+      if (!bgRes.ok) {
+        throw new Error(`Failed to fetch background image: ${bgRes.statusText}`);
+      }
+      bgBuffer = await bgRes.arrayBuffer();
+    } catch (fetchErr: any) {
+      clearTimeout(bgTimeout);
+      // If background image fetch times out or fails, return a gradient fallback JPEG
+      const fallbackSvg = `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#4f46e5"/><stop offset="100%" style="stop-color:#7c3aed"/></linearGradient></defs><rect width="1200" height="630" fill="url(#g)"/></svg>`;
+      bgBuffer = Buffer.from(fallbackSvg).buffer as ArrayBuffer;
+      console.warn("OG image bg fetch failed, using gradient fallback:", fetchErr.message);
     }
-    const bgBuffer = await bgRes.arrayBuffer();
 
     // Standard OG size
     const width = 1200;
