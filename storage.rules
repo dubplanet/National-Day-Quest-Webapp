@@ -10,7 +10,7 @@ service firebase.storage {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email.lower() == "hparsonsmoney@gmail.com" ||
-        firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+        firestore.exists(/databases/ai-studio-2b83eb33-5329-463e-a541-11b7bca1367a/documents/admins/$(request.auth.uid))
       );
     }
 
