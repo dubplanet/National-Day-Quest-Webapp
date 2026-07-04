@@ -140,3 +140,25 @@ export function getTimeRemaining(targetDateStr: string) {
     formatted: `${hh}:${mm}:${ss}`
   };
 }
+
+export function triggerFireworks() {
+  const duration = 6 * 1000;
+  const animationEnd = Date.now() + duration;
+
+  const interval: any = setInterval(function() {
+    const timeLeft = animationEnd - Date.now();
+
+    if (timeLeft <= 0) {
+      return clearInterval(interval);
+    }
+
+    confetti({
+      particleCount: 60,
+      spread: 120,
+      startVelocity: 35,
+      origin: { x: Math.random() * 0.8 + 0.1, y: Math.random() * 0.4 + 0.2 },
+      colors: ['#EF4444', '#FFFFFF', '#3B82F6', '#F59E0B', '#EAB308']
+    });
+  }, 350);
+}
+

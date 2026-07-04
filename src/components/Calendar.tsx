@@ -12,7 +12,7 @@ import { HolidayLogo } from './HolidayLogo';
 import { HeroSection } from './HeroSection';
 import { nationalRegistry } from '../data/nationalRegistry';
 import { floatingHolidays } from '../data/floatingHolidays';
-import { formatDateObjToMMDDYYYY, formatToMMDDYYYY, triggerConfetti, getTimeRemaining, getLocalTimeRemaining } from '../lib/utils';
+import { formatDateObjToMMDDYYYY, formatToMMDDYYYY, triggerConfetti, triggerFireworks, getTimeRemaining, getLocalTimeRemaining } from '../lib/utils';
 import { signInWithGoogle, db } from '../lib/firebase';
 import { doc, updateDoc, arrayUnion, collection, query, onSnapshot } from 'firebase/firestore';
 import { Toast } from './Toast';
@@ -76,6 +76,7 @@ export const CalendarView: React.FC = () => {
   const [isTodayQuestClaimed, setIsTodayQuestClaimed] = useState(false);
   const [shouldAnimateHero, setShouldAnimateHero] = useState(false);
   const [memorialDayCelebration, setMemorialDayCelebration] = useState(false);
+  const [independenceDayCelebration, setIndependenceDayCelebration] = useState(false);
   const [sharedEvent, setSharedEvent] = useState<{ name: string; date: string; type: string } | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [isAddingEvent, setIsAddingEvent] = useState(false);
@@ -180,6 +181,48 @@ export const CalendarView: React.FC = () => {
       return () => clearTimeout(timer);
     }
   }, [memorialDayCelebration]);
+
+  // Independence Day One-Time Celebration Logic
+  useEffect(() => {
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const currentMonth = today.getMonth();
+    const currentDay = today.getDate();
+
+    const isIndependenceDay = currentMonth === 6 && currentDay === 4;
+
+    // Check for test query param
+    const params = new URLSearchParams(window.location.search);
+    const isTest = params.get('test') === 'july-4th';
+
+    if (isTest || isIndependenceDay) {
+      const storageKey = `has_seen_independence_day_${currentYear}`;
+      const hasSeen = localStorage.getItem(storageKey);
+
+      if (isTest || !hasSeen) {
+        if (!isTest) {
+          localStorage.setItem(storageKey, 'true');
+        }
+        // Delay slightly for smooth page load/entrance transition
+        const timer = setTimeout(() => {
+          setIndependenceDayCelebration(true);
+          triggerFireworks();
+        }, 1000);
+
+        return () => clearTimeout(timer);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (independenceDayCelebration) {
+      const timer = setTimeout(() => {
+        setIndependenceDayCelebration(false);
+      }, 7000);
+      return () => clearTimeout(timer);
+    }
+  }, [independenceDayCelebration]);
+
   
   // Direct DOM Timer for Next Quest to completely prevent React re-renders & lower TBT
   useEffect(() => {
@@ -255,6 +298,11 @@ export const CalendarView: React.FC = () => {
     const dayStr = format(day, 'yyyy-MM-dd');
     const dayHolidays = holidaysByDate.get(dayStr) || [];
     return [...dayHolidays].sort((a, b) => {
+      const aIsIndy = a.name.toLowerCase() === "independence day";
+      const bIsIndy = b.name.toLowerCase() === "independence day";
+      if (aIsIndy && !bIsIndy) return -1;
+      if (!aIsIndy && bIsIndy) return 1;
+
       const aIsFather = a.name.toLowerCase() === "father's day";
       const bIsFather = b.name.toLowerCase() === "father's day";
       if (aIsFather && !bIsFather) return -1;
@@ -760,6 +808,25 @@ export const CalendarView: React.FC = () => {
               <span className="text-xl sm:text-3xl shrink-0 animate-bounce">🇺🇸</span>
               <span>Happy Memorial Day!</span>
               <span className="text-xl sm:text-3xl shrink-0 animate-bounce" style={{ animationDelay: '0.2s' }}>🇺🇸</span>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Independence Day Celebration Overlay */}
+      <AnimatePresence>
+        {independenceDayCelebration && (
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center pointer-events-none">
+            <motion.div
+              initial={{ opacity: 0, y: 80, scale: 0.8 }}
+              animate={{ opacity: 1, y: -60, scale: 1.25 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 2.0, ease: [0.16, 1, 0.3, 1] }}
+              className="text-lg sm:text-2xl md:text-3xl font-black bg-gradient-to-r from-red-500 via-white to-blue-500 bg-clip-text text-transparent drop-shadow-[0_2px_15px_rgba(255,255,255,0.45)] flex items-center gap-2 sm:gap-3 px-6 py-3.5 sm:px-8 sm:py-4.5 bg-slate-950/95 backdrop-blur-md rounded-full border-2 border-indigo-500/30 whitespace-nowrap shadow-[0_0_60px_rgba(239,68,68,0.35),_0_0_60px_rgba(59,130,246,0.35)] uppercase tracking-wider"
+            >
+              <span className="text-xl sm:text-3xl shrink-0 animate-bounce">🎆</span>
+              <span>Happy 4th of July!</span>
+              <span className="text-xl sm:text-3xl shrink-0 animate-bounce" style={{ animationDelay: '0.2s' }}>🎆</span>
             </motion.div>
           </div>
         )}

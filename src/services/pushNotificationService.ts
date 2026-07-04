@@ -168,7 +168,7 @@ export function setupForegroundNotificationListener(onNotification: (title: stri
             renotify: true,
             vibrate: [200, 100, 200],
             data: { url }
-          });
+          } as any);
         } catch (notifErr) {
           console.warn('Could not show foreground notification via SW:', notifErr);
         }

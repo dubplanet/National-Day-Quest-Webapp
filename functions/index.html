@@ -77,11 +77,11 @@
     <!-- Theme color for browser chrome (Android Chrome address bar) -->
     <meta name="theme-color" content="#4F46E5" />
     <meta name="msapplication-TileColor" content="#4F46E5" />
-    <script type="module" crossorigin src="/assets/index-rpc2clqB.js"></script>
+    <script type="module" crossorigin src="/assets/index-Df-Xbs7c.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DwYTkZMA.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-firebase-BstoZvBg.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-1Mshufcq.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-4ObCXLBI.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-BZx4NtgK.css">
   </head>
   <body>
 
@@ -90,6 +90,14 @@
       National Day Quest | Find What National Day It Is Today &amp; Celebrate Daily
     </h1>
     <div id="root">
+      <div id="app-loader" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#0A192F;gap:20px;">
+        <img src="/logo_transparent.png" alt="National Day Quest" style="width:72px;height:72px;border-radius:16px;box-shadow:0 0 40px rgba(79,70,229,0.4);" />
+        <div style="width:40px;height:40px;border:3px solid rgba(79,70,229,0.3);border-top-color:#4f46e5;border-radius:50%;animation:ndq-spin 0.75s linear infinite;"></div>
+        <p style="color:rgba(255,255,255,0.4);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;margin:0;">Loading Quest...</p>
+      </div>
+      <style>#app-loader{transition:opacity 0.3s ease;}@keyframes ndq-spin{to{transform:rotate(360deg);}}</style>
+    </div>
+    <noscript>
       <div style="max-width: 800px; margin: 40px auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1e293b; line-height: 1.6;">
         <h1 style="font-size: 36px; font-weight: 900; color: #0f172a; margin-bottom: 16px;">National Day Quest</h1>
         <p style="font-size: 18px; font-weight: 600; color: #4f46e5; margin-bottom: 24px;">Turn ordinary days Extraordinary</p>
@@ -107,7 +115,8 @@
           <a href="/terms" style="color: #4f46e5; text-decoration: none;">Terms of Service</a>
         </div>
       </div>
-    </div>
+    </noscript>
+
   </body>
 </html>
 
