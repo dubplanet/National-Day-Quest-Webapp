@@ -170,5 +170,13 @@
     { "store": "Country Time", "offer": "Printable $2 off coupon on any Country Time Lemonade mix at Walmart or Target — download at countrytime.com", "code": "No code needed", "expiration": "While supplies last", "link": "https://www.countrytime.com" },
     { "store": "Minute Maid", "offer": "$1 off coupon on any 2 Minute Maid Lemonade bottles or cartons at participating retailers", "code": "No code needed", "expiration": "Valid through the week", "link": "https://www.minutemaid.com" },
     { "store": "Amazon", "offer": "Shop Lemonade Dispensers, Citrus Juicers & Premium Lemonade Gift Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=lemonade+dispenser+citrus+juicer+kit" }
+  ],
+  "independence-day": [
+    { "store": "TGI Fridays", "offer": "Free dessert with the purchase of an entrée on July 4 for dine-in customers", "code": "No code needed", "expiration": "Valid July 4 only", "link": "https://www.tgifridays.com" },
+    { "store": "Grimaldi's", "offer": "18-inch Traditional Cheese Pizza for $17.76 from July 1 through July 5 at participating locations", "code": "No code needed", "expiration": "Expires July 5", "link": "https://www.grimaldis.com" },
+    { "store": "Chicken Salad Chick", "offer": "Purchase two Large Quick Chicks for $17.76 on July 3 and July 4 at participating locations", "code": "No code needed", "expiration": "Expires July 4", "link": "https://www.chickensaladchick.com" },
+    { "store": "Sonic", "offer": "America $2.50 menu including Red, White & Blue Slush Float through July 12", "code": "No code needed", "expiration": "Expires July 12", "link": "https://www.sonicdrivein.com" },
+    { "store": "Burger King", "offer": "$2.50 Whopper Jr. on July 4 only for Royal Perks members exclusively on the BK App or BK.com", "code": "Claim in App", "expiration": "Valid July 4 only", "link": "https://www.bk.com" },
+    { "store": "Krispy Kreme", "offer": "Free Original Glazed doughnut to customers who wear the country's colors in-store on July 4", "code": "No code needed", "expiration": "Valid July 4 only", "link": "https://www.krispykreme.com" }
   ]
 }
