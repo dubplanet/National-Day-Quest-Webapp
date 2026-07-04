@@ -4,7 +4,7 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
-const DEFAULT_URL = "https://my-project-1491456266657.web.app";
+const DEFAULT_URL = "https://nationaldayquest.com";
 const targetUrl = process.argv[2] || DEFAULT_URL;
 
 console.log(`\n🔍 [Deploy Verification] Fetching and verifying target URL: ${targetUrl}...`);
