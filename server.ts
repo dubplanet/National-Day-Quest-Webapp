@@ -444,7 +444,7 @@ async function startServer() {
             
             if (holiday) {
               title = `${holiday.name} | ${monthStr}/${dayStr}/${year} | National Day Quest`;
-              description = holiday.description || `Celebrate ${holiday.name} on ${monthStr}/${dayStr}/${year}. Complete daily trivia, explore live discounts, and form alliances to earn XP!`;
+              description = holiday.description || `Celebrate ${holiday.name} on ${monthStr}/${dayStr}/${year}. Complete daily trivia, explore fun history, and form alliances to earn XP!`;
               
               // 1. Try to fetch custom image from Firestore holiday_images
               try {
@@ -525,7 +525,7 @@ async function startServer() {
             // Date Hub URL
             const holidayNames = holidaysForDay.map(h => h.name).join(", ");
             if (holidayNames) {
-              description = `What national day is today? ${monthStr}/${dayStr}/${year} is: ${holidayNames}. Discover daily trivia, scan active deals, and join the quest!`;
+              description = `What national day is today? ${monthStr}/${dayStr}/${year} is: ${holidayNames}. Discover daily trivia, explore fun history, and join the quest!`;
             }
             
             schemaData = {
@@ -551,7 +551,7 @@ async function startServer() {
                     "name": "What national day is today?",
                     "acceptedAnswer": {
                       "@type": "Answer",
-                      "text": `${monthStr}/${dayStr}/${year} is ${holidayNames || 'not populated yet'}. Join the quest to solve trivia and claim discounts!`
+                      "text": `${monthStr}/${dayStr}/${year} is ${holidayNames || 'not populated yet'}. Join the quest to solve trivia and earn badges!`
                     }
                   }]
                 }

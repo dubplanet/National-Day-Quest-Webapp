@@ -16,25 +16,13 @@ Make sure the JSON conforms strictly to the following schema:
   "categories": ["CategoryName1", "CategoryName2"],
   "emoji": "🎈",
   "themeGradient": "sunset",
-  "isFoodDeal": false,
-  "isRetailDeal": false,
   "isFreeEvent": false,
   "isKidFriendly": false,
   "history": "## Historical Significance of [Holiday Name]\\n\\n[Provide 1-2 paragraphs detailing the actual historical origins, when it started, who founded it, and why it was created. Make sure it is specific, real, and historically accurate for this holiday.]\\n\\n## Evolution and Modern Commemoration\\n\\n[Provide 1 paragraph detailing how it is celebrated today, and the social media or community activities involved.]\\n\\n## Facts & General Observations\\n\\n- [Fact 1 about the holiday]\\n- [Fact 2 about the holiday]\\n- [Fact 3 about the holiday]",
-  "fact": "A single, short, and surprising fun fact about this holiday.",
-  "deals": [
-    {
-      "store": "Brand name",
-      "offer": "Detailed offer description",
-      "code": "PROMO10" or "No code needed",
-      "type": "online"
-    }
-  ]
+  "fact": "A single, short, and surprising fun fact about this holiday."
 }
 
 Available gradients are: "sunset" | "emerald" | "rose" | "steel" | "amber" | "indigo".
-Deals are optional. Only include deals if there are real or highly probable traditional promotional discounts associated with this day (e.g. food deals on food days).
-For deal types, you must use one of: "online" | "in-store" | "app-only".
 Make sure the "history" and "fact" fields are completely real, specific to this holiday, and do NOT contain generic boilerplate or placeholder text.`;
 
   const userPrompt = `The holiday name is: "${name}".
@@ -80,18 +68,10 @@ Please generate up-to-date and accurate information for this holiday.`;
       categories: parsed.categories || ['General'],
       emoji: parsed.emoji || '🎉',
       themeGradient: parsed.themeGradient || 'steel',
-      isFoodDeal: !!parsed.isFoodDeal,
-      isRetailDeal: !!parsed.isRetailDeal,
       isFreeEvent: !!parsed.isFreeEvent,
       isKidFriendly: !!parsed.isKidFriendly,
       history: parsed.history || '',
-      fact: parsed.fact || '',
-      deals: Array.isArray(parsed.deals) ? parsed.deals.map((deal: any) => ({
-        store: deal.store || '',
-        offer: deal.offer || '',
-        code: deal.code || 'No code needed',
-        type: ['online', 'in-store', 'app-only'].includes(deal.type) ? deal.type : 'online'
-      })) : []
+      fact: parsed.fact || ''
     };
   } catch (err: any) {
     console.error('Failed to generate holiday details with DeepSeek:', err);

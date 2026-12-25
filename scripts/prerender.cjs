@@ -89,7 +89,6 @@ function markdownToHtml(md) {
 // Global caching structures for Firestore data
 const factsMap = {};
 const historyMap = {};
-const dealsMap = {};
 const calendarsMap = {};
 const holidayImagesMap = {};
 
@@ -264,15 +263,6 @@ async function loadFirestoreData() {
       historyMap[docId] = data.text;
     });
     console.log(`✓ Preloaded ${Object.keys(historyMap).length} histories.`);
-
-    console.log("Preloading all holiday deals...");
-    const dealsDocs = await fetchCollectionRest('holiday_deals');
-    dealsDocs.forEach(doc => {
-      const docId = doc.name.split('/').pop();
-      const data = unwrapDocument(doc);
-      dealsMap[docId] = data.deals || [];
-    });
-    console.log(`✓ Preloaded ${Object.keys(dealsMap).length} deals.`);
 
     console.log("Preloading all custom holiday images...");
     try {

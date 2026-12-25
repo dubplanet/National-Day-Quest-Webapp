@@ -130,10 +130,30 @@
     { "store": "Whole Foods Market", "offer": "Prime members save $1 off per pint of organic blueberries — in-store and Amazon Fresh", "code": "Prime Savings", "expiration": "Valid July 11–13", "link": "https://www.wholefoodsmarket.com" },
     { "store": "Amazon", "offer": "Shop Freeze-Dried Blueberries, Blueberry Supplements & Jam-Making Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=blueberry+freeze+dried+supplement+jam" }
   ],
+  "national-blueberry-muffin-day": [
+    { "store": "McDonald's", "offer": "Buy a McCafé beverage, get a Blueberry Muffin free in the app", "code": "Claim in App", "expiration": "Valid July 11 only", "link": "https://www.mcdonalds.com" },
+    { "store": "Dunkin'", "offer": "Get a Blueberry Muffin for $1 with any medium or large beverage purchase", "code": "No code needed", "expiration": "Valid July 11 only", "link": "https://www.dunkindonuts.com" },
+    { "store": "Starbucks", "offer": "Earn 3x Stars on Blueberry Muffins or Blueberry Scones", "code": "Claim in App", "expiration": "Valid July 11 only", "link": "https://www.starbucks.com" },
+    { "store": "Amazon", "offer": "Shop Blueberry Muffin Mixes, Muffin Pans & Baking Supplies", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=blueberry+muffin+mix+baking+pan" }
+  ],
   "national-7-eleven-day": [
     { "store": "7-Eleven", "offer": "Free small Slurpee for all customers — no purchase necessary at participating stores in-person", "code": "No code needed", "expiration": "Valid July 11 only", "link": "https://www.7-eleven.com" },
     { "store": "7-Eleven", "offer": "7Rewards members get a free Big Gulp drink upgrade with any food purchase via the 7-Eleven app", "code": "Claim in App", "expiration": "Valid July 11 only", "link": "https://www.7-eleven.com" },
     { "store": "7-Eleven", "offer": "Buy one hot food item and get a second one free at participating 7-Eleven locations", "code": "No code needed", "expiration": "Valid July 11 only", "link": "https://www.7-eleven.com" }
+  ],
+  "national-mojito-day": [
+    { "store": "DoorDash", "offer": "$5 off specialty Mojito cocktails or mixers from local participating restaurants", "code": "MOJITOTIME", "expiration": "Valid July 11 only", "link": "https://www.doordash.com" },
+    { "store": "Total Wine & More", "offer": "10% off select white rums and Mojito cocktail mixers online or in-store", "code": "RUMMOJITO", "expiration": "Expires July 13", "link": "https://www.totalwine.com" },
+    { "store": "Amazon", "offer": "Shop Mojito Muddlers, Cocktail Shaker Sets & Mint Growing Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=mojito+muddler+cocktail+shaker+set" }
+  ],
+  "all-american-pet-photo-day": [
+    { "store": "Shutterfly", "offer": "Get a free 8x10 cardstock photo print of your pet", "code": "PETPHOTO", "expiration": "Valid July 11 only", "link": "https://www.shutterfly.com" },
+    { "store": "Chewy", "offer": "Save 15% off custom personalized pet tags, frames, and photo gifts", "code": "PETLOVE15", "expiration": "Expires July 13", "link": "https://www.chewy.com" },
+    { "store": "Amazon", "offer": "Shop Pet Photography Backdrops, Phone Mounts & Treats", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=pet+photography+phone+mount+treats" }
+  ],
+  "national-cheer-up-the-lonely-day": [
+    { "store": "1-800-Flowers", "offer": "Save $10 off cheerful flower arrangements and sympathy baskets", "code": "CHEERUP10", "expiration": "Expires July 12", "link": "https://www.1800flowers.com" },
+    { "store": "Amazon", "offer": "Shop Greeting Cards, Gift Baskets & Cheer Up Gifts", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=cheer+up+gift+basket+greeting+card" }
   ],
   "national-ice-cream-day": [
     { "store": "Baskin-Robbins", "offer": "Free single scoop ice cream for all guests — no purchase necessary at participating locations", "code": "No code needed", "expiration": "Third Sunday of July only", "link": "https://www.baskinrobbins.com" },
@@ -178,5 +198,36 @@
     { "store": "Sonic", "offer": "America $2.50 menu including Red, White & Blue Slush Float through July 12", "code": "No code needed", "expiration": "Expires July 12", "link": "https://www.sonicdrivein.com" },
     { "store": "Burger King", "offer": "$2.50 Whopper Jr. on July 4 only for Royal Perks members exclusively on the BK App or BK.com", "code": "Claim in App", "expiration": "Valid July 4 only", "link": "https://www.bk.com" },
     { "store": "Krispy Kreme", "offer": "Free Original Glazed doughnut to customers who wear the country's colors in-store on July 4", "code": "No code needed", "expiration": "Valid July 4 only", "link": "https://www.krispykreme.com" }
+  ],
+  "national-pi-a-colada-day": [
+    { "store": "Bacardi", "offer": "20% off Piña Colada mixers and select rums", "code": "BACARDICOLADA", "expiration": "Valid July 10 only", "link": "https://www.bacardi.com" },
+    { "store": "Caribe Hilton", "offer": "Special Piña Colada tasting promotions at the birthplace of the cocktail in San Juan, Puerto Rico", "code": "No code needed", "expiration": "Valid July 10 only", "link": "https://www.hilton.com" },
+    { "store": "DoorDash", "offer": "$10 Off tropical cocktails & food delivery orders of $15+", "code": "COLADAFREE", "expiration": "Valid July 10 only", "link": "https://www.doordash.com" },
+    { "store": "Amazon", "offer": "Shop Piña Colada Blenders, Cocktail Shaker Sets & Drink Glassware", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=pina+colada+blender+cocktail+set" }
+  ],
+  "national-kitten-day": [
+    { "store": "Chewy", "offer": "Save 20% off your first autoship order of kitten food, formula, litter & toys", "code": "KITTENSAVE", "expiration": "Expires July 12", "link": "https://www.chewy.com" },
+    { "store": "Petco", "offer": "Get a $10 voucher towards kitten vaccinations and wellness checkups at Vetco clinics", "code": "Claim in App", "expiration": "Expires July 15", "link": "https://www.petco.com" },
+    { "store": "PetSmart", "offer": "Free kitten starter kit containing coupons & treats upon showing proof of shelter adoption", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.petsmart.com" },
+    { "store": "Amazon", "offer": "Shop Kitten Collars, Cat Trees, Scratching Posts & Interactive Toys", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=kitten+collar+cat+tree+toys" }
+  ],
+  "national-teddy-bear-picnic-day": [
+    { "store": "Build-A-Bear Workshop", "offer": "Buy One Get One 50% Off select classic teddy bears & picnic accessories", "code": "BEARBOGO", "expiration": "Expires July 11 at 11:59 PM", "link": "https://www.buildabear.com" },
+    { "store": "Target", "offer": "15% off outdoor picnic blankets, baskets, and snack coolers with Target Circle", "code": "Claim in App", "expiration": "Expires July 11", "link": "https://www.target.com" },
+    { "store": "Amazon", "offer": "Shop Soft Teddy Bears, Plush Toys & Outdoor Picnic Set Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=teddy+bear+plush+picnic+basket" }
+  ],
+  "chronic-disease-day": [
+    { "store": "CVS Pharmacy", "offer": "$5 off blood pressure monitors, glucose meters, and chronic health management items", "code": "CVSHEALTH5", "expiration": "Expires July 12", "link": "https://www.cvs.com" },
+    { "store": "Walgreens", "offer": "Free in-store health screenings and consultations for chronic conditions on July 10", "code": "No code needed", "expiration": "Valid July 10 only", "link": "https://www.walgreens.com" },
+    { "store": "Amazon", "offer": "Shop Blood Pressure Monitors, Fitness Trackers & Chronic Disease Health Books", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=blood+pressure+monitor+health+tracker" }
+  ],
+  "collector-car-appreciation-day": [
+    { "store": "AutoZone", "offer": "15% off all premium car wash kits, waxes, polishes & detailing accessories", "code": "AUTOVALUE15", "expiration": "Expires July 12", "link": "https://www.autozone.com" },
+    { "store": "Advance Auto Parts", "offer": "20% off all motor oils, filters, and car cover orders of $30+ online", "code": "CARVALUE20", "expiration": "Expires July 12", "link": "https://www.advanceautoparts.com" },
+    { "store": "Amazon", "offer": "Shop Diecast Collector Cars, Car Covers & Auto Detailing Kits", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=diecast+collector+cars+car+cover" }
+  ],
+  "national-clerihew-day": [
+    { "store": "Barnes & Noble", "offer": "10% off all classic poetry collections, rhyming dictionaries, and writing notebooks online", "code": "POETRY10", "expiration": "Expires July 12", "link": "https://www.barnesandnoble.com" },
+    { "store": "Amazon", "offer": "Shop Poetry Anthology Books, Rhyming Dictionaries & Journal Notebooks", "code": "No code needed", "expiration": "Ongoing promotion", "link": "https://www.amazon.com/s?k=poetry+books+rhyming+dictionary" }
   ]
 }

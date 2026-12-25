@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Share2, X, Pizza, MapPin, Tag, Zap, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check, Upload, Trash, Move, Trophy } from 'lucide-react';
+import { Sparkles, Share2, X, Pizza, MapPin, Link as LinkIcon, MessageCircle, Camera, Calendar, BellRing, BellCheck, Handshake, Copy, Check, Upload, Trash, Move, Trophy } from 'lucide-react';
 import { isToday, differenceInHours, startOfDay } from 'date-fns';
-import { useNavigate } from 'react-router-dom';
 import { Holiday } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { getHolidayFacts, fetchRealTimeDeals, getHolidayHistory } from '../services/geminiService';
+import { getHolidayFacts, getHolidayHistory } from '../services/geminiService';
 import { CelebrationItinerary } from './CelebrationItinerary';
 import { ReminderModal } from './ReminderModal';
 import { Toast } from './Toast';
@@ -52,7 +51,6 @@ interface HolidayDetailProps {
 
 export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }) => {
   const { user, profile, isAdmin } = useAuth();
-  const navigate = useNavigate();
   const modalRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -68,9 +66,6 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
   const [holidayHistory, setHolidayHistory] = useState<string>('');
   const [loadingAi, setLoadingAi] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [realTimeDeals, setRealTimeDeals] = useState<any[]>([]);
-  const [fetchingDeals, setFetchingDeals] = useState(false);
-  const [dealsFetched, setDealsFetched] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showItinerary, setShowItinerary] = useState(false);
   const [showReminder, setShowReminder] = useState(false);
@@ -317,159 +312,6 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
       setSavingPosition(false);
     }
   };
-
-  useEffect(() => {
-    let active = true;
-    const isFutureHoliday = getTimeRemaining(holiday.date).total > 0;
-
-    const loadAndFetchDeals = async () => {
-      // 1. Check cached deals in localStorage first to keep load times instant (bypass for admin to allow testing edits)
-      const cachedDealsStr = !isAdmin ? localStorage.getItem(`ndq_deals_${holiday.id}`) : null;
-      if (cachedDealsStr) {
-        try {
-          const parsed = JSON.parse(cachedDealsStr);
-          let deals: any[] = [];
-          let isFresh = false;
-
-          if (Array.isArray(parsed)) {
-            // Old format doesn't have metadata, force eviction so fresh Kimi deals are fetched
-            localStorage.removeItem(`ndq_deals_${holiday.id}`);
-          } else if (parsed && parsed.deals && parsed.date === holiday.date) {
-            // New format - check if it was cached today AND has real (non-placeholder) deals
-            const cachedDate = new Date(parsed.timestamp).toDateString();
-            const todayDate = new Date().toDateString();
-            const hasRealDeals = Array.isArray(parsed.deals) && parsed.deals.length > 0 && !parsed.deals[0].isPlaceholder;
-            if (cachedDate === todayDate && hasRealDeals) {
-              deals = parsed.deals;
-              isFresh = true;
-            } else if (!hasRealDeals) {
-              // Evict stale placeholder cache so we can retry Firestore
-              localStorage.removeItem(`ndq_deals_${holiday.id}`);
-            }
-          }
-
-          if (isFresh && deals.length > 0) {
-            if (active) {
-              setRealTimeDeals(deals);
-              setDealsFetched(true);
-            }
-            return;
-          }
-        } catch (e) {
-          console.error("Error parsing cached deals", e);
-        }
-      }
-
-      // 2. Load holiday.deals as immediate fallback if present!
-      if (holiday.deals && holiday.deals.length > 0) {
-        if (active) {
-          setRealTimeDeals(holiday.deals);
-        }
-      } else {
-        if (active) {
-          setRealTimeDeals([]);
-        }
-      }
-
-      // 3. If not cached in localStorage, automatically load from Firestore or retrieve from Gemini
-      if (!isFutureHoliday) {
-        if (active) {
-          setFetchingDeals(true);
-        }
-        try {
-          const deals = await fetchRealTimeDeals(holiday.name, holiday.date, holiday.categories, holiday.isFoodDeal, holiday.isRetailDeal);
-          if (active) {
-            setRealTimeDeals(deals);
-            setDealsFetched(true);
-            // Only cache real (non-placeholder) deals in localStorage
-            const hasRealDeals = deals.length > 0 && !deals[0].isPlaceholder;
-            if (hasRealDeals) {
-              localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify({
-                deals,
-                date: holiday.date,
-                timestamp: Date.now()
-              }));
-            }
-          }
-        } catch (err) {
-          console.error("Error fetching deals automatically:", err);
-          if (active) {
-            setDealsFetched(true);
-          }
-        } finally {
-          if (active) {
-            setFetchingDeals(false);
-          }
-        }
-      } else {
-        if (active) {
-          setDealsFetched(false);
-        }
-      }
-    };
-
-    loadAndFetchDeals();
-
-    // Auto-retry polling: if deals are still placeholder for today's holiday,
-    // re-poll Firestore every 60 seconds (up to 10 times) in case the Cloud
-    // Function finishes writing after the initial load.
-    const todayEST = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-    const isToday = holiday.date === todayEST;
-
-    let retryCount = 0;
-    const maxRetries = 10;
-    let retryInterval: ReturnType<typeof setInterval> | null = null;
-
-    if (isToday && !isFutureHoliday) {
-      retryInterval = setInterval(async () => {
-        if (!active) {
-          if (retryInterval) clearInterval(retryInterval);
-          return;
-        }
-        // Check current state of deals — if we already have real deals, stop
-        const cachedStr = localStorage.getItem(`ndq_deals_${holiday.id}`);
-        if (cachedStr) {
-          try {
-            const parsed = JSON.parse(cachedStr);
-            if (parsed?.deals?.length > 0 && !parsed.deals[0].isPlaceholder) {
-              if (retryInterval) clearInterval(retryInterval);
-              return;
-            }
-          } catch { /* ignore */ }
-        }
-
-        retryCount++;
-        if (retryCount >= maxRetries) {
-          if (retryInterval) clearInterval(retryInterval);
-          return;
-        }
-
-        try {
-          const freshDeals = await fetchRealTimeDeals(holiday.name, holiday.date, holiday.categories, holiday.isFoodDeal, holiday.isRetailDeal);
-          const hasRealDeals = freshDeals.length > 0 && !freshDeals[0].isPlaceholder;
-          if (hasRealDeals && active) {
-            setRealTimeDeals(freshDeals);
-            setDealsFetched(true);
-            localStorage.setItem(`ndq_deals_${holiday.id}`, JSON.stringify({
-              deals: freshDeals,
-              date: holiday.date,
-              timestamp: Date.now()
-            }));
-            if (retryInterval) clearInterval(retryInterval);
-          }
-        } catch (retryErr) {
-          console.warn(`Deals retry ${retryCount}/${maxRetries} failed:`, retryErr);
-        }
-      }, 60_000);
-    }
-
-    return () => {
-      active = false;
-      if (retryInterval) clearInterval(retryInterval);
-    };
-
-  }, [holiday.id, holiday.name, holiday.date, holiday.deals]);
-
 
   useEffect(() => {
     const isFutureHoliday = getTimeRemaining(holiday.date).total > 0;
@@ -830,15 +672,6 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
         <div className="h-12 w-32 bg-slate-100 rounded-2xl" />
         <div className="h-12 w-36 bg-slate-100 rounded-2xl" />
         <div className="h-12 w-40 bg-slate-100 rounded-2xl" />
-      </div>
-
-      {/* Deals Skeleton */}
-      <div className="space-y-4 shrink-0">
-        <div className="h-5 bg-slate-200 rounded w-1/4" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="h-36 bg-slate-100/50 rounded-2xl border border-slate-100/50" />
-          <div className="h-36 bg-slate-100/50 rounded-2xl border border-slate-100/50" />
-        </div>
       </div>
     </div>
   );
@@ -1396,9 +1229,9 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                 </div>
               </div>
 
-              {/* Real-time Deals Container */}
-              <div className="pt-2">
-                {isFuture ? (
+              {/* Upcoming Quest Countdown */}
+              {isFuture && (
+                <div className="pt-2">
                   <div className="bg-slate-900 rounded-[2.5rem] p-8 md:p-10 text-center relative overflow-hidden group">
                     <div className="absolute inset-0 opacity-[0.02] font-mono text-[8rem] font-black pointer-events-none select-none whitespace-nowrap overflow-hidden flex items-center">
                       {Array(10).fill('UNLOCKING ').join('')}
@@ -1411,7 +1244,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                       </div>
 
                       <div className="py-6 border-y border-white/10">
-                        <p className="text-white/40 font-black text-[8px] uppercase tracking-[0.3em] mb-2">Deals Unlock In</p>
+                        <p className="text-white/40 font-black text-[8px] uppercase tracking-[0.3em] mb-2">Quest Unlocks In</p>
                         <motion.div
                           className="font-mono text-4xl md:text-6xl font-black text-white tabular-nums tracking-tighter flex items-center justify-center"
                         >
@@ -1434,148 +1267,8 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                       )}
                     </div>
                   </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Tag className="w-4 h-4 text-amber-500" />
-                        <h3 className="font-black text-lg text-slate-900 tracking-tight uppercase">Real-time Quest Deals</h3>
-                      </div>
-                    </div>
-
-                    <p className="text-[9px] md:text-[10px] text-slate-400 font-bold mb-4 italic leading-relaxed">
-                      Disclaimer: Deals, products, and promo codes are AI-generated or curated from public sources. Some links in this section are affiliate links, meaning we may earn a commission if you make a purchase at no extra cost to you. National Day Quest is not responsible for expired offers, incorrect promo codes, or pricing errors. Please verify all offers directly with the merchant before use.
-                    </p>                    {fetchingDeals ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {[1, 2, 3, 4].map(i => (
-                          <div key={i} className="p-6 rounded-[2rem] bg-slate-50 border-2 border-slate-100/50 animate-pulse flex flex-col justify-between h-36">
-                            <div>
-                              <div className="flex justify-between items-start mb-3">
-                                <div className="h-3 bg-slate-200 rounded-full w-24" />
-                                <div className="h-4 bg-slate-200 rounded-full w-16" />
-                              </div>
-                              <div className="space-y-2">
-                                <div className="h-3 bg-slate-200 rounded-full w-full" />
-                                <div className="h-3 bg-slate-200 rounded-full w-5/6" />
-                              </div>
-                            </div>
-                            <div className="h-9 bg-slate-200 rounded-xl w-full mt-4" />
-                          </div>
-                        ))}
-                      </div>
-                    ) : realTimeDeals.length > 0 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {realTimeDeals.map((deal, idx) => {
-                          const link = deal.link || `https://www.google.com/search?q=${encodeURIComponent(deal.store + ' ' + (deal.offer || '') + ' deals')}`;
-                          return (
-                            <motion.div
-                              key={idx}
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              whileHover={!deal.isPlaceholder ? { y: -5, scale: 1.02 } : undefined}
-                              onMouseMove={(e) => {
-                                if (deal.isPlaceholder) return;
-                                const rect = e.currentTarget.getBoundingClientRect();
-                                const x = e.clientX - rect.left;
-                                const y = e.clientY - rect.top;
-                                e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
-                                e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
-                              }}
-                              className={`p-5 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between ${
-                                deal.isPlaceholder
-                                  ? 'bg-slate-950/40 border-slate-800/80 shadow-none col-span-full'
-                                  : 'bg-gradient-to-br from-slate-900 to-slate-800 border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.1)] hover:shadow-[0_0_25px_rgba(245,158,11,0.3)] group'
-                              }`}
-                            >
-                              {/* Card Glare Effect */}
-                              {!deal.isPlaceholder && (
-                                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-0"
-                                     style={{
-                                       background: 'radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.06), transparent 40%)'
-                                     }} />
-                              )}
-
-                              <div className="relative z-10">
-                                <div className="flex justify-between items-start mb-2">
-                                  <span className={`font-black uppercase text-[10px] tracking-widest drop-shadow-md flex flex-wrap items-center gap-1 ${deal.isPlaceholder ? 'text-slate-400' : 'text-white'}`}>
-                                    <span>{deal.store}</span>
-                                    {((deal.store || '').toLowerCase().includes('amazon') || (link || '').toLowerCase().includes('amazon')) && (
-                                      <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-[2px] rounded text-[7px] tracking-[0.15em] font-black leading-none">
-                                        AFFILIATE LINK
-                                      </span>
-                                    )}
-                                  </span>
-                                  {deal.expiration && !(
-                                    ((deal.store || '').toLowerCase().includes('amazon') || (link || '').toLowerCase().includes('amazon')) &&
-                                    deal.expiration.toLowerCase().trim() === 'today only'
-                                  ) && (
-                                    <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase shadow-sm ${deal.isPlaceholder ? 'text-slate-300 bg-slate-800' : 'text-amber-900 bg-gradient-to-r from-amber-400 to-amber-500'}`}>
-                                      {deal.expiration}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className={`font-bold text-xs sm:text-sm leading-snug ${deal.isPlaceholder ? 'text-slate-400 mb-0' : 'text-slate-300 group-hover:text-white transition-colors mb-5'}`}>
-                                  {deal.offer}
-                                </p>
-                              </div>
-                              {!deal.isPlaceholder && (
-                                <div className="flex items-center gap-2 mt-auto relative z-10">
-                                  <MagneticButton
-                                    onClick={() => {
-                                      triggerConfetti();
-                                      setToast({ message: 'Loot claimed successfully!', type: 'success', duration: 1500 });
-                                      if (deal.code === 'BURGERQUEST') {
-                                        localStorage.setItem('unlocked_badge_burger_meister', 'true');
-                                        setShowHamburgerCelebration(true);
-                                        setTimeout(() => {
-                                          onClose();
-                                          navigate('/profile');
-                                        }, 2500);
-                                      } else {
-                                        window.open(link, '_blank', 'noopener,noreferrer');
-                                      }
-                                    }}
-                                    className="flex-grow py-3 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white rounded-xl text-[10px] font-black uppercase text-center tracking-widest shadow-[0_0_15px_rgba(124,58,237,0.4)] hover:shadow-[0_0_20px_rgba(124,58,237,0.6)] transition-all cursor-pointer"
-                                  >
-                                    Claim Loot
-                                  </MagneticButton>
-                                  {deal.code && deal.code !== "No code needed" && (
-                                    <MagneticButton
-                                      onClick={() => {
-                                        navigator.clipboard.writeText(deal.code);
-                                        setToast({ message: `Code "${deal.code}" copied!`, type: 'success', duration: 1500 });
-                                        if (deal.code === 'BURGERQUEST') {
-                                          localStorage.setItem('unlocked_badge_burger_meister', 'true');
-                                          setShowHamburgerCelebration(true);
-                                          triggerConfetti();
-                                          setTimeout(() => {
-                                            onClose();
-                                            navigate('/profile');
-                                          }, 2500);
-                                        }
-                                      }}
-                                      className="px-4 py-3 bg-slate-950/80 border border-slate-700 hover:border-amber-400 text-amber-400 rounded-xl text-[10px] font-mono font-black transition-all flex items-center gap-1.5 active:scale-95 shadow-inner group"
-                                      title="Click to copy code"
-                                    >
-                                      {deal.code}
-                                      <Zap className="w-3 h-3 text-slate-400 group-hover:text-amber-500 transition-colors" />
-                                    </MagneticButton>
-                                  )}
-                                </div>
-                              )}
-                            </motion.div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="p-6 text-center bg-slate-50 rounded-2xl border border-slate-100 shadow-inner">
-                        <p className="text-slate-700 font-black text-xs uppercase mb-1">Quest Specials Staged</p>
-                        <p className="text-slate-400 font-bold text-[9px]">No specific deals active for this celebration right now. Check back shortly!</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </motion.div>
@@ -1752,7 +1445,7 @@ export const HolidayDetail: React.FC<HolidayDetailProps> = ({ holiday, onClose }
                 </div>
 
                 <p className="text-xs font-bold leading-relaxed text-white/95 max-w-xs mx-auto">
-                  You've successfully claimed the National Hamburger Day Quest deals and verified your burger affinity!
+                  You've successfully completed the National Hamburger Day Quest and verified your burger affinity!
                 </p>
 
                 <div className="flex justify-center gap-3">

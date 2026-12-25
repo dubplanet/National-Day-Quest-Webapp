@@ -10,7 +10,6 @@ export default defineConfig(({mode}) => {
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || ''),
       'process.env.GOOGLE_MAPS_PLATFORM_KEY': JSON.stringify(env.GOOGLE_MAPS_PLATFORM_KEY || ''),
-      'process.env.KIMI_API_KEY': JSON.stringify(env.KIMI_API_KEY || ''),
       'process.env.DEEPSEEK_API_KEY': JSON.stringify(env.DEEPSEEK_API_KEY || ''),
       'process.env.DEEPSEEK_API_BASE_URL': JSON.stringify(env.DEEPSEEK_API_BASE_URL || ''),
     },

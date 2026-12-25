@@ -193,7 +193,7 @@ exports.nationalRegistry = {
     "07-07": ["National Day Of Rock 'n' Roll", "National Dive Bar Day", "National Father Daughter Take A Walk Day", "National Father-Daughter Take a Walk Together Day", "National Koi Day", "National Macaroni Day", "National Strawberry Sundae Day", "World Chocolate Day"],
     "07-08": ["National Blueberry Day", "National Chocolate with Almonds Day", "National Cucumber Salad Day", "National Freezer Pop Day", "National Raspberry Day"],
     "07-09": ["National Dimples Day", "National Fashion Day", "National Sugar Cookie Day"],
-    "07-10": ["Chronic Disease Day", "Collector Car Appreciation Day", "National Clerihew Day", "National Kitten Day", "National Pina Colada Day", "National Piña Colada Day", "National Teddy Bear Picnic Day"],
+    "07-10": ["Chronic Disease Day", "Collector Car Appreciation Day", "National Clerihew Day", "National Kitten Day", "National Piña Colada Day", "National Teddy Bear Picnic Day"],
     "07-11": ["All American Pet Photo Day", "National 7-Eleven Day", "National Blueberry Muffin Day", "National Cheer Up the Lonely Day", "National Mojito Day", "World Population Day"],
     "07-12": ["National Different Colored Eyes Day", "National Eat Your Jello Day", "National Pecan Pie Day", "National Simplicity Day", "Paper Bag Day"],
     "07-13": ["National Barbershop Music Appreciation Day", "National Beans n' Franks Day", "National Delaware Day", "National French Fry Day"],
